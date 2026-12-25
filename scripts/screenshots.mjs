@@ -284,6 +284,10 @@ for (const colorScheme of ["dark", "light"]) {
     if (columnsText.includes(")")) {
       errors.push(`${colorScheme}: stray Columns parenthesis is still rendered`);
     }
+    await page.screenshot({
+      path: join(outDir, `adminer-mobile-filters-${colorScheme}.png`),
+      type: "png",
+    });
     await page.locator(".at-filter-more-toggle").click();
 
     await page.screenshot({
