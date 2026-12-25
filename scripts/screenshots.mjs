@@ -110,6 +110,9 @@ for (const colorScheme of ["dark", "light"]) {
     if (!(await page.locator("#save").isEnabled())) {
       errors.push(`${colorScheme}: inline-edit Save button stayed disabled`);
     }
+    if ((await page.locator('.at-result-form input[name="token"]').count()) === 0) {
+      errors.push(`${colorScheme}: result form lost its CSRF token`);
+    }
   } catch (error) {
     errors.push(`${colorScheme}: clicking a cell did not start inline editing`);
   }
@@ -118,6 +121,21 @@ for (const colorScheme of ["dark", "light"]) {
     path: join(outDir, `adminer-inline-${colorScheme}.png`),
     type: "png",
   });
+  // Save the unchanged value to verify the inline-edit POST still carries a
+  // valid Adminer CSRF token and does not return 403.
+  try {
+    const navigation = page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 10000 });
+    await page.locator("#save").click();
+    const response = await navigation;
+    if (response && response.status() >= 400) {
+      errors.push(`${colorScheme}: inline-edit save failed with HTTP ${response.status()}`);
+    }
+    if ((await page.locator("body").innerText()).includes("Invalid CSRF token")) {
+      errors.push(`${colorScheme}: inline-edit save reported invalid CSRF token`);
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: inline-edit save did not complete: ${error.message}`);
+  }
   await context.close();
 
   const loginContext = await newContext(colorScheme);

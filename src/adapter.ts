@@ -224,7 +224,13 @@ function prepareDataPage(
   workspace.appendChild(resultForm);
 
   for (const paragraph of Array.from(resultForm.querySelectorAll("p"))) {
-    if (paragraph.querySelector('a[href="#import"]')) paragraph.remove();
+    if (!paragraph.querySelector('a[href="#import"]')) continue;
+    // Adminer puts the result form's hidden CSRF token inside/near the Import
+    // paragraph; keep all hidden inputs when removing the inline Import UI.
+    for (const hidden of Array.from(paragraph.querySelectorAll<HTMLInputElement>('input[type="hidden"]'))) {
+      resultForm.appendChild(hidden);
+    }
+    paragraph.remove();
   }
 
   let footer = resultForm.querySelector<HTMLElement>(".footer");

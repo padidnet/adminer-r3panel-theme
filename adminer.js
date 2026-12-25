@@ -2271,7 +2271,11 @@
     resultForm.classList.add("at-result-form");
     workspace.appendChild(resultForm);
     for (const paragraph of Array.from(resultForm.querySelectorAll("p"))) {
-      if (paragraph.querySelector('a[href="#import"]')) paragraph.remove();
+      if (!paragraph.querySelector('a[href="#import"]')) continue;
+      for (const hidden of Array.from(paragraph.querySelectorAll('input[type="hidden"]'))) {
+        resultForm.appendChild(hidden);
+      }
+      paragraph.remove();
     }
     let footer = resultForm.querySelector(".footer");
     if (footer) {
