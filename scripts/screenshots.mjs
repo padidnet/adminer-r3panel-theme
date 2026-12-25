@@ -1,4 +1,4 @@
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
@@ -6,7 +6,7 @@ import { chromium } from "playwright";
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const base = process.env.DEMO_URL || "http://127.0.0.1:8081";
 const outDir = join(root, "assets");
-const viewport = { width: 960, height: 1280 };
+const viewport = { width: 1200, height: 960 };
 
 await mkdir(outDir, { recursive: true });
 
@@ -88,6 +88,26 @@ for (const colorScheme of ["dark", "light"]) {
   });
   await loginContext.context.close();
 }
+
+// Compose the hero showcase 5:4 image with a diagonal cut combining dark
+// (left) and light (right) captures of the data explorer.
+const darkData = (await readFile(join(outDir, "adminer-data-dark.png"))).toString("base64");
+const lightData = (await readFile(join(outDir, "adminer-data-light.png"))).toString("base64");
+const heroContext = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+const heroPage = await heroContext.newPage();
+await heroPage.setContent(`<!doctype html>
+<html>
+  <body style="margin:0;width:${viewport.width}px;height:${viewport.height}px;overflow:hidden;background:#000">
+    <img src="data:image/png;base64,${darkData}" alt="" style="position:absolute;inset:0;width:100%;height:100%;display:block" />
+    <img src="data:image/png;base64,${lightData}" alt="" style="position:absolute;inset:0;width:100%;height:100%;display:block;clip-path:polygon(58% 0, 100% 0, 100% 100%, 42% 100%)" />
+    <svg viewBox="0 0 1200 960" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" aria-hidden="true">
+      <line x1="696" y1="0" x2="504" y2="960" stroke="rgba(255,255,255,0.35)" stroke-width="2" />
+    </svg>
+  </body>
+</html>`);
+await heroPage.waitForLoadState("load");
+await heroPage.screenshot({ path: join(outDir, "adminer-hero.png"), type: "png" });
+await heroContext.close();
 
 await browser.close();
 

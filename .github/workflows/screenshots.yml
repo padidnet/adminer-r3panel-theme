@@ -42,7 +42,7 @@ jobs:
           grep -q "Adminer" /tmp/adminer-demo.html
       - name: install Playwright Chromium
         run: npx playwright install --with-deps chromium
-      - name: capture 3:4 screenshots
+      - name: capture 5:4 screenshots
         run: npm run screenshots
       - name: publish screenshots to assets/
         run: |

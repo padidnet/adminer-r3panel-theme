@@ -4,7 +4,7 @@ Generic modern SolidJS theme for [Adminer](https://www.adminer.org/) with
 muted light and dark-slate color schemes.
 
 <p align="center">
-  <img src="assets/adminer-data-dark.png" alt="Adminer theme data explorer (dark)" width="420" />
+  <img src="assets/adminer-hero.png" alt="Adminer theme data explorer in dark and light themes" width="640" />
 </p>
 
 The theme mounts a modern shell around Adminer's stock server-rendered UI:
@@ -15,20 +15,21 @@ It does not modify `adminer.php`.
 
 ## Gallery
 
-3:4 screenshots captured from the bundled demo Adminer instance by the manual
-`screenshots` workflow (`assets/`).
+5:4 screenshots (1200×960) captured from the bundled demo Adminer instance by
+the manual `screenshots` workflow (`assets/`). The hero image above combines
+the dark (left) and light (right) data explorer captures with a diagonal cut.
 
 ### Dark
 
 | Data | Structure | Edit row | Login |
 | --- | --- | --- | --- |
-| <img src="assets/adminer-data-dark.png" alt="Data view (dark)" width="180" /> | <img src="assets/adminer-structure-dark.png" alt="Structure view (dark)" width="180" /> | <img src="assets/adminer-edit-dark.png" alt="Edit row (dark)" width="180" /> | <img src="assets/adminer-login-dark.png" alt="Login (dark)" width="180" /> |
+| <img src="assets/adminer-data-dark.png" alt="Data view (dark)" width="230" /> | <img src="assets/adminer-structure-dark.png" alt="Structure view (dark)" width="230" /> | <img src="assets/adminer-edit-dark.png" alt="Edit row (dark)" width="230" /> | <img src="assets/adminer-login-dark.png" alt="Login (dark)" width="230" /> |
 
 ### Light
 
 | Data | Structure | Edit row | Login |
 | --- | --- | --- | --- |
-| <img src="assets/adminer-data-light.png" alt="Data view (light)" width="180" /> | <img src="assets/adminer-structure-light.png" alt="Structure view (light)" width="180" /> | <img src="assets/adminer-edit-light.png" alt="Edit row (light)" width="180" /> | <img src="assets/adminer-login-light.png" alt="Login (light)" width="180" /> |
+| <img src="assets/adminer-data-light.png" alt="Data view (light)" width="230" /> | <img src="assets/adminer-structure-light.png" alt="Structure view (light)" width="230" /> | <img src="assets/adminer-edit-light.png" alt="Edit row (light)" width="230" /> | <img src="assets/adminer-login-light.png" alt="Login (light)" width="230" /> |
 
 ## Build
 
@@ -117,5 +118,6 @@ MIT
 `demo/` contains the minimal Adminer wrapper (`demo/index.php`) and MariaDB
 seed (`demo/schema.sql`) used by the manual **Screenshots** GitHub Actions
 workflow. The workflow builds and validates the theme, starts a local demo
-Adminer instance, captures 3:4 dark/light screenshots into `assets/` with
-Playwright, and commits them to `main` as `padidadmin`.
+Adminer instance, captures 5:4 dark/light screenshots plus the combined
+hero into `assets/` with Playwright, and commits them to `main` as
+`padidadmin`.
