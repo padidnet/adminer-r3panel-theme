@@ -228,9 +228,16 @@ function UserMenu(props: { model: AdminerModel }) {
           </Show>
           <div class="user-menu-divider" aria-hidden="true" />
           <Show when={props.model.donationHref}>
-            <a class="menu-item" href={props.model.donationHref} target="_blank" rel="noreferrer noopener">
-              ♥ Donate to Adminer
-            </a>
+            <p class="user-menu-note">
+              Adminer is free and developed by{" "}
+              <a href="https://www.vrana.cz/" target="_blank" rel="noreferrer noopener">
+                Jakub Vrana
+              </a>
+              . A donation helps support its development.{" "}
+              <a href={props.model.donationHref} target="_blank" rel="noreferrer noopener">
+                Donate
+              </a>
+            </p>
           </Show>
         </div>
       </Show>
@@ -242,6 +249,7 @@ function Sidebar(props: { model: AdminerModel }) {
   const [query, setQuery] = createSignal("");
   const [shown, setShown] = createSignal(props.model.tableCount);
   const [tablesCollapsed, setTablesCollapsed] = createSignal(false);
+  const [databasesCollapsed, setDatabasesCollapsed] = createSignal(false);
   const [loginsCollapsed, setLoginsCollapsed] = createSignal(false);
   const [actionsOpen, setActionsOpen] = createSignal(false);
   let actionsWrap!: HTMLDivElement;
@@ -260,11 +268,25 @@ function Sidebar(props: { model: AdminerModel }) {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setActionsOpen(false);
     };
+    const onShortcut = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+      if (event.key.toLowerCase() !== "k" || !props.model.jumpSearch) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setActionsOpen(true);
+      requestAnimationFrame(() => {
+        const input = props.model.jumpSearch?.querySelector<HTMLInputElement>("input");
+        input?.focus();
+        input?.select();
+      });
+    };
     document.addEventListener("click", onDocClick);
     document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onShortcut, true);
     onCleanup(() => {
       document.removeEventListener("click", onDocClick);
       document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onShortcut, true);
     });
   });
 
@@ -288,6 +310,13 @@ function Sidebar(props: { model: AdminerModel }) {
     if (shown() === 0) return "No matching tables.";
     return "";
   };
+  const visibleDatabases = () => {
+    const list = props.model.databases || [];
+    const needle = query().trim().toLowerCase();
+    if (!needle) return list;
+    return list.filter((db) => db.name.toLowerCase().includes(needle));
+  };
+  const searchLabel = () => (props.model.databases ? "Search databases" : "Search tables");
   const renderAction = (action: ActionLink) => (
     <a
       class={`at-action-link at-action-${action.kind}`}
@@ -305,8 +334,8 @@ function Sidebar(props: { model: AdminerModel }) {
           <span class="at-sidebar-search-icon" aria-hidden="true"><SearchIcon /></span>
           <input
             type="search"
-            placeholder="Search tables"
-            aria-label="Search tables"
+            placeholder={searchLabel()}
+            aria-label={searchLabel()}
             value={query()}
             onInput={(event) => filterTables(event.currentTarget.value)}
           />
@@ -340,6 +369,18 @@ function Sidebar(props: { model: AdminerModel }) {
               </Button>
               <Show when={actionsOpen()}>
                 <div class="at-new-menu-list" role="menu">
+                  <Show when={props.model.jumpSearch}>
+                    <div class="at-action-search">
+                      <span class="at-action-search-label">Search actions</span>
+                      <div
+                        class="at-action-search-host"
+                        ref={(el) => {
+                          const search = props.model.jumpSearch;
+                          if (search && search.parentNode !== el) el.appendChild(search);
+                        }}
+                      />
+                    </div>
+                  </Show>
                   <For each={props.model.actions}>{(action) => renderAction(action)}</For>
                 </div>
               </Show>
@@ -347,6 +388,41 @@ function Sidebar(props: { model: AdminerModel }) {
           </Show>
         </div>
       </div>
+
+      <Show when={props.model.databases}>
+        <div class="at-sidebar-section at-sidebar-databases">
+          <button
+            type="button"
+            class="at-sidebar-section-toggle"
+            aria-expanded={databasesCollapsed() ? "false" : "true"}
+            onClick={() => setDatabasesCollapsed(!databasesCollapsed())}
+          >
+            <span>Databases</span>
+            <Badge tone="neutral">{props.model.databases!.length}</Badge>
+          </button>
+          <div class="at-sidebar-section-body" hidden={databasesCollapsed()}>
+            <ul class="at-database-list at-sidebar-database-list">
+              <For each={visibleDatabases()}>
+                {(db) => (
+                  <li>
+                    <a
+                      class="at-table-link at-database-link at-database-open"
+                      href={db.href}
+                      title={`Open database ${db.name}`}
+                      aria-label={`Open database ${db.name}`}
+                    >
+                      {db.name}
+                    </a>
+                  </li>
+                )}
+              </For>
+            </ul>
+            <Show when={visibleDatabases().length === 0}>
+              <div class="at-sidebar-empty">No matching databases.</div>
+            </Show>
+          </div>
+        </div>
+      </Show>
 
       <Show when={props.model.tables}>
         <div class="at-sidebar-section">

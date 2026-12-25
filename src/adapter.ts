@@ -1,6 +1,7 @@
 import type {
   ActionLink,
   AdminerModel,
+  DatabaseLink,
   DataPageModel,
   NavigateFn,
   StructurePageModel,
@@ -39,6 +40,10 @@ function prepareTableList(tables: HTMLUListElement): number {
         // Keep the original href if URL parsing fails.
       }
       structure.textContent = "";
+      const srName = document.createElement("span");
+      srName.className = "at-sr-only";
+      srName.textContent = name;
+      structure.appendChild(srName);
       structure.title = `Edit table ${name}`;
       structure.setAttribute("aria-label", `Edit table ${name}`);
       structure.className =
@@ -159,6 +164,65 @@ function prepareStructurePage(
   return { tabsHost, sections };
 }
 
+const SYSTEM_DATABASES = new Set([
+  "information_schema",
+  "performance_schema",
+  "mysql",
+  "sys",
+]);
+
+function formatByteSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  const units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  const rounded = value >= 10 || Number.isInteger(value) ? Math.round(value) : Number(value.toFixed(1));
+  return `${rounded} ${units[unit]}`;
+}
+
+function parseByteNumber(value: unknown): number {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (typeof value !== "string") return 0;
+  const digits = value.replace(/[^0-9]/g, "");
+  return digits ? Number(digits) : 0;
+}
+
+function loadDatabaseTableSizes(targets: Array<{ name: string; el: HTMLElement }>): void {
+  if (!targets.length) return;
+  const url = new URL(location.href);
+  url.searchParams.set("script", "db");
+  void fetch(url.href, {
+    credentials: "same-origin",
+    headers: { "X-Requested-With": "XMLHttpRequest" },
+  })
+    .then(async (response) => {
+      const type = response.headers.get("content-type") || "";
+      if (!response.ok || !type.includes("json")) return null;
+      return (await response.json()) as unknown;
+    })
+    .then((payload) => {
+      if (!payload || typeof payload !== "object") return;
+      const stats = payload as Record<string, unknown>;
+      for (const target of targets) {
+        const dataKey = `Data_length-${target.name}`;
+        const indexKey = `Index_length-${target.name}`;
+        if (!(dataKey in stats) && !(indexKey in stats)) continue;
+        const dataLength = parseByteNumber(stats[dataKey]);
+        const indexLength = parseByteNumber(stats[indexKey]);
+        const total = dataLength + indexLength;
+        target.el.textContent = formatByteSize(total);
+        target.el.title = `Data ${formatByteSize(dataLength)} · Index ${formatByteSize(indexLength)}`;
+      }
+    })
+    .catch(() => {
+      // Size metadata is optional; leave it hidden if the request fails.
+    });
+}
+
 function prepareDatabasePage(content: HTMLElement): boolean {
   const heading = content.querySelector<HTMLElement>("#tables-views");
   if (!heading) return false;
@@ -207,6 +271,7 @@ function prepareDatabasePage(content: HTMLElement): boolean {
   workspace.appendChild(head);
 
   if (entries.length) {
+    const sizeTargets: Array<{ name: string; el: HTMLElement }> = [];
     const list = document.createElement("ul");
     list.className = "at-database-list";
     for (const entry of entries) {
@@ -218,6 +283,11 @@ function prepareDatabasePage(content: HTMLElement): boolean {
       dataLink.title = `Browse ${entry.name}`;
       dataLink.setAttribute("aria-label", `Browse table ${entry.name}`);
       item.appendChild(dataLink);
+      const size = document.createElement("span");
+      size.className = "at-database-meta at-database-size";
+      size.setAttribute("aria-label", `${entry.name} size`);
+      item.appendChild(size);
+      sizeTargets.push({ name: entry.name, el: size });
       if (entry.isView) {
         const kind = document.createElement("span");
         kind.className = "at-database-kind";
@@ -233,6 +303,7 @@ function prepareDatabasePage(content: HTMLElement): boolean {
       list.appendChild(item);
     }
     workspace.appendChild(list);
+    loadDatabaseTableSizes(sizeTargets);
   } else {
     const empty = document.createElement("p");
     empty.className = "at-data-empty";
@@ -251,21 +322,20 @@ function prepareDatabasePage(content: HTMLElement): boolean {
   return true;
 }
 
-function prepareDatabaseListPage(content: HTMLElement): boolean {
+function prepareDatabaseListPage(content: HTMLElement): DatabaseLink[] | null {
   const links = Array.from(content.querySelectorAll<HTMLAnchorElement>('a[id^="Db-"]'));
-  if (!links.length) return false;
+  if (!links.length) return null;
   const table = links[0].closest("table");
-  if (!table) return false;
+  if (!table) return null;
   const form = links[0].closest("form");
 
-  const entries: Array<{ name: string; href: string }> = [];
+  const entries: DatabaseLink[] = [];
   for (const link of links) {
     const href = link.getAttribute("href") || "";
     const name = (link.textContent || "").trim();
-    if (!href || !name) continue;
+    if (!href || !name || SYSTEM_DATABASES.has(name.toLowerCase())) continue;
     entries.push({ name, href });
   }
-  if (!entries.length) return false;
 
   const workspace = document.createElement("div");
   workspace.className = "at-data-workspace at-database-workspace at-databases-workspace";
@@ -294,10 +364,17 @@ function prepareDatabaseListPage(content: HTMLElement): boolean {
     item.appendChild(link);
     list.appendChild(item);
   }
-  workspace.appendChild(list);
+  if (entries.length) {
+    workspace.appendChild(list);
+  } else {
+    const empty = document.createElement("p");
+    empty.className = "at-data-empty";
+    empty.textContent = "No databases available.";
+    workspace.appendChild(empty);
+  }
 
   for (const h2 of directChildren<HTMLElement>(content, "h2")) h2.remove();
-  for (const links of directChildren<HTMLElement>(content, "p.links")) links.remove();
+  for (const linksEl of directChildren<HTMLElement>(content, "p.links")) linksEl.remove();
   for (const p of directChildren<HTMLElement>(content, "p")) {
     if (!p.classList.contains("message") && !p.classList.contains("error")) p.remove();
   }
@@ -306,7 +383,7 @@ function prepareDatabaseListPage(content: HTMLElement): boolean {
   }
   (form || table).replaceWith(workspace);
   content.classList.add("at-databases-page");
-  return true;
+  return entries;
 }
 
 const INLINE_PENDING_STORAGE_KEY = "adminerThemePendingInlineEdits";
@@ -582,6 +659,37 @@ function setupDataCellNavigation(
     requestAnimationFrame(restore);
   }
 }
+function prepareDataFilterForm(form: HTMLFormElement): void {
+  form.classList.add("at-data-filter-form");
+  for (const fieldset of Array.from(form.querySelectorAll<HTMLFieldSetElement>(":scope > fieldset"))) {
+    const body = fieldset.querySelector<HTMLElement>(":scope > div");
+    if (!body) continue;
+    if (body.id === "fieldset-select") {
+      fieldset.classList.add("at-filter-select");
+      const legendLink = fieldset.querySelector(":scope > legend a");
+      if (legendLink) legendLink.textContent = "Columns";
+    } else if (body.id === "fieldset-search") {
+      fieldset.classList.add("at-filter-search");
+      body.classList.remove("hidden");
+    } else if (body.id === "fieldset-sort") {
+      fieldset.classList.add("at-filter-sort");
+      const legendLink = fieldset.querySelector(":scope > legend a");
+      if (legendLink) legendLink.textContent = "Sort";
+    } else if (fieldset.querySelector('input[name="limit"]')) {
+      fieldset.classList.add("at-filter-limit");
+    } else if (fieldset.querySelector('input[type="submit"]')) {
+      fieldset.classList.add("at-filter-action");
+      const legend = fieldset.querySelector(":scope > legend");
+      if (legend) legend.textContent = "Apply";
+      const submit = fieldset.querySelector<HTMLInputElement>('input[type="submit"]');
+      if (submit) {
+        submit.value = "Apply";
+        submit.classList.add("at-filter-submit");
+      }
+    }
+  }
+}
+
 function prepareDataPage(
   filterForm: HTMLFormElement,
   resultForm: HTMLFormElement,
@@ -591,7 +699,8 @@ function prepareDataPage(
   const workspace = document.createElement("div");
   workspace.className = "at-data-workspace";
   resultForm.parentNode?.insertBefore(workspace, resultForm);
-  filterForm.remove();
+  prepareDataFilterForm(filterForm);
+  workspace.appendChild(filterForm);
   queryLine?.remove();
   resultForm.classList.add("at-result-form");
   workspace.appendChild(resultForm);
@@ -723,6 +832,29 @@ function prepareDataPage(
   return { resultForm, rows, paginationHost };
 }
 
+function prepareDataErrorPage(
+  filterForm: HTMLFormElement,
+  queryLine: HTMLElement | null,
+  content: HTMLElement,
+): void {
+  const workspace = document.createElement("div");
+  workspace.className = "at-data-workspace at-data-error-workspace";
+  filterForm.parentNode?.insertBefore(workspace, filterForm);
+  prepareDataFilterForm(filterForm);
+  workspace.appendChild(filterForm);
+  if (queryLine) {
+    queryLine.classList.add("at-data-query-line");
+    workspace.appendChild(queryLine);
+  }
+  for (const child of Array.from(content.children)) {
+    if (!(child instanceof HTMLElement) || child === workspace) continue;
+    if (child.classList.contains("error") || child.classList.contains("message")) {
+      child.classList.add("at-data-message");
+      workspace.appendChild(child);
+    }
+  }
+}
+
 function prepareTablePage(
   content: HTMLElement,
   breadcrumb: HTMLElement | null,
@@ -775,6 +907,10 @@ function prepareTablePage(
   if (filterForm && resultForm) {
     const dataPage = prepareDataPage(filterForm, resultForm, queryLine, navigate);
     return { kind: "data", dataPage, structurePage: null };
+  }
+  if (filterForm) {
+    prepareDataErrorPage(filterForm, queryLine, content);
+    return { kind: "data", dataPage: null, structurePage: null };
   }
   return { kind: "generic", dataPage: null, structurePage: null };
 }
@@ -847,6 +983,8 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
   const donationHref =
     foot.querySelector<HTMLAnchorElement>("#donation")?.getAttribute("href") || "";
   const tables = foot.querySelector<HTMLUListElement>("#tables");
+  const jumpSearch = content.querySelector<HTMLElement>("#jump");
+  jumpSearch?.remove();
   const actionsEl = menu.querySelector("p.links");
   const actions = extractActionLinks(actionsEl);
   const logins = document.getElementById("logins");
@@ -864,10 +1002,11 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
     !loginPage && (!tablePage || tablePage.kind === "generic")
       ? prepareDatabasePage(content)
       : false;
-  const databaseListPage =
+  const databases =
     !loginPage && !databasePage && (!tablePage || tablePage.kind === "generic")
       ? prepareDatabaseListPage(content)
-      : false;
+      : null;
+  const databaseListPage = databases !== null;
   if (!databasePage && !databaseListPage && (!tablePage || tablePage.kind === "generic")) {
     prepareCreateTable(content);
   }
@@ -897,6 +1036,8 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
     logoutForm,
     tables,
     tableCount,
+    databases,
+    jumpSearch,
     logins: logins && logins.querySelector("a") ? logins : null,
     actions,
     breadcrumb,

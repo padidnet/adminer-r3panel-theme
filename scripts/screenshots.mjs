@@ -100,6 +100,36 @@ for (const colorScheme of ["dark", "light"]) {
   if (toggleBox && firstCrumbBox && toggleBox.x > firstCrumbBox.x) {
     errors.push(`${colorScheme}: sidebar toggle is not positioned before the breadcrumb trail`);
   }
+  if ((await page.locator("#breadcrumb #jump").count()) !== 0) {
+    errors.push(`${colorScheme}: global jump search is still in the breadcrumbs`);
+  }
+  try {
+    await page.keyboard.press("Control+K");
+    await page.waitForSelector(".at-action-search-host #jump input", { timeout: 5000 });
+    const jumpFocused = await page.evaluate(
+      () => document.activeElement === document.querySelector(".at-action-search-host #jump input"),
+    );
+    if (!jumpFocused) errors.push(`${colorScheme}: Ctrl+K did not focus the actions search`);
+    await page.locator(".at-new-button").click();
+  } catch (error) {
+    errors.push(`${colorScheme}: actions search was not available in the dropdown: ${error.message}`);
+  }
+
+  // Account dropdown: fixed chevron placement and compact donation note.
+  try {
+    await page.locator(".user-menu-trigger").click();
+    await page.waitForSelector(".user-menu-note", { timeout: 5000 });
+    const noteText = await page.locator(".user-menu-note").innerText();
+    if (!noteText.includes("Jakub Vrana") || !noteText.includes("Donate")) {
+      errors.push(`${colorScheme}: account menu donation note is incomplete`);
+    }
+    if (!(await page.locator(".user-menu-chevron").isVisible())) {
+      errors.push(`${colorScheme}: account menu chevron is not visible`);
+    }
+    await page.locator(".user-menu-trigger").click();
+  } catch (error) {
+    errors.push(`${colorScheme}: account dropdown test failed: ${error.message}`);
+  }
 
   // Verify row selection updates Selected (N), bulk actions, and footer visibility.
   await page.goto(`${base}/${dataPath}`);
@@ -245,6 +275,34 @@ for (const colorScheme of ["dark", "light"]) {
     errors.push(`${colorScheme}: per-cell save test failed: ${error.message}`);
   }
 
+  // Verify the in-table search/filter controls are back and functional.
+  try {
+    const filterForm = page.locator(".at-data-filter-form");
+    if (!(await filterForm.isVisible())) {
+      errors.push(`${colorScheme}: in-table filter form is not visible`);
+    }
+    const searchValue = page.locator('.at-data-filter-form input[name="where[0][val]"]');
+    if (!(await searchValue.isVisible())) {
+      errors.push(`${colorScheme}: in-table search input is hidden`);
+    }
+    await page.locator('.at-data-filter-form select[name="where[0][col]"]').selectOption("status");
+    await page.locator('.at-data-filter-form select[name="where[0][op]"]').selectOption("=");
+    await searchValue.fill("pending");
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 15000 }),
+      page.locator('.at-data-filter-form input[type="submit"]').click(),
+    ]);
+    await page.waitForSelector(".at-data-workspace:not(.at-database-workspace)", {
+      timeout: 15000,
+    });
+    const statuses = await page.locator('#table tbody td[id$="[status]"]').allInnerTexts();
+    if (!statuses.length || statuses.some((text) => text.trim() !== "pending")) {
+      errors.push(`${colorScheme}: in-table search did not filter rows to pending status`);
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: in-table search test failed: ${error.message}`);
+  }
+
   // Verify the simplified database overview links to table data and hides the
   // raw Adminer search/stats/bulk action clutter.
   try {
@@ -258,6 +316,18 @@ for (const colorScheme of ["dark", "light"]) {
     }
     if ((await page.locator("#content h3#routines, #content h3#events").count()) !== 0) {
       errors.push(`${colorScheme}: database view still renders secondary Adminer sections`);
+    }
+    try {
+      await page.waitForFunction(
+        () => {
+          const sizes = [...document.querySelectorAll(".at-database-workspace .at-database-size")];
+          return sizes.length > 0 && sizes.every((el) => (el.textContent || "").trim().length > 0);
+        },
+        null,
+        { timeout: 10000 },
+      );
+    } catch {
+      errors.push(`${colorScheme}: database view did not show table sizes`);
     }
     const databaseLinks = page.locator(".at-database-list a.at-database-link");
     if ((await databaseLinks.count()) < 1) {
@@ -293,6 +363,16 @@ for (const colorScheme of ["dark", "light"]) {
     if ((await page.locator("#content > p.links, #content > h2, #content .plugins").count()) !== 0) {
       errors.push(`${colorScheme}: database list still renders raw server/status clutter`);
     }
+    const dbNames = await page
+      .locator(".at-databases-workspace a.at-database-open")
+      .allInnerTexts()
+      .then((items) => items.map((name) => name.trim().toLowerCase()));
+    if (dbNames.some((name) => name === "information_schema")) {
+      errors.push(`${colorScheme}: database list still shows system databases`);
+    }
+    if ((await page.locator(".at-sidebar-databases a.at-database-open").count()) < 1) {
+      errors.push(`${colorScheme}: sidebar does not list databases when none is selected`);
+    }
     const dbListLinks = page.locator(".at-databases-workspace a.at-database-open");
     if ((await dbListLinks.count()) < 1) {
       errors.push(`${colorScheme}: database list has no database links`);
@@ -313,6 +393,26 @@ for (const colorScheme of ["dark", "light"]) {
     }
   } catch (error) {
     errors.push(`${colorScheme}: database list test failed: ${error.message}`);
+  }
+
+  // Verify data query errors are rendered inside the new workspace/filter UI
+  // instead of falling back to Adminer's raw filter fieldsets.
+  try {
+    await page.goto(
+      `${base}/?server=127.0.0.1&username=adminer_demo&db=information_schema&select=INNODB_CMPMEM`,
+    );
+    await page.waitForSelector(".at-data-error-workspace", { timeout: 30000 });
+    if ((await page.locator("#content > form#form").count()) !== 0) {
+      errors.push(`${colorScheme}: error page still renders raw Adminer filter form`);
+    }
+    if ((await page.locator(".at-data-error-workspace .at-data-filter-form").count()) < 1) {
+      errors.push(`${colorScheme}: error page filter form is not themed`);
+    }
+    if ((await page.locator(".at-data-error-workspace .error, .at-data-error-workspace .message").count()) < 1) {
+      errors.push(`${colorScheme}: error page did not show the Adminer error message`);
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: error page theme test failed: ${error.message}`);
   }
   await context.close();
 

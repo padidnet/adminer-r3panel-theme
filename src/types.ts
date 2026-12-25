@@ -4,6 +4,11 @@ export interface ActionLink {
   kind: "create" | "query" | "import" | "export" | "other";
 }
 
+export interface DatabaseLink {
+  name: string;
+  href: string;
+}
+
 export interface DataPageModel {
   resultForm: HTMLFormElement;
   rows: HTMLTableRowElement[];
@@ -33,6 +38,8 @@ export interface AdminerModel {
   logoutForm: HTMLFormElement | null;
   tables: HTMLUListElement | null;
   tableCount: number;
+  databases: DatabaseLink[] | null;
+  jumpSearch: HTMLElement | null;
   logins: HTMLElement | null;
   actions: ActionLink[];
   breadcrumb: HTMLElement | null;
