@@ -56,8 +56,15 @@ for (const colorScheme of ["dark", "light"]) {
   const { context, page } = await newContext(colorScheme);
   await login(page);
   for (const view of views) {
-    await page.goto(`${base}/${view.path}`);
-    await page.waitForSelector(view.wait, { timeout: 30000 });
+    const target = `${base}/${view.path}`;
+    await page.goto(target);
+    try {
+      await page.waitForSelector(view.wait, { timeout: 30000 });
+    } catch (error) {
+      const text = (await page.locator("body").innerText().catch(() => "")).slice(0, 800);
+      console.error(`Failed ${target} -> ${page.url()} (${await page.title()})\n${text}`);
+      throw error;
+    }
     await page.waitForTimeout(300);
     await page.screenshot({
       path: join(outDir, `${view.name}-${colorScheme}.png`),
