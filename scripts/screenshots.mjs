@@ -466,10 +466,10 @@ for (const colorScheme of ["dark", "light"]) {
     if ((await page.locator("#content > form#form").count()) !== 0) {
       errors.push(`${colorScheme}: error page still renders raw Adminer filter form`);
     }
-    if ((await page.locator(".at-data-error-workspace .at-data-filter-form").count()) < 1) {
-      errors.push(`${colorScheme}: error page filter form is not themed`);
+    if ((await page.locator(".at-data-error-workspace .at-data-filter-form, .at-data-error-workspace .at-data-query-line, .at-data-error-workspace .at-filter-more-toggle").count()) !== 0) {
+      errors.push(`${colorScheme}: error page still shows filter/query clutter`);
     }
-    if ((await page.locator(".at-data-error-workspace .error, .at-data-error-workspace .message").count()) < 1) {
+    if ((await page.locator(".at-data-error-workspace > .error, .at-data-error-workspace > .message").count()) < 1) {
       errors.push(`${colorScheme}: error page did not show the Adminer error message`);
     }
   } catch (error) {

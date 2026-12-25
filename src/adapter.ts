@@ -994,18 +994,12 @@ function prepareDataErrorPage(
   content: HTMLElement,
 ): void {
   const workspace = document.createElement("div");
-  workspace.className = "at-data-workspace at-data-error-workspace";
-  filterForm.parentNode?.insertBefore(workspace, filterForm);
-  prepareDataFilterForm(filterForm);
-  workspace.appendChild(filterForm);
-  if (queryLine) {
-    queryLine.classList.add("at-data-query-line");
-    workspace.appendChild(queryLine);
-  }
+  workspace.className = "at-data-error-workspace";
+  filterForm.replaceWith(workspace);
+  queryLine?.remove();
   for (const child of Array.from(content.children)) {
     if (!(child instanceof HTMLElement) || child === workspace) continue;
     if (child.classList.contains("error") || child.classList.contains("message")) {
-      child.classList.add("at-data-message");
       workspace.appendChild(child);
     }
   }
@@ -1065,6 +1059,9 @@ function prepareTablePage(
     return { kind: "data", dataPage, structurePage: null };
   }
   if (filterForm) {
+    for (const action of Array.from(breadcrumb?.querySelectorAll(".at-breadcrumb-add-row") || [])) {
+      action.remove();
+    }
     prepareDataErrorPage(filterForm, queryLine, content);
     return { kind: "data", dataPage: null, structurePage: null };
   }
