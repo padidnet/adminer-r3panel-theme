@@ -10,6 +10,9 @@
 if (!isset($_GET['username'])) {
     $_GET['username'] = 'adminer_demo';
 }
+if (!isset($_GET['server'])) {
+    $_GET['server'] = '127.0.0.1';
+}
 
 function adminer_object()
 {

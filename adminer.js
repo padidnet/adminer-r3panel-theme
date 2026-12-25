@@ -2419,7 +2419,10 @@
     const hasNavigation = Boolean(
       dbForm || tables || actions.length || logoutForm || logins?.querySelector("a")
     );
-    const loginPage = !hasNavigation;
+    const loginForm = content.querySelector(
+      'form input[name="auth[username]"], form input[name="auth[password]"]'
+    );
+    const loginPage = Boolean(loginForm) || !hasNavigation;
     const breadcrumb = content.querySelector("#breadcrumb");
     const tablePage = loginPage ? null : prepareTablePage(content, breadcrumb, navigate);
     if (!tablePage || tablePage.kind === "generic") prepareCreateTable(content);
