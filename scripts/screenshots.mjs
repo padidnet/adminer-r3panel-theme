@@ -21,7 +21,9 @@ async function newContext(colorScheme) {
     locale: "en-US",
   });
   const page = await context.newPage();
-  page.on("pageerror", (error) => errors.push(`${colorScheme}: ${error.message}`));
+  page.on("pageerror", (error) => {
+    errors.push(`${colorScheme} [${page.url()}]: ${error.message}\n${error.stack || ""}`);
+  });
   page.on("console", (message) => {
     if (message.type() !== "error") return;
     // Adminer intentionally returns 403 with a valid login page; the browser
