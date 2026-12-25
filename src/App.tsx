@@ -274,13 +274,21 @@ function Sidebar(props: { model: AdminerModel }) {
       if (event.key.toLowerCase() !== "k" || !props.model.jumpSearch) return;
       event.preventDefault();
       event.stopPropagation();
-      if (actionsOpen()) {
-        const input = props.model.jumpSearch.querySelector<HTMLInputElement>("input");
+      const focusSearch = () => {
+        const input =
+          props.model.jumpSearch?.querySelector<HTMLInputElement>("input") ??
+          document.querySelector<HTMLInputElement>(".at-action-search-host #jump input");
         input?.focus();
         input?.select();
+      };
+      if (actionsOpen()) {
+        focusSearch();
       } else {
         focusSearchOnOpen = true;
         setActionsOpen(true);
+        requestAnimationFrame(focusSearch);
+        setTimeout(focusSearch, 0);
+        setTimeout(focusSearch, 60);
       }
     };
     document.addEventListener("click", onDocClick);
@@ -382,9 +390,13 @@ function Sidebar(props: { model: AdminerModel }) {
                           if (search && search.parentNode !== el) el.appendChild(search);
                           if (focusSearchOnOpen && search) {
                             focusSearchOnOpen = false;
-                            const input = search.querySelector<HTMLInputElement>("input");
-                            input?.focus();
-                            input?.select();
+                            const focusInput = () => {
+                              const input = search.querySelector<HTMLInputElement>("input");
+                              input?.focus();
+                              input?.select();
+                            };
+                            requestAnimationFrame(focusInput);
+                            setTimeout(focusInput, 0);
                           }
                         }}
                       />

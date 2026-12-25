@@ -115,20 +115,7 @@ for (const colorScheme of ["dark", "light"]) {
         { timeout: 2500 },
       );
     } catch {
-      const debug = await page.evaluate(() => {
-        const input = document.querySelector(".at-action-search-host #jump input");
-        const before = `${document.activeElement?.tagName}#${document.activeElement?.id}`;
-        input?.focus();
-        return {
-          active: `${document.activeElement?.tagName}#${document.activeElement?.id}.${document.activeElement?.className}`,
-          before,
-          hasFocus: document.hasFocus(),
-          manualFocusWorked: document.activeElement === input,
-          inputConnected: input?.isConnected,
-          inputRect: input ? JSON.stringify(input.getBoundingClientRect()) : null,
-        };
-      });
-      errors.push(`${colorScheme}: Ctrl+K did not focus the actions search ${JSON.stringify(debug)}`);
+      errors.push(`${colorScheme}: Ctrl+K did not focus the actions search`);
     }
     await page.locator(".at-new-button").click();
   } catch (error) {
