@@ -675,6 +675,8 @@ function prepareDataFilterForm(form: HTMLFormElement): void {
       fieldset.classList.add("at-filter-sort");
       const legendLink = fieldset.querySelector(":scope > legend a");
       if (legendLink) legendLink.textContent = "Sort";
+    } else if (fieldset.querySelector('input[name="text_length"]')) {
+      fieldset.classList.add("at-filter-length");
     } else if (fieldset.querySelector('input[name="limit"]')) {
       fieldset.classList.add("at-filter-limit");
     } else if (fieldset.querySelector('input[type="submit"]')) {

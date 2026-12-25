@@ -2587,16 +2587,24 @@ body.at-sidebar-collapsed .at-sidebar {
 
 .at-data-workspace .at-data-filter-form > fieldset > legend a {
   display: inline-flex;
+  min-height: 24px;
   align-items: center;
-  padding: 2px 5px;
-  border: 1px solid transparent;
-  border-radius: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--at-border);
+  border-radius: 7px;
+  background: var(--at-surface-muted);
   color: var(--at-text-muted);
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   text-decoration: none;
+}
+
+.at-data-workspace .at-data-filter-form > fieldset:has(> div:not(.hidden)) > legend a {
+  border-color: var(--at-primary);
+  background: var(--at-primary-soft);
+  color: var(--at-primary-hover);
 }
 
 .at-data-workspace .at-data-filter-form > fieldset > legend a:hover {
@@ -2618,14 +2626,15 @@ body.at-sidebar-collapsed .at-sidebar {
   display: none;
 }
 
-.at-data-workspace .at-data-filter-form > fieldset.at-filter-select { order: 4; }
-.at-data-workspace .at-data-filter-form > fieldset.at-filter-sort { order: 5; }
+.at-data-workspace .at-data-filter-form > fieldset.at-filter-select { order: 5; }
+.at-data-workspace .at-data-filter-form > fieldset.at-filter-sort { order: 6; }
 .at-data-workspace .at-data-filter-form > fieldset.at-filter-search {
   order: 1;
   flex: 1 1 330px;
 }
-.at-data-workspace .at-data-filter-form > fieldset.at-filter-limit { order: 2; }
-.at-data-workspace .at-data-filter-form > fieldset.at-filter-action { order: 3; }
+.at-data-workspace .at-data-filter-form > fieldset.at-filter-length { order: 2; }
+.at-data-workspace .at-data-filter-form > fieldset.at-filter-limit { order: 3; }
+.at-data-workspace .at-data-filter-form > fieldset.at-filter-action { order: 4; }
 
 .at-data-workspace .at-data-filter-form > fieldset.at-filter-search > div {
   flex-direction: column;
@@ -2661,7 +2670,8 @@ body.at-sidebar-collapsed .at-sidebar {
   min-width: 110px;
 }
 
-.at-data-workspace .at-data-filter-form input[name="limit"] {
+.at-data-workspace .at-data-filter-form input[name="limit"],
+.at-data-workspace .at-data-filter-form input[name="text_length"] {
   width: 72px;
 }
 
@@ -2713,7 +2723,8 @@ body.at-sidebar-collapsed .at-sidebar {
 }
 
 .at-data-workspace .at-data-grid-wrap {
-  max-height: calc(100vh - 245px);
+  max-height: calc(100vh - 330px);
+  min-height: 220px;
   margin: 0;
   overflow: auto;
   border: 0;
