@@ -23,7 +23,12 @@ async function newContext(colorScheme) {
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(`${colorScheme}: ${error.message}`));
   page.on("console", (message) => {
-    if (message.type() === "error") errors.push(`${colorScheme} console: ${message.text()}`);
+    if (message.type() !== "error") return;
+    // Adminer intentionally returns 403 with a valid login page; the browser
+    // logs that HTTP status as a console error even though JS did not fail.
+    const text = message.text();
+    if (text.includes("Failed to load resource: the server responded with a status of 403")) return;
+    errors.push(`${colorScheme} console: ${text}`);
   });
   return { context, page };
 }
