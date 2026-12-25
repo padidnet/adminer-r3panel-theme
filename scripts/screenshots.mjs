@@ -291,15 +291,16 @@ for (const colorScheme of ["dark", "light"]) {
     const mobileOrder = await page.evaluate(() => {
       const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect();
       const input = rect('.at-data-filter-form input[name="where[0][val]"]');
-      const cols = rect('.at-filter-select-row');
+      const searchScope = rect('.at-data-filter-form select[name="where[0][col]"]');
       const more = rect(".at-filter-more");
       const button = rect('.at-data-filter-form input[type="submit"]');
       const toggle = rect(".at-filter-more-toggle");
       const addRow = rect(".at-data-filter-form .at-add-row-button");
-      if (!input || !cols || !more || !button || !toggle || !addRow) return null;
+      if (!input || !searchScope || !more || !button || !toggle || !addRow) return null;
       const sameButtonRow = Math.abs(button.top - toggle.top) < 3 && Math.abs(button.top - addRow.top) < 3;
       return {
-        fieldsUnderInput: cols.top >= input.bottom - 1 && more.top >= cols.bottom - 1,
+        fieldsUnderInput:
+          searchScope.top >= input.bottom - 1 && more.top >= searchScope.bottom - 1,
         buttonsAtBottom: button.top >= more.bottom - 1 && sameButtonRow,
       };
     });
