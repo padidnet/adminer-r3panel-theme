@@ -1,0 +1,89 @@
+# adminer-r3panel-theme
+
+Generic modern dark-slate SolidJS theme for [Adminer](https://www.adminer.org/).
+
+The theme mounts a modern shell around Adminer's stock server-rendered UI:
+header, sidebar, breadcrumbs, custom database/language dropdowns, table
+explorer with pagination, structure tabs and soft same-origin GET navigation.
+Adminer still handles authentication, CSRF, forms, queries and inline scripts.
+It does not modify `adminer.php`.
+
+## Build
+
+Every commit in this repository includes the built root artifacts:
+
+- `adminer.js` — IIFE bundle with embedded Solid runtime
+- `adminer.css` — theme styles
+
+```sh
+npm ci
+npm run build
+```
+
+CI runs typecheck, builds, and validates `adminer.js` (syntax check + theme
+markers) and `adminer.css` (PostCSS parse + markers) before publishing rebuilt
+root artifacts on `main`. Pull requests additionally require the committed root
+artifacts to match the source build.
+
+## Install
+
+Copy the two root artifacts beside Adminer's entry PHP file (the wrapper or
+index file that includes `adminer.php`) and emit a nonce-protected script tag
+before Adminer's stylesheet loads:
+
+```php
+echo \Adminer\script(
+    'window.AdminerThemeConfig = ' . json_encode([
+        'brand' => [
+            'title' => 'My Panel',
+            'subtitle' => 'Adminer',
+            'logo' => '/path-or-data-uri.svg',
+        ],
+        'tokens' => ['primary' => '#2563eb'],
+        'darkTokens' => ['primary' => '#60a5fa'],
+    ], JSON_UNESCAPED_SLASHES) . ';'
+);
+echo \Adminer\script_src('adminer.js?v=' . filemtime(__DIR__ . '/adminer.js'), true);
+```
+
+Adminer automatically loads `adminer.css` beside `adminer.php` when present.
+The theme script can be served directly beside `adminer.php` (same origin is
+recommended so a strict CSP can keep `script-src` nonce/self-only).
+
+## Configuration
+
+Set `window.AdminerThemeConfig` before loading `adminer.js`:
+
+```ts
+interface AdminerThemeConfig {
+  brand?: { title?: string; subtitle?: string; logo?: string };
+  tokens?: Record<string, string>;      // light theme CSS variable values
+  darkTokens?: Record<string, string>;  // dark theme CSS variable values
+}
+```
+
+Token keys map to the base CSS variables defined in `src/tokens.css` (without
+`--`, or with it accepted): `bg`, `surface`, `surface-muted`, `sidebar`,
+`sidebar-muted`, `text`, `text-muted`, `border`, `border-strong`, `primary`,
+`primary-hover`, `primary-contrast`, `primary-soft`, `danger`, `danger-soft`,
+`danger-border`, `danger-hover`, `on-danger`, `good`, `good-soft`, `warn`,
+`warn-soft`, `info`, `info-soft`, `shadow`, `login-bg`, `brand-mark-bg`,
+`brand-mark-ring`, `focus-ring`, `input-bg`, `field-label`, `badge-bg`,
+`badge-text`, `notice-bg`, `notice-border`, `notice-text`, `backdrop`,
+`logo-light`, `logo-dark`.
+
+Without configuration the theme uses its darker neutral dark-slate palette
+(and follows the OS `prefers-color-scheme` for a slightly deeper variant).
+
+## Pinning from another project
+
+Use immutable raw URLs pinned to a full commit SHA and verify SHA-256:
+
+```text
+https://raw.githubusercontent.com/padidnet/adminer-r3panel-theme/<commit>/adminer.js
+https://raw.githubusercontent.com/padidnet/adminer-r3panel-theme/<commit>/adminer.css
+```
+
+## License
+
+MIT

@@ -1,0 +1,22 @@
+{
+  "name": "adminer-r3panel-theme",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Generic modern SolidJS theme for Adminer",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run build && npm run validate",
+    "validate": "node scripts/validate.mjs"
+  },
+  "dependencies": {
+    "solid-js": "^1.9.21"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "^7.3.8",
+    "vite-plugin-solid": "^2.11.17"
+  }
+}

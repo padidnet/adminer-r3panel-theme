@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: typecheck, build and validate theme assets
+        run: npm run check
+      - name: verify committed root artifacts on pull requests
+        if: github.event_name == 'pull_request'
+        run: git diff --exit-code -- adminer.js adminer.css
+      - name: publish rebuilt root artifacts on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "padidadmin"
+          git config user.email "362358943+padidadmin@users.noreply.github.com"
+          git add adminer.js adminer.css
+          if ! git diff --cached --quiet; then
+            git commit -m "Rebuild Adminer theme artifacts"
+            git push
+          fi
