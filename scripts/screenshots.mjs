@@ -41,9 +41,15 @@ async function login(page) {
   await page.waitForTimeout(250);
 }
 
+const databasesPath = "?server=127.0.0.1&username=adminer_demo";
 const databasePath = "?server=127.0.0.1&username=adminer_demo&db=adminer_demo";
 const dataPath = "?server=127.0.0.1&username=adminer_demo&db=adminer_demo&select=orders";
 const views = [
+  {
+    name: "adminer-databases",
+    path: databasesPath,
+    wait: ".at-databases-workspace",
+  },
   {
     name: "adminer-database",
     path: databasePath,
@@ -274,6 +280,39 @@ for (const colorScheme of ["dark", "light"]) {
     }
   } catch (error) {
     errors.push(`${colorScheme}: database view test failed: ${error.message}`);
+  }
+
+  // Verify the simplified Select database view lists databases cleanly and
+  // opens the database overview.
+  try {
+    await page.goto(`${base}/${databasesPath}`);
+    await page.waitForSelector(".at-databases-workspace", { timeout: 30000 });
+    if ((await page.locator(".at-databases-workspace table").count()) !== 0) {
+      errors.push(`${colorScheme}: database list still renders Adminer's raw table`);
+    }
+    if ((await page.locator("#content > p.links, #content > h2, #content .plugins").count()) !== 0) {
+      errors.push(`${colorScheme}: database list still renders raw server/status clutter`);
+    }
+    const dbListLinks = page.locator(".at-databases-workspace a.at-database-open");
+    if ((await dbListLinks.count()) < 1) {
+      errors.push(`${colorScheme}: database list has no database links`);
+    } else {
+      const href = await dbListLinks.first().getAttribute("href");
+      if (!/[?&]db=/.test(href || "")) {
+        errors.push(`${colorScheme}: database list link is missing db parameter: ${href}`);
+      }
+      await Promise.all([
+        page.waitForSelector(".at-database-workspace:not(.at-databases-workspace)", {
+          timeout: 30000,
+        }),
+        dbListLinks.first().click(),
+      ]);
+      if (!/[?&]db=/.test(page.url()) || /[?&]select=|&table=/.test(page.url())) {
+        errors.push(`${colorScheme}: database list did not open database overview: ${page.url()}`);
+      }
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: database list test failed: ${error.message}`);
   }
   await context.close();
 

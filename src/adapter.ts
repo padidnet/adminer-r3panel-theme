@@ -251,6 +251,64 @@ function prepareDatabasePage(content: HTMLElement): boolean {
   return true;
 }
 
+function prepareDatabaseListPage(content: HTMLElement): boolean {
+  const links = Array.from(content.querySelectorAll<HTMLAnchorElement>('a[id^="Db-"]'));
+  if (!links.length) return false;
+  const table = links[0].closest("table");
+  if (!table) return false;
+  const form = links[0].closest("form");
+
+  const entries: Array<{ name: string; href: string }> = [];
+  for (const link of links) {
+    const href = link.getAttribute("href") || "";
+    const name = (link.textContent || "").trim();
+    if (!href || !name) continue;
+    entries.push({ name, href });
+  }
+  if (!entries.length) return false;
+
+  const workspace = document.createElement("div");
+  workspace.className = "at-data-workspace at-database-workspace at-databases-workspace";
+  const head = document.createElement("div");
+  head.className = "at-database-head";
+  const title = document.createElement("h3");
+  title.id = "databases";
+  title.className = "at-database-title";
+  title.textContent = "Databases";
+  const count = document.createElement("span");
+  count.className = "at-database-count";
+  count.textContent = String(entries.length);
+  head.append(title, count);
+  workspace.appendChild(head);
+
+  const list = document.createElement("ul");
+  list.className = "at-database-list";
+  for (const entry of entries) {
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    link.className = "at-table-link at-database-link at-database-open";
+    link.href = entry.href;
+    link.textContent = entry.name;
+    link.title = `Open ${entry.name}`;
+    link.setAttribute("aria-label", `Open database ${entry.name}`);
+    item.appendChild(link);
+    list.appendChild(item);
+  }
+  workspace.appendChild(list);
+
+  for (const h2 of directChildren<HTMLElement>(content, "h2")) h2.remove();
+  for (const links of directChildren<HTMLElement>(content, "p.links")) links.remove();
+  for (const p of directChildren<HTMLElement>(content, "p")) {
+    if (!p.classList.contains("message") && !p.classList.contains("error")) p.remove();
+  }
+  for (const plugins of Array.from(content.querySelectorAll<HTMLElement>(".plugins"))) {
+    plugins.remove();
+  }
+  (form || table).replaceWith(workspace);
+  content.classList.add("at-databases-page");
+  return true;
+}
+
 const INLINE_PENDING_STORAGE_KEY = "adminerThemePendingInlineEdits";
 const INLINE_VALUE_SELECTOR = 'input[name^="val["], textarea[name^="val["]';
 
@@ -806,7 +864,13 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
     !loginPage && (!tablePage || tablePage.kind === "generic")
       ? prepareDatabasePage(content)
       : false;
-  if (!databasePage && (!tablePage || tablePage.kind === "generic")) prepareCreateTable(content);
+  const databaseListPage =
+    !loginPage && !databasePage && (!tablePage || tablePage.kind === "generic")
+      ? prepareDatabaseListPage(content)
+      : false;
+  if (!databasePage && !databaseListPage && (!tablePage || tablePage.kind === "generic")) {
+    prepareCreateTable(content);
+  }
 
   const tableCount = tables ? prepareTableList(tables) : 0;
 

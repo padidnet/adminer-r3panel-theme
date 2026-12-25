@@ -2657,6 +2657,13 @@ body.at-sidebar-collapsed .at-sidebar {
   font-size: 13px;
 }
 
+.at-databases-workspace .at-database-link::before {
+  --at-icon: var(--at-icon-database);
+  width: 14px;
+  height: 14px;
+  flex-basis: 14px;
+}
+
 .at-database-kind {
   padding: 2px 7px;
   border: 1px solid var(--at-border);
