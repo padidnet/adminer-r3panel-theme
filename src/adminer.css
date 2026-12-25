@@ -13,7 +13,7 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
   --fg: var(--text);
   --dim: var(--surface-muted);
   --lit: var(--primary-soft);
@@ -2765,22 +2765,22 @@ table.layout tr:last-child td {
 
 /* Syntax highlighting */
 .jush {
-  --text-color: #e5ecf3;
-  --bg-color: #1e252e;
-  --border-color: #4b5c6d;
-  --php-color: #a9c2d8;
-  --string-color: #86d6a8;
-  --string-plain-color: #86d6a8;
-  --keyword-color: #a9c2d8;
-  --identifier-color: #9cc7d5;
-  --value-color: #e6bd82;
-  --number-color: #9cc7d5;
-  --attribute-color: #8fa4ba;
-  --js-bg-color: #263442;
-  --css-bg-color: #3a2e20;
-  --php-bg-color: #263442;
-  --php-sql-bg-color: #3b2629;
-  --mark-bg-color: rgba(127, 165, 196, 0.3);
+  --text-color: #1b2631;
+  --bg-color: #edf2f6;
+  --border-color: #9fb2c2;
+  --php-color: #45566a;
+  --string-color: #1c7448;
+  --string-plain-color: #1c7448;
+  --keyword-color: #45566a;
+  --identifier-color: #23677e;
+  --value-color: #925512;
+  --number-color: #23677e;
+  --attribute-color: #526476;
+  --js-bg-color: #dde6ee;
+  --css-bg-color: #f3e7d3;
+  --php-bg-color: #dde6ee;
+  --php-sql-bg-color: #f2e2df;
+  --mark-bg-color: rgba(63, 107, 138, 0.2);
 }
 
 .jush {

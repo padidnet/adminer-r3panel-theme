@@ -1,0 +1,55 @@
+name: screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: validate theme source and built root assets
+        run: npm ci && npm run check
+      - name: install demo runtime
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y php-cli php-mysql mariadb-server
+          sudo systemctl start mariadb
+          for i in $(seq 1 30); do
+            sudo mariadb-admin ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          sudo mariadb < demo/schema.sql
+          curl -fsSL "https://github.com/vrana/adminer/releases/download/v6.3.2/adminer-6.3.2.php" -o demo/adminer.php
+          echo "ce483970a327d069b1e07e979b1e5fe201f5ba831a6f133b16edb8e404fc8ee3  demo/adminer.php" | sha256sum -c -
+          cp adminer.js adminer.css demo/
+      - name: start demo server
+        run: |
+          php -S 127.0.0.1:8081 -t demo >/tmp/adminer-demo.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS "http://127.0.0.1:8081/?noautologin=1" >/tmp/adminer-demo.html; then
+              break
+            fi
+            sleep 1
+          done
+          grep -q "Adminer" /tmp/adminer-demo.html
+      - name: install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: capture 3:4 screenshots
+        run: npm run screenshots
+      - name: publish screenshots to assets/
+        run: |
+          git config user.name "padidadmin"
+          git config user.email "362358943+padidadmin@users.noreply.github.com"
+          git add assets/adminer-*.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Adminer theme screenshots"
+            git push
+          fi

@@ -1,12 +1,34 @@
 # adminer-r3panel-theme
 
-Generic modern dark-slate SolidJS theme for [Adminer](https://www.adminer.org/).
+Generic modern SolidJS theme for [Adminer](https://www.adminer.org/) with
+muted light and dark-slate color schemes.
+
+<p align="center">
+  <img src="assets/adminer-data-dark.png" alt="Adminer theme data explorer (dark)" width="420" />
+</p>
 
 The theme mounts a modern shell around Adminer's stock server-rendered UI:
 header, sidebar, breadcrumbs, custom database/language dropdowns, table
 explorer with pagination, structure tabs and soft same-origin GET navigation.
 Adminer still handles authentication, CSRF, forms, queries and inline scripts.
 It does not modify `adminer.php`.
+
+## Gallery
+
+3:4 screenshots captured from the bundled demo Adminer instance by the manual
+`screenshots` workflow (`assets/`).
+
+### Dark
+
+| Data | Structure | Edit row | Login |
+| --- | --- | --- | --- |
+| <img src="assets/adminer-data-dark.png" alt="Data view (dark)" width="180" /> | <img src="assets/adminer-structure-dark.png" alt="Structure view (dark)" width="180" /> | <img src="assets/adminer-edit-dark.png" alt="Edit row (dark)" width="180" /> | <img src="assets/adminer-login-dark.png" alt="Login (dark)" width="180" /> |
+
+### Light
+
+| Data | Structure | Edit row | Login |
+| --- | --- | --- | --- |
+| <img src="assets/adminer-data-light.png" alt="Data view (light)" width="180" /> | <img src="assets/adminer-structure-light.png" alt="Structure view (light)" width="180" /> | <img src="assets/adminer-edit-light.png" alt="Edit row (light)" width="180" /> | <img src="assets/adminer-login-light.png" alt="Login (light)" width="180" /> |
 
 ## Build
 
@@ -72,8 +94,9 @@ Token keys map to the base CSS variables defined in `src/tokens.css` (without
 `badge-text`, `notice-bg`, `notice-border`, `notice-text`, `backdrop`,
 `logo-light`, `logo-dark`.
 
-Without configuration the theme uses its darker neutral dark-slate palette
-(and follows the OS `prefers-color-scheme` for a slightly deeper variant).
+Without configuration the theme uses a muted slate light palette by default
+and a dark-slate palette under OS `prefers-color-scheme: dark`. Both schemes
+are captured in the gallery above.
 
 ## Pinning from another project
 
@@ -87,3 +110,12 @@ https://raw.githubusercontent.com/padidnet/adminer-r3panel-theme/<commit>/admine
 ## License
 
 MIT
+
+
+## Demo screenshots
+
+`demo/` contains the minimal Adminer wrapper (`demo/index.php`) and MariaDB
+seed (`demo/schema.sql`) used by the manual **Screenshots** GitHub Actions
+workflow. The workflow builds and validates the theme, starts a local demo
+Adminer instance, captures 3:4 dark/light screenshots into `assets/` with
+Playwright, and commits them to `main` as `padidadmin`.
