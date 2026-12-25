@@ -779,6 +779,15 @@ function prepareDataFilterForm(form: HTMLFormElement): void {
       fieldset.classList.add("at-filter-select");
       plainLegend(fieldset, "Columns");
       body.classList.remove("hidden");
+      for (const row of Array.from(body.children)) {
+        if (!(row instanceof HTMLElement)) continue;
+        row.classList.add("at-filter-select-row");
+        for (const node of Array.from(row.childNodes)) {
+          if (node.nodeType === Node.TEXT_NODE && /^[()\s]*$/.test(node.nodeValue || "")) {
+            node.remove();
+          }
+        }
+      }
       moreFields.push(fieldset);
     } else if (body.id === "fieldset-search") {
       fieldset.classList.add("at-filter-search");
@@ -942,6 +951,11 @@ function prepareDataPage(
     } else {
       footer.remove();
       footer = null;
+      for (const checkbox of Array.from(
+        resultForm.querySelectorAll<HTMLInputElement>('input[name="check[]"], input#all-page'),
+      )) {
+        checkbox.remove();
+      }
     }
   }
 
@@ -1126,6 +1140,15 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
   const forms = Array.from(foot.querySelectorAll<HTMLFormElement>("form"));
   const dbForm =
     forms.find((form) => form.querySelector('select[name="db"]')) || null;
+  const dbSelect = dbForm?.querySelector<HTMLSelectElement>('select[name="db"]') || null;
+  if (dbSelect) {
+    for (const option of Array.from(dbSelect.querySelectorAll("option"))) {
+      if (SYSTEM_DATABASES.has(option.value.toLowerCase())) option.remove();
+    }
+    for (const group of Array.from(dbSelect.querySelectorAll("optgroup"))) {
+      if (!group.querySelector("option")) group.remove();
+    }
+  }
   const langForm =
     forms.find((form) => form.querySelector('select[name="lang"]')) || null;
   const logoutForm =
@@ -1183,7 +1206,7 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
     loginPage,
     username,
     donationHref,
-    dbSelect: dbForm?.querySelector<HTMLSelectElement>('select[name="db"]') || null,
+    dbSelect,
     dbForm,
     langSelect: langForm?.querySelector<HTMLSelectElement>('select[name="lang"]') || null,
     langForm,

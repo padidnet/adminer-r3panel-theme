@@ -199,6 +199,29 @@ for (const colorScheme of ["dark", "light"]) {
     if (await page.locator(".at-db-label").isVisible()) {
       errors.push(`${colorScheme}: database label is visible in the mobile header`);
     }
+    if ((await page.locator('select[name="db"] option[value="information_schema"]').count()) !== 0) {
+      errors.push(`${colorScheme}: system databases are still selectable in the header picker`);
+    }
+    if (!(await page.locator(".at-breadcrumb-add-row").isVisible())) {
+      errors.push(`${colorScheme}: Add row is missing on the editable mobile table`);
+    }
+    const stickyHeader = await page.evaluate(() => {
+      const th = document.querySelector("#table.at-data-grid thead th");
+      const td = document.querySelector("#table.at-data-grid thead td");
+      const style = (el) => (el ? getComputedStyle(el) : null);
+      const thStyle = style(th);
+      const tdStyle = style(td);
+      return Boolean(
+        thStyle &&
+          tdStyle &&
+          thStyle.position === "sticky" &&
+          tdStyle.position === "sticky" &&
+          tdStyle.top === "0px",
+      );
+    });
+    if (!stickyHeader) {
+      errors.push(`${colorScheme}: mobile table header is not sticky over both header cells`);
+    }
     const userBox = await page.locator(".user-menu-trigger").boundingBox();
     if (!userBox || userBox.x < 0 || userBox.x + userBox.width > metrics.viewport + 1) {
       errors.push(`${colorScheme}: user menu does not fit in the mobile header`);
@@ -212,6 +235,57 @@ for (const colorScheme of ["dark", "light"]) {
     if (!gridBox || gridBox.x < 0 || gridBox.x + gridBox.width > metrics.viewport + 1) {
       errors.push(`${colorScheme}: data grid wrapper overflows the mobile viewport`);
     }
+
+    // Mobile row selection must reveal the bulk actions footer.
+    const mobileCheck = page.locator("#table tbody tr input[type=checkbox]").first();
+    await mobileCheck.check();
+    try {
+      await page.waitForFunction(
+        () => {
+          const footer = document.querySelector(".at-result-footer");
+          return Boolean(footer && !footer.hidden);
+        },
+        null,
+        { timeout: 5000 },
+      );
+      if (!(await page.locator(".at-result-footer").isVisible())) {
+        errors.push(`${colorScheme}: selected rows did not reveal bulk actions on mobile`);
+      }
+    } catch {
+      errors.push(`${colorScheme}: selected rows did not reveal bulk actions on mobile`);
+    }
+    await mobileCheck.uncheck();
+    await page.waitForFunction(
+      () => {
+        const footer = document.querySelector(".at-result-footer");
+        return Boolean(footer && footer.hidden);
+      },
+      null,
+      { timeout: 5000 },
+    ).catch(() => errors.push(`${colorScheme}: mobile bulk actions stayed visible after unchecking`));
+
+    // Mobile Filters panel must stay inside the viewport and show clean controls.
+    await page.locator(".at-filter-more-toggle").click();
+    await page.waitForTimeout(50);
+    if (!(await page.locator(".at-filter-more").isVisible())) {
+      errors.push(`${colorScheme}: mobile Filters panel did not open`);
+    }
+    const mobileFilterMetrics = await page.evaluate(() => ({
+      docWidth: document.documentElement.scrollWidth,
+      viewport: window.innerWidth,
+    }));
+    if (mobileFilterMetrics.docWidth > mobileFilterMetrics.viewport + 1) {
+      errors.push(`${colorScheme}: mobile Filters panel causes horizontal overflow`);
+    }
+    if ((await page.locator(".at-filter-select-row select").count()) < 2) {
+      errors.push(`${colorScheme}: mobile Columns controls are not styled as rows`);
+    }
+    const columnsText = await page.locator(".at-filter-select-row").first().innerText().catch(() => "");
+    if (columnsText.includes(")")) {
+      errors.push(`${colorScheme}: stray Columns parenthesis is still rendered`);
+    }
+    await page.locator(".at-filter-more-toggle").click();
+
     await page.screenshot({
       path: join(outDir, `adminer-mobile-${colorScheme}.png`),
       type: "png",
