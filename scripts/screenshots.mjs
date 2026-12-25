@@ -52,12 +52,8 @@ const views = [
     path: "?server=127.0.0.1&username=adminer_demo&db=adminer_demo&table=orders",
     wait: ".tab-bar",
   },
-  {
-    name: "adminer-edit",
-    path: "?server=127.0.0.1&username=adminer_demo&db=adminer_demo&edit=orders&where[id]=1",
-    wait: "form#form",
-  },
 ];
+const dataPath = "?server=127.0.0.1&username=adminer_demo&db=adminer_demo&select=orders";
 
 for (const colorScheme of ["dark", "light"]) {
   const { context, page } = await newContext(colorScheme);
@@ -78,6 +74,50 @@ for (const colorScheme of ["dark", "light"]) {
       type: "png",
     });
   }
+
+  // Verify row selection updates the Selected (N) counter and bulk actions.
+  await page.goto(`${base}/${dataPath}`);
+  await page.waitForSelector(".at-data-workspace", { timeout: 30000 });
+  const firstRowCheckbox = page.locator("#table tbody tr input[type=checkbox]").first();
+  await firstRowCheckbox.check();
+  try {
+    await page.waitForFunction(
+      () => (document.querySelector("#selected")?.textContent || "").trim() === "(1)",
+      null,
+      { timeout: 5000 },
+    );
+  } catch (error) {
+    errors.push(`${colorScheme}: row selection counter did not update to (1)`);
+  }
+  await firstRowCheckbox.uncheck();
+  try {
+    await page.waitForFunction(
+      () => (document.querySelector("#selected")?.textContent || "").trim() === "(0)",
+      null,
+      { timeout: 5000 },
+    );
+  } catch (error) {
+    errors.push(`${colorScheme}: row selection counter did not reset to (0)`);
+  }
+
+  // Verify plain cell click enters Adminer inline editing with Save enabled.
+  await page.locator("#table tbody td.at-data-cell").first().click();
+  try {
+    await page.waitForSelector(
+      "#table tbody td.at-data-cell input, #table tbody td.at-data-cell textarea",
+      { timeout: 5000 },
+    );
+    if (!(await page.locator("#save").isEnabled())) {
+      errors.push(`${colorScheme}: inline-edit Save button stayed disabled`);
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: clicking a cell did not start inline editing`);
+  }
+  await page.waitForTimeout(250);
+  await page.screenshot({
+    path: join(outDir, `adminer-inline-${colorScheme}.png`),
+    type: "png",
+  });
   await context.close();
 
   const loginContext = await newContext(colorScheme);

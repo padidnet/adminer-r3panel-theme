@@ -166,21 +166,46 @@ function setupDataCellNavigation(table: HTMLTableElement, navigate: NavigateFn):
     navigate(new URL(href, location.href).href, { push: true, scroll: 0 });
     return true;
   };
+  const startInlineEdit = (cell: HTMLTableCellElement): boolean => {
+    // Adminer's native inline editor is activated by Ctrl/Cmd-click on a value
+    // cell. Dispatch that interaction so the theme reuses Adminer's own
+    // val[...] input creation and #save handling.
+    cell.dispatchEvent(
+      new MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+        ctrlKey: true,
+        metaKey: true,
+      }),
+    );
+    return Boolean(cell.querySelector("input, textarea"));
+  };
   table.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     const cell = target?.closest<HTMLTableCellElement>("td.at-data-cell");
     if (!cell || !target) return;
     if (target.closest("a, button, input, select, textarea, label")) return;
     if (window.getSelection && String(window.getSelection()).length) return;
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (openCell(cell)) event.preventDefault();
+    // Native Ctrl/Cmd-click is handled by Adminer's own tableClick/selectClick.
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.shiftKey) {
+      if (openCell(cell)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (!startInlineEdit(cell)) openCell(cell);
   });
   table.addEventListener("keydown", (event) => {
     if (event.key !== "Enter") return;
     const target = event.target instanceof Element ? event.target : null;
     const cell = target?.closest<HTMLTableCellElement>("td.at-data-cell");
     if (!cell) return;
-    if (openCell(cell)) event.preventDefault();
+    event.preventDefault();
+    if (!startInlineEdit(cell)) openCell(cell);
   });
 }
 
@@ -204,7 +229,10 @@ function prepareDataPage(
 
   let footer = resultForm.querySelector<HTMLElement>(".footer");
   if (footer) {
+    const allInput = footer.querySelector<HTMLInputElement>('input[name="all"]');
+    const saveInput = footer.querySelector<HTMLInputElement>("#save");
     let kept = 0;
+    let keptFieldset: HTMLFieldSetElement | null = null;
     for (const fieldset of Array.from(footer.querySelectorAll("fieldset"))) {
       if (
         fieldset.querySelector(
@@ -212,12 +240,28 @@ function prepareDataPage(
         )
       ) {
         kept++;
+        keptFieldset = fieldset;
       } else {
         fieldset.remove();
       }
     }
     if (kept) {
       footer.classList.add("at-result-footer");
+      if (allInput) {
+        // Adminer's row-check handler clicks input[name=all] to recalculate
+        // Selected (N) and enable/disable the bulk actions.
+        allInput.hidden = true;
+        allInput.classList.add("at-native-hidden");
+        resultForm.appendChild(allInput);
+      }
+      if (saveInput) {
+        // Keep Adminer's inline-edit Save button in the compact footer; CSS
+        // hides it while disabled and reveals it when a cell enters edit mode.
+        saveInput.classList.add("at-inline-save");
+        const actions = keptFieldset?.querySelector("div");
+        if (actions) actions.appendChild(saveInput);
+        else resultForm.appendChild(saveInput);
+      }
     } else {
       footer.remove();
       footer = null;
@@ -249,7 +293,7 @@ function prepareDataPage(
       if (!(cell instanceof HTMLTableCellElement)) continue;
       if (!cell.id.startsWith("val[")) continue;
       cell.classList.add("at-data-cell");
-      cell.title = "Click to edit row";
+      cell.title = "Click to edit value (Shift+click opens full edit form)";
       if (href) {
         cell.setAttribute("data-at-edit-href", href);
         cell.tabIndex = 0;

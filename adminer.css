@@ -2502,6 +2502,26 @@ body.at-sidebar-collapsed .at-sidebar {
   gap: 6px;
 }
 
+.at-data-workspace .at-result-footer input.at-inline-save:disabled {
+  display: none;
+}
+
+.at-native-hidden {
+  display: none;
+}
+
+#table.at-data-grid tbody td input,
+#table.at-data-grid tbody td textarea {
+  width: 100%;
+  min-width: 80px;
+  padding: 4px 6px;
+  border: 1px solid var(--primary);
+  border-radius: 5px;
+  background: var(--input-bg);
+  color: var(--text);
+  font: inherit;
+}
+
 .at-data-pagination {
   display: flex;
   flex-wrap: wrap;

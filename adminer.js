@@ -2224,21 +2224,42 @@
       navigate(new URL(href, location.href).href, { push: true, scroll: 0 });
       return true;
     };
+    const startInlineEdit = (cell) => {
+      cell.dispatchEvent(
+        new MouseEvent("click", {
+          bubbles: true,
+          cancelable: true,
+          ctrlKey: true,
+          metaKey: true
+        })
+      );
+      return Boolean(cell.querySelector("input, textarea"));
+    };
     table.addEventListener("click", (event) => {
       const target = event.target instanceof Element ? event.target : null;
       const cell = target?.closest("td.at-data-cell");
       if (!cell || !target) return;
       if (target.closest("a, button, input, select, textarea, label")) return;
       if (window.getSelection && String(window.getSelection()).length) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (openCell(cell)) event.preventDefault();
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.shiftKey) {
+        if (openCell(cell)) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      if (!startInlineEdit(cell)) openCell(cell);
     });
     table.addEventListener("keydown", (event) => {
       if (event.key !== "Enter") return;
       const target = event.target instanceof Element ? event.target : null;
       const cell = target?.closest("td.at-data-cell");
       if (!cell) return;
-      if (openCell(cell)) event.preventDefault();
+      event.preventDefault();
+      if (!startInlineEdit(cell)) openCell(cell);
     });
   }
   function prepareDataPage(filterForm, resultForm, queryLine, navigate) {
@@ -2254,18 +2275,33 @@
     }
     let footer = resultForm.querySelector(".footer");
     if (footer) {
+      const allInput = footer.querySelector('input[name="all"]');
+      const saveInput = footer.querySelector("#save");
       let kept = 0;
+      let keptFieldset = null;
       for (const fieldset of Array.from(footer.querySelectorAll("fieldset"))) {
         if (fieldset.querySelector(
           'input[name="edit"], input[name="clone"], input[name="delete"]'
         )) {
           kept++;
+          keptFieldset = fieldset;
         } else {
           fieldset.remove();
         }
       }
       if (kept) {
         footer.classList.add("at-result-footer");
+        if (allInput) {
+          allInput.hidden = true;
+          allInput.classList.add("at-native-hidden");
+          resultForm.appendChild(allInput);
+        }
+        if (saveInput) {
+          saveInput.classList.add("at-inline-save");
+          const actions = keptFieldset?.querySelector("div");
+          if (actions) actions.appendChild(saveInput);
+          else resultForm.appendChild(saveInput);
+        }
       } else {
         footer.remove();
         footer = null;
@@ -2295,7 +2331,7 @@
         if (!(cell instanceof HTMLTableCellElement)) continue;
         if (!cell.id.startsWith("val[")) continue;
         cell.classList.add("at-data-cell");
-        cell.title = "Click to edit row";
+        cell.title = "Click to edit value (Shift+click opens full edit form)";
         if (href) {
           cell.setAttribute("data-at-edit-href", href);
           cell.tabIndex = 0;
