@@ -2427,6 +2427,12 @@
     const tablePage = loginPage ? null : prepareTablePage(content, breadcrumb, navigate);
     if (!tablePage || tablePage.kind === "generic") prepareCreateTable(content);
     const tableCount = tables ? prepareTableList(tables) : 0;
+    const hiddenVersion = foot.querySelector("#version");
+    if (hiddenVersion instanceof HTMLElement) {
+      hiddenVersion.hidden = true;
+      for (const attr of ["href", "target", "rel"]) hiddenVersion.removeAttribute(attr);
+      document.body.appendChild(hiddenVersion);
+    }
     foot.remove();
     return {
       loginPage,

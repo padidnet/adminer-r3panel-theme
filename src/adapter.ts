@@ -410,7 +410,15 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
   const tableCount = tables ? prepareTableList(tables) : 0;
 
   // Detach the old Adminer chrome; the needed forms/table list live on in the
-  // model and are portaled into the Solid shell below.
+  // model and are portaled into the Solid shell below. Keep Adminer's #version
+  // target hidden so its optional adminer.org version callback cannot throw
+  // when updating it asynchronously.
+  const hiddenVersion = foot.querySelector("#version");
+  if (hiddenVersion instanceof HTMLElement) {
+    hiddenVersion.hidden = true;
+    for (const attr of ["href", "target", "rel"]) hiddenVersion.removeAttribute(attr);
+    document.body.appendChild(hiddenVersion);
+  }
   foot.remove();
 
   return {
