@@ -89,8 +89,8 @@ for (const colorScheme of ["dark", "light"]) {
   await loginContext.context.close();
 }
 
-// Compose the hero showcase 5:4 image with a diagonal cut combining dark
-// (left) and light (right) captures of the data explorer.
+// Compose the hero showcase 5:4 image with a 15-degree (off vertical) diagonal
+// cut combining dark (left) and light (right) captures of the data explorer.
 const darkData = (await readFile(join(outDir, "adminer-data-dark.png"))).toString("base64");
 const lightData = (await readFile(join(outDir, "adminer-data-light.png"))).toString("base64");
 const heroContext = await browser.newContext({ viewport, deviceScaleFactor: 1 });
@@ -99,9 +99,9 @@ await heroPage.setContent(`<!doctype html>
 <html>
   <body style="margin:0;width:${viewport.width}px;height:${viewport.height}px;overflow:hidden;background:#000">
     <img src="data:image/png;base64,${darkData}" alt="" style="position:absolute;inset:0;width:100%;height:100%;display:block" />
-    <img src="data:image/png;base64,${lightData}" alt="" style="position:absolute;inset:0;width:100%;height:100%;display:block;clip-path:polygon(58% 0, 100% 0, 100% 100%, 42% 100%)" />
+    <img src="data:image/png;base64,${lightData}" alt="" style="position:absolute;inset:0;width:100%;height:100%;display:block;clip-path:polygon(60.72% 0, 100% 0, 100% 100%, 39.28% 100%)" />
     <svg viewBox="0 0 1200 960" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" aria-hidden="true">
-      <line x1="696" y1="0" x2="504" y2="960" stroke="rgba(255,255,255,0.35)" stroke-width="2" />
+      <line x1="728.6" y1="0" x2="471.4" y2="960" stroke="rgba(255,255,255,0.35)" stroke-width="2" />
     </svg>
   </body>
 </html>`);
