@@ -2893,7 +2893,6 @@ body.at-sidebar-collapsed .at-sidebar {
 
 .at-data-workspace .at-data-grid-wrap {
   max-height: calc(100vh - 330px);
-  min-height: 220px;
   margin: 0;
   overflow: auto;
   border: 0;
@@ -3364,6 +3363,10 @@ body.at-sidebar-collapsed .at-sidebar {
   white-space: nowrap;
 }
 
+#table.at-data-grid thead td.check {
+  text-align: right;
+}
+
 #table.at-data-grid tbody td:first-child {
   color: var(--at-text-muted);
   font-size: 11.5px;
@@ -3776,6 +3779,152 @@ table.layout tr:last-child td {
   display: none;
 }
 
+
+/* Insert / edit record forms */
+#content > form.at-edit-form {
+  width: 100%;
+  max-width: 860px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--at-border);
+  border-radius: var(--at-radius);
+  background: var(--at-surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.at-edit-form table.layout {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  white-space: normal;
+}
+
+.at-edit-form table.layout th {
+  width: 28%;
+  min-width: 110px;
+  padding: 9px 12px 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--at-border);
+  background: transparent;
+  color: var(--at-text-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.at-edit-form table.layout td {
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--at-border);
+  vertical-align: middle;
+}
+
+.at-edit-form table.layout tr:last-child th,
+.at-edit-form table.layout tr:last-child td {
+  border-bottom: 0;
+}
+
+.at-edit-form table.layout td.function {
+  width: 1%;
+  padding-inline-end: 8px;
+  white-space: nowrap;
+}
+
+.at-edit-form table.layout td.function:empty {
+  display: none;
+}
+
+.at-edit-form table.layout td.function select {
+  width: auto;
+  min-width: 68px;
+  height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--at-border);
+  border-radius: 7px;
+  background: var(--at-surface-muted);
+  color: var(--at-text-muted);
+  font-size: 12px;
+}
+
+.at-edit-form table.layout input:not([type="checkbox"]):not([type="hidden"]):not([type="submit"]),
+.at-edit-form table.layout textarea,
+.at-edit-form table.layout select {
+  width: 100%;
+  max-width: 100%;
+  height: 34px;
+  padding: 5px 9px;
+}
+
+.at-edit-form table.layout textarea {
+  height: auto;
+  min-height: 80px;
+}
+
+.at-edit-form table.layout input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  vertical-align: middle;
+}
+
+.at-edit-form > p:has(> input[type="submit"]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+
+#content > form.at-edit-form > p > input[type="submit"][name="insert"] {
+  border-color: var(--border-strong);
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+#content > form.at-edit-form > p > input[type="submit"][name="insert"]:hover {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
+#content > form.at-edit-form > p > input[type="submit"][name="delete"] {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+#content > form.at-edit-form > p > input[type="submit"][name="delete"]:hover {
+  border-color: var(--danger-hover);
+  background: var(--danger-hover);
+}
+
+@media (max-width: 600px) {
+  #content > form.at-edit-form {
+    padding: 12px;
+  }
+
+  .at-edit-form table.layout th {
+    width: 32%;
+    min-width: 84px;
+    padding-right: 8px;
+  }
+
+  .at-edit-form table.layout td.function select {
+    min-width: 58px;
+    height: 32px;
+    font-size: 11px;
+  }
+}
 
 /* Responsive layout */
 @media (max-width: 900px) {

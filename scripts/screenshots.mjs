@@ -235,6 +235,21 @@ for (const colorScheme of ["dark", "light"]) {
     if (!gridBox || gridBox.x < 0 || gridBox.x + gridBox.width > metrics.viewport + 1) {
       errors.push(`${colorScheme}: data grid wrapper overflows the mobile viewport`);
     }
+    const headerCheckBox = await page
+      .locator("#table thead td input[type=checkbox]")
+      .boundingBox();
+    const rowCheckBox = await page
+      .locator("#table tbody tr:first-child input[type=checkbox]")
+      .boundingBox();
+    if (
+      headerCheckBox &&
+      rowCheckBox &&
+      Math.abs(
+        headerCheckBox.x + headerCheckBox.width - (rowCheckBox.x + rowCheckBox.width),
+      ) > 2
+    ) {
+      errors.push(`${colorScheme}: select-all checkbox is not aligned with row checkboxes`);
+    }
 
     // Mobile row selection must reveal the bulk actions footer.
     const mobileCheck = page.locator("#table tbody tr input[type=checkbox]").first();
@@ -603,6 +618,43 @@ for (const colorScheme of ["dark", "light"]) {
     }
   } catch (error) {
     errors.push(`${colorScheme}: database list test failed: ${error.message}`);
+  }
+
+  // Verify insert/edit row forms use the themed card and layout.
+  try {
+    await page.goto(
+      `${base}/?server=127.0.0.1&username=adminer_demo&db=adminer_demo&edit=customers`,
+    );
+    await page.waitForSelector(".at-edit-form", { timeout: 30000 });
+    if ((await page.locator("#content > h2").count()) !== 0) {
+      errors.push(`${colorScheme}: edit form still renders a duplicate page heading`);
+    }
+    const layoutStyle = await page.locator(".at-edit-form table.layout").evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        border: style.borderTopWidth,
+        padding: style.paddingTop,
+        background: style.backgroundColor,
+      };
+    });
+    if (layoutStyle.border !== "0px" || layoutStyle.padding !== "0px") {
+      errors.push(`${colorScheme}: edit form table still renders a nested card`);
+    }
+    if (layoutStyle.background !== "rgba(0, 0, 0, 0)") {
+      errors.push(`${colorScheme}: edit form table background is not transparent`);
+    }
+    if ((await page.locator('.at-edit-form input[name="save"]').count()) !== 1) {
+      errors.push(`${colorScheme}: edit form lost its save token/state`);
+    }
+    if (!(await page.locator('.at-edit-form input[type="submit"]').first().isVisible())) {
+      errors.push(`${colorScheme}: edit form submit button is hidden`);
+    }
+    await page.screenshot({
+      path: join(outDir, `adminer-edit-form-${colorScheme}.png`),
+      type: "png",
+    });
+  } catch (error) {
+    errors.push(`${colorScheme}: edit form theme test failed: ${error.message}`);
   }
 
   // Verify data query errors are rendered inside the new workspace/filter UI

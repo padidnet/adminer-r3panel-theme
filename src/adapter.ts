@@ -1083,6 +1083,25 @@ function prepareTablePage(
   return { kind: "generic", dataPage: null, structurePage: null };
 }
 
+function prepareEditFormPage(content: HTMLElement): boolean {
+  const form = content.querySelector<HTMLFormElement>('form#form[method="post"]');
+  if (!form || !form.querySelector("table.layout") || !form.querySelector('input[name="save"]')) {
+    return false;
+  }
+  if (form.querySelector('input[name^="fields["][name$="][field]"]')) return false;
+  form.classList.add("at-edit-form");
+  for (const h2 of directChildren<HTMLElement>(content, "h2")) h2.remove();
+  for (const select of Array.from(form.querySelectorAll<HTMLSelectElement>("table.layout select"))) {
+    for (const option of Array.from(select.options)) {
+      if (option.value === "" && !(option.textContent || "").trim()) {
+        option.textContent = "Value";
+        break;
+      }
+    }
+  }
+  return true;
+}
+
 function prepareCreateTable(content: HTMLElement): void {
   const params = new URLSearchParams(location.search);
   if (params.get("create") !== "" || params.has("table")) return;
@@ -1186,6 +1205,7 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
   const databaseListPage = databases !== null;
   if (!databasePage && !databaseListPage && (!tablePage || tablePage.kind === "generic")) {
     prepareCreateTable(content);
+    prepareEditFormPage(content);
   }
 
   const tableCount = tables ? prepareTableList(tables) : 0;
