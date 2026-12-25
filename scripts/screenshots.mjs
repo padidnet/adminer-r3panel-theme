@@ -117,11 +117,15 @@ for (const colorScheme of ["dark", "light"]) {
     } catch {
       const debug = await page.evaluate(() => {
         const input = document.querySelector(".at-action-search-host #jump input");
+        const before = `${document.activeElement?.tagName}#${document.activeElement?.id}`;
+        input?.focus();
         return {
           active: `${document.activeElement?.tagName}#${document.activeElement?.id}.${document.activeElement?.className}`,
+          before,
+          hasFocus: document.hasFocus(),
+          manualFocusWorked: document.activeElement === input,
           inputConnected: input?.isConnected,
           inputRect: input ? JSON.stringify(input.getBoundingClientRect()) : null,
-          hostHtml: document.querySelector(".at-action-search")?.outerHTML.slice(0, 400),
         };
       });
       errors.push(`${colorScheme}: Ctrl+K did not focus the actions search ${JSON.stringify(debug)}`);
