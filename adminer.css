@@ -2545,8 +2545,8 @@ body.at-sidebar-collapsed .at-sidebar {
 .at-data-workspace .at-data-filter-form {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px 10px;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   padding: 10px 12px;
   border: 0;
@@ -2572,71 +2572,23 @@ body.at-sidebar-collapsed .at-sidebar {
   border: 0;
   border-radius: 0;
   background: transparent;
+  box-sizing: border-box;
 }
 
-.at-data-workspace .at-data-filter-form > fieldset > legend {
-  margin: 0;
-  padding: 0;
-  color: var(--at-text-muted);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  line-height: 1.1;
-  text-transform: uppercase;
+.at-data-workspace .at-data-filter-form > fieldset.at-filter-search {
+  order: 1;
+  display: block;
+  flex: 1 1 420px;
 }
 
-.at-data-workspace .at-data-filter-form > fieldset > legend a {
-  display: inline-flex;
-  min-height: 24px;
-  align-items: center;
-  padding: 3px 8px;
-  border: 1px solid var(--at-border);
-  border-radius: 7px;
-  background: var(--at-surface-muted);
-  color: var(--at-text-muted);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  text-decoration: none;
-}
-
-.at-data-workspace .at-data-filter-form > fieldset:has(> div:not(.hidden)) > legend a {
-  border-color: var(--at-primary);
-  background: var(--at-primary-soft);
-  color: var(--at-primary-hover);
-}
-
-.at-data-workspace .at-data-filter-form > fieldset > legend a:hover {
-  border-color: var(--at-border);
-  background: var(--at-surface-muted);
-  color: var(--at-text);
-  text-decoration: none;
-}
-
-.at-data-workspace .at-data-filter-form > fieldset > div {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.at-data-workspace .at-data-filter-form > fieldset > div.hidden {
+.at-data-workspace .at-data-filter-form > fieldset.at-filter-search > legend,
+.at-data-workspace .at-data-filter-form > fieldset.at-filter-action > legend {
   display: none;
 }
 
-.at-data-workspace .at-data-filter-form > fieldset.at-filter-select { order: 5; }
-.at-data-workspace .at-data-filter-form > fieldset.at-filter-sort { order: 6; }
-.at-data-workspace .at-data-filter-form > fieldset.at-filter-search {
-  order: 1;
-  flex: 1 1 330px;
-}
-.at-data-workspace .at-data-filter-form > fieldset.at-filter-length { order: 2; }
-.at-data-workspace .at-data-filter-form > fieldset.at-filter-limit { order: 3; }
-.at-data-workspace .at-data-filter-form > fieldset.at-filter-action { order: 4; }
-
 .at-data-workspace .at-data-filter-form > fieldset.at-filter-search > div {
+  display: flex;
+  width: 100%;
   flex-direction: column;
   align-items: stretch;
   gap: 5px;
@@ -2654,9 +2606,9 @@ body.at-sidebar-collapsed .at-sidebar {
 .at-data-workspace .at-data-filter-form input[type="search"],
 .at-data-workspace .at-data-filter-form input[type="text"],
 .at-data-workspace .at-data-filter-form input[type="number"] {
-  height: 32px;
+  height: 34px;
   min-width: 0;
-  padding: 4px 8px;
+  padding: 5px 9px;
   border: 1px solid var(--at-border-strong);
   border-radius: 7px;
   background: var(--input-bg);
@@ -2665,19 +2617,41 @@ body.at-sidebar-collapsed .at-sidebar {
   font-size: 12.5px;
 }
 
-.at-data-workspace .at-data-filter-form input[name="where[0][val]"] {
-  flex: 1 1 150px;
-  min-width: 110px;
+.at-data-workspace .at-filter-search select {
+  flex: 0 1 auto;
+  width: auto;
+  border-color: var(--at-border);
+  background: var(--at-surface-muted);
 }
 
-.at-data-workspace .at-data-filter-form input[name="limit"],
-.at-data-workspace .at-data-filter-form input[name="text_length"] {
-  width: 72px;
+.at-data-workspace .at-filter-search select[name="where[0][col]"] {
+  max-width: 160px;
+}
+
+.at-data-workspace .at-filter-search select[name="where[0][op]"] {
+  max-width: 130px;
+}
+
+.at-data-workspace .at-filter-search input[name="where[0][val]"] {
+  flex: 1 1 180px;
+  min-width: 130px;
+  border-color: var(--at-border-strong);
+  background: var(--input-bg);
+  font-size: 13px;
+}
+
+.at-data-workspace .at-data-filter-form > fieldset.at-filter-action {
+  order: 2;
+}
+
+.at-data-workspace .at-data-filter-form > fieldset.at-filter-action > div {
+  display: flex;
+  align-items: center;
 }
 
 .at-data-workspace .at-data-filter-form input[type="submit"] {
-  height: 32px;
-  padding: 0 13px;
+  height: 34px;
+  padding: 0 16px;
   border: 1px solid var(--at-primary);
   border-radius: 7px;
   background: var(--at-primary);
@@ -2689,6 +2663,115 @@ body.at-sidebar-collapsed .at-sidebar {
 .at-data-workspace .at-data-filter-form input[type="submit"]:hover {
   border-color: var(--at-primary-hover);
   background: var(--at-primary-hover);
+}
+
+.at-data-workspace .at-data-filter-form > .at-filter-more-toggle {
+  order: 3;
+  display: inline-flex;
+  height: 34px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--at-border);
+  border-radius: 7px;
+  background: var(--at-surface-muted);
+  color: var(--at-text-muted);
+  font: 600 12.5px/1 var(--at-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.at-data-workspace .at-data-filter-form > .at-filter-more-toggle::after {
+  content: "\25BE";
+  font-size: 10px;
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+
+.at-data-workspace .at-data-filter-form > .at-filter-more-toggle:hover {
+  border-color: var(--at-border-strong);
+  color: var(--at-text);
+}
+
+.at-data-workspace .at-data-filter-form > .at-filter-more-toggle[aria-expanded="true"] {
+  border-color: var(--at-primary);
+  background: var(--at-primary-soft);
+  color: var(--at-primary-hover);
+}
+
+.at-data-workspace .at-data-filter-form > .at-filter-more-toggle[aria-expanded="true"]::after {
+  transform: rotate(180deg);
+}
+
+.at-data-workspace .at-data-filter-form > .at-filter-more {
+  order: 4;
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 16px;
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--at-border);
+}
+
+.at-data-workspace .at-data-filter-form > .at-filter-more[hidden] {
+  display: none;
+}
+
+.at-data-workspace .at-filter-more > fieldset {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.at-data-workspace .at-filter-more > fieldset > legend {
+  margin: 0;
+  padding: 0;
+  color: var(--at-text-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.at-data-workspace .at-filter-more > fieldset > div {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.at-data-workspace .at-filter-more select,
+.at-data-workspace .at-filter-more input[type="search"],
+.at-data-workspace .at-filter-more input[type="text"],
+.at-data-workspace .at-filter-more input[type="number"] {
+  height: 32px;
+  font-size: 12.5px;
+}
+
+.at-data-workspace .at-filter-more input[name="limit"],
+.at-data-workspace .at-filter-more input[name="text_length"] {
+  width: 76px;
+}
+
+.at-data-workspace .at-filter-more label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--at-text);
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .at-data-workspace .at-data-query-line {
@@ -2896,6 +2979,14 @@ body.at-sidebar-collapsed .at-sidebar {
   font-weight: 700;
 }
 
+.at-database-workspace .at-database-total {
+  margin-inline-start: auto;
+  color: var(--at-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .at-database-count {
   display: inline-flex;
   min-width: 22px;
@@ -2945,7 +3036,15 @@ body.at-sidebar-collapsed .at-sidebar {
   color: var(--at-text-muted);
   font-size: 11.5px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.at-database-workspace .at-database-rows,
+.at-database-workspace .at-database-tables,
+.at-database-workspace .at-database-size {
+  min-width: 68px;
+  text-align: right;
 }
 
 .at-database-meta:empty {

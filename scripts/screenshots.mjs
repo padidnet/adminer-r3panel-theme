@@ -309,6 +309,17 @@ for (const colorScheme of ["dark", "light"]) {
     if (!(await searchValue.isVisible())) {
       errors.push(`${colorScheme}: in-table search input is hidden`);
     }
+    if (await page.locator(".at-filter-more").isVisible()) {
+      errors.push(`${colorScheme}: advanced filter panel should start collapsed`);
+    }
+    await page.locator(".at-filter-more-toggle").click();
+    if (!(await page.locator(".at-filter-more").isVisible())) {
+      errors.push(`${colorScheme}: Filters toggle did not open the advanced filter panel`);
+    }
+    await page.locator(".at-filter-more-toggle").click();
+    if (await page.locator(".at-filter-more").isVisible()) {
+      errors.push(`${colorScheme}: Filters toggle did not close the advanced filter panel`);
+    }
     await page.locator('.at-data-filter-form select[name="where[0][col]"]').selectOption("status");
     await page.locator('.at-data-filter-form select[name="where[0][op]"]').selectOption("=");
     await searchValue.fill("pending");
@@ -345,13 +356,21 @@ for (const colorScheme of ["dark", "light"]) {
       await page.waitForFunction(
         () => {
           const sizes = [...document.querySelectorAll(".at-database-workspace .at-database-size")];
-          return sizes.length > 0 && sizes.every((el) => (el.textContent || "").trim().length > 0);
+          const rows = [...document.querySelectorAll(".at-database-workspace .at-database-rows")];
+          const total = document.querySelector(".at-database-workspace .at-database-total");
+          return (
+            sizes.length > 0 &&
+            rows.length === sizes.length &&
+            sizes.every((el) => (el.textContent || "").trim().length > 0) &&
+            rows.every((el) => (el.textContent || "").trim().length > 0) &&
+            (total?.textContent || "").includes("Database size")
+          );
         },
         null,
         { timeout: 10000 },
       );
     } catch {
-      errors.push(`${colorScheme}: database view did not show table sizes`);
+      errors.push(`${colorScheme}: database view did not show table sizes, row counts, and database size`);
     }
     const databaseLinks = page.locator(".at-database-list a.at-database-link");
     if ((await databaseLinks.count()) < 1) {
@@ -396,6 +415,24 @@ for (const colorScheme of ["dark", "light"]) {
     }
     if ((await page.locator(".at-sidebar-databases a.at-database-open").count()) < 1) {
       errors.push(`${colorScheme}: sidebar does not list databases when none is selected`);
+    }
+    try {
+      await page.waitForFunction(
+        () => {
+          const sizes = [...document.querySelectorAll(".at-databases-workspace .at-database-size")];
+          const tables = [...document.querySelectorAll(".at-databases-workspace .at-database-tables")];
+          return (
+            sizes.length > 0 &&
+            tables.length === sizes.length &&
+            sizes.every((el) => (el.textContent || "").trim().length > 0) &&
+            tables.every((el) => /\d+ tables?/.test(el.textContent || ""))
+          );
+        },
+        null,
+        { timeout: 10000 },
+      );
+    } catch {
+      errors.push(`${colorScheme}: database list did not show database sizes and table counts`);
     }
     const dbListLinks = page.locator(".at-databases-workspace a.at-database-open");
     if ((await dbListLinks.count()) < 1) {

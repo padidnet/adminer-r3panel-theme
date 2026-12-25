@@ -2388,7 +2388,15 @@
     const digits = value.replace(/[^0-9]/g, "");
     return digits ? Number(digits) : 0;
   }
-  function loadDatabaseTableSizes(targets) {
+  function formatRowCount(value) {
+    if (value === null || value === void 0) return "";
+    const text = String(value).trim();
+    if (!text) return "";
+    if (/\brows?\b/i.test(text)) return text;
+    const count = text.replace(/^~\s*/, "");
+    return `${text} ${count === "1" ? "row" : "rows"}`;
+  }
+  function loadDatabaseTableSizes(targets, totalEl) {
     if (!targets.length) return;
     const url = new URL(location.href);
     url.searchParams.set("script", "db");
@@ -2402,15 +2410,65 @@
     }).then((payload) => {
       if (!payload || typeof payload !== "object") return;
       const stats = payload;
+      let totalBytes = 0;
+      let hasSize = false;
       for (const target of targets) {
+        const rowsKey = `Rows-${target.name}`;
+        const rowsText = formatRowCount(stats[rowsKey]);
+        if (rowsText) {
+          target.rowsEl.textContent = rowsText;
+          target.rowsEl.title = "Estimated row count";
+        }
         const dataKey = `Data_length-${target.name}`;
         const indexKey = `Index_length-${target.name}`;
         if (!(dataKey in stats) && !(indexKey in stats)) continue;
         const dataLength = parseByteNumber(stats[dataKey]);
         const indexLength = parseByteNumber(stats[indexKey]);
         const total = dataLength + indexLength;
-        target.el.textContent = formatByteSize(total);
-        target.el.title = `Data ${formatByteSize(dataLength)} · Index ${formatByteSize(indexLength)}`;
+        totalBytes += total;
+        hasSize = true;
+        target.sizeEl.textContent = formatByteSize(total);
+        target.sizeEl.title = `Data ${formatByteSize(dataLength)} · Index ${formatByteSize(indexLength)}`;
+      }
+      if (totalEl && hasSize) {
+        totalEl.textContent = `Database size: ${formatByteSize(totalBytes)}`;
+      }
+    }).catch(() => {
+    });
+  }
+  function loadDatabaseListStats(targets, totalEl) {
+    if (!targets.length) return;
+    const url = new URL(location.href);
+    url.searchParams.set("script", "connect");
+    void fetch(url.href, {
+      credentials: "same-origin",
+      headers: { "X-Requested-With": "XMLHttpRequest" }
+    }).then(async (response) => {
+      const type = response.headers.get("content-type") || "";
+      if (!response.ok || !type.includes("json")) return null;
+      return await response.json();
+    }).then((payload) => {
+      if (!payload || typeof payload !== "object") return;
+      const stats = payload;
+      let totalTables = 0;
+      for (const target of targets) {
+        const tablesKey = `tables-${target.name}`;
+        const sizeKey = `size-${target.name}`;
+        const tablesValue = stats[tablesKey];
+        if (tablesValue !== void 0 && tablesValue !== null) {
+          const count = Number(parseByteNumber(tablesValue));
+          if (Number.isFinite(count)) {
+            totalTables += count;
+            target.tablesEl.textContent = `${count} ${count === 1 ? "table" : "tables"}`;
+          }
+        }
+        const sizeValue = stats[sizeKey];
+        if (typeof sizeValue === "string" && sizeValue.trim() && sizeValue.trim() !== "?") {
+          target.sizeEl.textContent = sizeValue.trim();
+        }
+      }
+      if (totalEl && totalTables > 0) {
+        totalEl.textContent = `${totalTables} ${totalTables === 1 ? "table" : "tables"}`;
       }
     }).catch(() => {
     });
@@ -2451,7 +2509,10 @@
     const count = document.createElement("span");
     count.className = "at-database-count";
     count.textContent = String(entries.length);
-    head.append(title, count);
+    const total = document.createElement("span");
+    total.className = "at-database-total";
+    total.setAttribute("aria-label", "Database size");
+    head.append(title, count, total);
     workspace.appendChild(head);
     if (entries.length) {
       const sizeTargets = [];
@@ -2466,11 +2527,15 @@
         dataLink.title = `Browse ${entry.name}`;
         dataLink.setAttribute("aria-label", `Browse table ${entry.name}`);
         item.appendChild(dataLink);
+        const rows = document.createElement("span");
+        rows.className = "at-database-meta at-database-rows";
+        rows.setAttribute("aria-label", `${entry.name} row count`);
+        item.appendChild(rows);
         const size = document.createElement("span");
         size.className = "at-database-meta at-database-size";
         size.setAttribute("aria-label", `${entry.name} size`);
         item.appendChild(size);
-        sizeTargets.push({ name: entry.name, el: size });
+        sizeTargets.push({ name: entry.name, rowsEl: rows, sizeEl: size });
         if (entry.isView) {
           const kind = document.createElement("span");
           kind.className = "at-database-kind";
@@ -2486,7 +2551,7 @@
         list.appendChild(item);
       }
       workspace.appendChild(list);
-      loadDatabaseTableSizes(sizeTargets);
+      loadDatabaseTableSizes(sizeTargets, total);
     } else {
       const empty = document.createElement("p");
       empty.className = "at-data-empty";
@@ -2527,10 +2592,13 @@
     const count = document.createElement("span");
     count.className = "at-database-count";
     count.textContent = String(entries.length);
-    head.append(title, count);
+    const total = document.createElement("span");
+    total.className = "at-database-total";
+    head.append(title, count, total);
     workspace.appendChild(head);
     const list = document.createElement("ul");
     list.className = "at-database-list";
+    const listTargets = [];
     for (const entry of entries) {
       const item = document.createElement("li");
       const link = document.createElement("a");
@@ -2540,10 +2608,20 @@
       link.title = `Open ${entry.name}`;
       link.setAttribute("aria-label", `Open database ${entry.name}`);
       item.appendChild(link);
+      const tables = document.createElement("span");
+      tables.className = "at-database-meta at-database-tables";
+      tables.setAttribute("aria-label", `${entry.name} table count`);
+      item.appendChild(tables);
+      const size = document.createElement("span");
+      size.className = "at-database-meta at-database-size";
+      size.setAttribute("aria-label", `${entry.name} size`);
+      item.appendChild(size);
+      listTargets.push({ name: entry.name, tablesEl: tables, sizeEl: size });
       list.appendChild(item);
     }
     if (entries.length) {
       workspace.appendChild(list);
+      loadDatabaseListStats(listTargets, total);
     } else {
       const empty = document.createElement("p");
       empty.className = "at-data-empty";
@@ -2787,35 +2865,77 @@
   }
   function prepareDataFilterForm(form) {
     form.classList.add("at-data-filter-form");
-    for (const fieldset of Array.from(form.querySelectorAll(":scope > fieldset"))) {
+    const fieldsets = Array.from(form.querySelectorAll(":scope > fieldset"));
+    const plainLegend = (fieldset, label) => {
+      const legend = fieldset.querySelector(":scope > legend");
+      if (!legend) return;
+      legend.textContent = label;
+    };
+    for (const fieldset of fieldsets) {
       const body = fieldset.querySelector(":scope > div");
       if (!body) continue;
       if (body.id === "fieldset-select") {
         fieldset.classList.add("at-filter-select");
-        const legendLink = fieldset.querySelector(":scope > legend a");
-        if (legendLink) legendLink.textContent = "Columns";
+        plainLegend(fieldset, "Columns");
+        body.classList.remove("hidden");
       } else if (body.id === "fieldset-search") {
         fieldset.classList.add("at-filter-search");
         body.classList.remove("hidden");
       } else if (body.id === "fieldset-sort") {
         fieldset.classList.add("at-filter-sort");
-        const legendLink = fieldset.querySelector(":scope > legend a");
-        if (legendLink) legendLink.textContent = "Sort";
+        plainLegend(fieldset, "Sort");
+        body.classList.remove("hidden");
       } else if (fieldset.querySelector('input[name="text_length"]')) {
         fieldset.classList.add("at-filter-length");
       } else if (fieldset.querySelector('input[name="limit"]')) {
         fieldset.classList.add("at-filter-limit");
       } else if (fieldset.querySelector('input[type="submit"]')) {
         fieldset.classList.add("at-filter-action");
-        const legend = fieldset.querySelector(":scope > legend");
-        if (legend) legend.textContent = "Apply";
+        plainLegend(fieldset, "Apply");
         const submit = fieldset.querySelector('input[type="submit"]');
         if (submit) {
           submit.value = "Apply";
           submit.classList.add("at-filter-submit");
+          submit.setAttribute("aria-label", "Apply table filters");
         }
       }
     }
+    const searchValue = form.querySelector('input[name="where[0][val]"]');
+    if (searchValue) {
+      searchValue.placeholder = "Search value…";
+      searchValue.setAttribute("aria-label", "Search value");
+    }
+    const columnSelect = form.querySelector('select[name="where[0][col]"]');
+    const emptyColumn = columnSelect?.querySelector('option[value=""]');
+    if (emptyColumn) emptyColumn.textContent = "All columns";
+    const operatorSelect = form.querySelector('select[name="where[0][op]"]');
+    if (operatorSelect && !searchValue?.value.trim() && (!columnSelect || columnSelect.value === "")) {
+      const like = Array.from(operatorSelect.options).find((option) => option.value === "LIKE %%");
+      if (like) operatorSelect.value = "LIKE %%";
+    }
+    const morePanel = document.createElement("div");
+    morePanel.className = "at-filter-more";
+    morePanel.hidden = true;
+    const order = ["at-filter-limit", "at-filter-length", "at-filter-select", "at-filter-sort"];
+    for (const cls of order) {
+      const fieldset = fieldsets.find((item) => item.classList.contains(cls));
+      if (fieldset) morePanel.appendChild(fieldset);
+    }
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "at-filter-more-toggle";
+    toggle.textContent = "Filters";
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const open = morePanel.hidden;
+      morePanel.hidden = !open;
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      toggle.classList.toggle("active", open);
+    });
+    form.appendChild(toggle);
+    form.appendChild(morePanel);
   }
   function prepareDataPage(filterForm, resultForm, queryLine, navigate) {
     const workspace = document.createElement("div");
