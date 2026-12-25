@@ -351,8 +351,7 @@ for (const colorScheme of ["dark", "light"]) {
       const addRow = rect(".at-add-row-button");
       if (!input || !searchScope || !more || !button || !toggle || !addRow) return null;
       return {
-        fieldsUnderInput:
-          searchScope.top >= input.bottom - 1 && more.top >= searchScope.bottom - 1,
+        fieldsUnderInput: more.top >= input.bottom - 1 && searchScope.top >= more.top - 1,
         buttonsSameRow:
           Math.abs(button.top - toggle.top) < 3 && Math.abs(button.top - addRow.top) < 3,
         panelUnderRow: more.top >= Math.max(button.bottom, addRow.bottom) - 1,

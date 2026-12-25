@@ -3144,22 +3144,9 @@
       rowNumberHeader.textContent = "#";
       headerRow.insertBefore(rowNumberHeader, headerRow.firstChild);
     }
-    if (headerRow && rows[0]) {
-      const headerCells = Array.from(headerRow.children);
-      const dataCells = Array.from(rows[0].children);
-      headerCells.forEach((headerCell, index) => {
-        if (!(headerCell instanceof HTMLElement)) return;
-        const dataCell = dataCells[index];
-        if (dataCell instanceof HTMLElement) {
-          for (const cls of ["number", "date", "datetime"]) {
-            if (dataCell.classList.contains(cls)) headerCell.classList.add(cls);
-          }
-        }
-      });
-    }
     rows.forEach((row, rowIndex) => {
-      const firstCell = row.querySelector("td:first-child");
-      if (firstCell) firstCell.classList.add("at-check-cell");
+      const checkboxCell = row.querySelector("td:first-child");
+      if (checkboxCell) checkboxCell.classList.add("at-check-cell");
       const numberCell = document.createElement("td");
       numberCell.className = "at-row-number";
       numberCell.textContent = String(rowIndex + 1);
@@ -3175,6 +3162,31 @@
           cell.setAttribute("data-at-edit-href", href);
           cell.tabIndex = 0;
         }
+      }
+    });
+    if (headerRow && rows[0]) {
+      const headerCells = Array.from(headerRow.children);
+      const dataCells = Array.from(rows[0].children);
+      headerCells.forEach((headerCell, index) => {
+        if (!(headerCell instanceof HTMLElement)) return;
+        const dataCell = dataCells[index];
+        if (dataCell instanceof HTMLElement) {
+          for (const cls of ["number", "date", "datetime"]) {
+            if (dataCell.classList.contains(cls)) headerCell.classList.add(cls);
+          }
+        }
+      });
+    }
+    table.addEventListener("change", (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement) || target.type !== "checkbox" || target.name !== "check[]") {
+        return;
+      }
+      const trCheck = window.trCheck;
+      if (typeof trCheck === "function") {
+        trCheck(target);
+      } else {
+        target.closest("tr")?.classList.toggle("checked", target.checked);
       }
     });
     setupDataCellNavigation(table, resultForm, navigate);
