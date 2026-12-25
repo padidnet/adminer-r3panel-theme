@@ -252,6 +252,7 @@ function Sidebar(props: { model: AdminerModel }) {
   const [databasesCollapsed, setDatabasesCollapsed] = createSignal(false);
   const [loginsCollapsed, setLoginsCollapsed] = createSignal(false);
   const [actionsOpen, setActionsOpen] = createSignal(false);
+  let focusSearchOnOpen = false;
   let actionsWrap!: HTMLDivElement;
   let tablesHost!: HTMLDivElement;
   let loginsHost!: HTMLDivElement;
@@ -273,12 +274,14 @@ function Sidebar(props: { model: AdminerModel }) {
       if (event.key.toLowerCase() !== "k" || !props.model.jumpSearch) return;
       event.preventDefault();
       event.stopPropagation();
-      setActionsOpen(true);
-      requestAnimationFrame(() => {
-        const input = props.model.jumpSearch?.querySelector<HTMLInputElement>("input");
+      if (actionsOpen()) {
+        const input = props.model.jumpSearch.querySelector<HTMLInputElement>("input");
         input?.focus();
         input?.select();
-      });
+      } else {
+        focusSearchOnOpen = true;
+        setActionsOpen(true);
+      }
     };
     document.addEventListener("click", onDocClick);
     document.addEventListener("keydown", onKey);
@@ -377,6 +380,12 @@ function Sidebar(props: { model: AdminerModel }) {
                         ref={(el) => {
                           const search = props.model.jumpSearch;
                           if (search && search.parentNode !== el) el.appendChild(search);
+                          if (focusSearchOnOpen && search) {
+                            focusSearchOnOpen = false;
+                            const input = search.querySelector<HTMLInputElement>("input");
+                            input?.focus();
+                            input?.select();
+                          }
                         }}
                       />
                     </div>

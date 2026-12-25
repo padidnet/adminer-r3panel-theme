@@ -1598,6 +1598,7 @@
     const [databasesCollapsed, setDatabasesCollapsed] = createSignal(false);
     const [loginsCollapsed, setLoginsCollapsed] = createSignal(false);
     const [actionsOpen, setActionsOpen] = createSignal(false);
+    let focusSearchOnOpen = false;
     let actionsWrap;
     let tablesHost;
     let loginsHost;
@@ -1618,12 +1619,14 @@
         if (event.key.toLowerCase() !== "k" || !props.model.jumpSearch) return;
         event.preventDefault();
         event.stopPropagation();
-        setActionsOpen(true);
-        requestAnimationFrame(() => {
-          const input = props.model.jumpSearch?.querySelector("input");
+        if (actionsOpen()) {
+          const input = props.model.jumpSearch.querySelector("input");
           input?.focus();
           input?.select();
-        });
+        } else {
+          focusSearchOnOpen = true;
+          setActionsOpen(true);
+        }
       };
       document.addEventListener("click", onDocClick);
       document.addEventListener("keydown", onKey);
@@ -1734,6 +1737,12 @@
                   use((el) => {
                     const search = props.model.jumpSearch;
                     if (search && search.parentNode !== el) el.appendChild(search);
+                    if (focusSearchOnOpen && search) {
+                      focusSearchOnOpen = false;
+                      const input = search.querySelector("input");
+                      input?.focus();
+                      input?.select();
+                    }
                   }, _el$37);
                   return _el$35;
                 }
