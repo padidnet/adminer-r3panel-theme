@@ -3913,14 +3913,24 @@ table.layout tr:last-child td {
 }
 
 @media (max-width: 640px) {
+  #breadcrumb .at-breadcrumb-trail {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  #breadcrumb .at-add-row-button.at-data-add-row {
+    flex: 0 0 auto;
+    padding: 0 10px;
+  }
+
   #breadcrumb .at-data-filter-form > .at-search-input {
     flex: 1 1 calc(100% - 72px);
     min-width: 0;
   }
 
-  #breadcrumb .at-data-filter-form > .at-search-submit,
-  #breadcrumb .at-data-filter-form > .at-filter-more-toggle,
-  #breadcrumb .at-add-row-button.at-data-add-row {
+  #breadcrumb.at-search-open .at-data-filter-form > .at-search-submit,
+  #breadcrumb.at-search-open .at-data-filter-form > .at-filter-more-toggle,
+  #breadcrumb.at-search-open .at-add-row-button.at-data-add-row {
     flex: 1 1 calc(33.333% - 5px);
     justify-content: center;
     padding: 0 8px;
