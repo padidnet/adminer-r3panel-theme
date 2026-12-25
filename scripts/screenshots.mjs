@@ -106,10 +106,26 @@ for (const colorScheme of ["dark", "light"]) {
   try {
     await page.keyboard.press("Control+K");
     await page.waitForSelector(".at-action-search-host #jump input", { timeout: 5000 });
-    const jumpFocused = await page.evaluate(
-      () => document.activeElement === document.querySelector(".at-action-search-host #jump input"),
-    );
-    if (!jumpFocused) errors.push(`${colorScheme}: Ctrl+K did not focus the actions search`);
+    try {
+      await page.waitForFunction(
+        () =>
+          document.activeElement ===
+          document.querySelector(".at-action-search-host #jump input"),
+        null,
+        { timeout: 2500 },
+      );
+    } catch {
+      const debug = await page.evaluate(() => {
+        const input = document.querySelector(".at-action-search-host #jump input");
+        return {
+          active: `${document.activeElement?.tagName}#${document.activeElement?.id}.${document.activeElement?.className}`,
+          inputConnected: input?.isConnected,
+          inputRect: input ? JSON.stringify(input.getBoundingClientRect()) : null,
+          hostHtml: document.querySelector(".at-action-search")?.outerHTML.slice(0, 400),
+        };
+      });
+      errors.push(`${colorScheme}: Ctrl+K did not focus the actions search ${JSON.stringify(debug)}`);
+    }
     await page.locator(".at-new-button").click();
   } catch (error) {
     errors.push(`${colorScheme}: actions search was not available in the dropdown: ${error.message}`);
