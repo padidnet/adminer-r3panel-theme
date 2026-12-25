@@ -254,9 +254,12 @@ for (const colorScheme of ["dark", "light"]) {
         errors.push(`${colorScheme}: database table link does not target the data section: ${href}`);
       }
       await Promise.all([
-        page.waitForSelector(".at-data-workspace", { timeout: 30000 }),
+        page.waitForURL((url) => /[?&]select=/.test(url.search), { timeout: 30000 }),
         databaseLinks.first().click(),
       ]);
+      await page.waitForSelector(".at-data-workspace:not(.at-database-workspace)", {
+        timeout: 30000,
+      });
       if (!/[?&]select=/.test(page.url())) {
         errors.push(`${colorScheme}: clicking a database table did not open data: ${page.url()}`);
       }
