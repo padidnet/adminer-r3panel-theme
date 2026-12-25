@@ -645,6 +645,17 @@ function Header(props: { model: AdminerModel }) {
           </Show>
         </div>
         <div class="at-header-right">
+          <Show when={props.model.tableSearchToggle}>
+            {(toggle) => (
+              <div
+                class="at-header-search-host"
+                ref={(el) => {
+                  const button = toggle();
+                  if (button && button.parentNode !== el) el.appendChild(button);
+                }}
+              />
+            )}
+          </Show>
           <Show
             when={props.model.username}
             fallback={

@@ -205,8 +205,20 @@ for (const colorScheme of ["dark", "light"]) {
     if (!(await page.locator(".at-breadcrumb-trail").isVisible())) {
       errors.push(`${colorScheme}: breadcrumb trail is hidden on mobile by default`);
     }
-    if (!(await page.locator(".at-crumb-search-toggle").isVisible())) {
+    if (!(await page.locator(".at-header-search-toggle").isVisible())) {
       errors.push(`${colorScheme}: icon-only search toggle is missing`);
+    }
+    const headerSearchBox = await page.locator(".at-header-search-toggle").boundingBox();
+    const headerUserBox = await page.locator(".user-menu-trigger").boundingBox();
+    if (
+      !headerSearchBox ||
+      !headerUserBox ||
+      headerSearchBox.x >= headerUserBox.x ||
+      Math.abs(
+        headerSearchBox.y + headerSearchBox.height / 2 - (headerUserBox.y + headerUserBox.height / 2),
+      ) > 3
+    ) {
+      errors.push(`${colorScheme}: header search button is not next to the account menu`);
     }
     if (!(await page.locator(".at-add-row-button").isVisible())) {
       errors.push(`${colorScheme}: Add row is missing on the editable mobile table`);
@@ -300,7 +312,7 @@ for (const colorScheme of ["dark", "light"]) {
     });
 
     // Open the icon-only search field in the breadcrumb area.
-    await page.locator(".at-crumb-search-toggle").click();
+    await page.locator(".at-header-search-toggle").click();
     await page.waitForTimeout(80);
     if (await page.locator(".at-breadcrumb-trail").isVisible()) {
       errors.push(`${colorScheme}: breadcrumb trail stayed visible in mobile search mode`);
@@ -387,7 +399,7 @@ for (const colorScheme of ["dark", "light"]) {
       type: "png",
     });
     await page.locator(".at-filter-more-toggle").click();
-    await page.locator(".at-crumb-search-toggle").click();
+    await page.locator(".at-header-search-toggle").click();
     await page.waitForTimeout(80);
     if (!(await page.locator(".at-breadcrumb-trail").isVisible())) {
       errors.push(`${colorScheme}: closing search did not restore the mobile breadcrumbs`);
@@ -448,17 +460,19 @@ for (const colorScheme of ["dark", "light"]) {
         return headerAlign === dataAlign;
       });
       return {
-        firstHeader: (header[0]?.textContent || "").trim(),
-        firstRowNumber: (row[0]?.textContent || "").trim(),
-        checkboxAfterNumber: Boolean(row[1]?.querySelector('input[type="checkbox"]')),
+        firstHeaderIsCheckbox: Boolean(header[0]?.querySelector('input[type="checkbox"]')),
+        secondHeader: (header[1]?.textContent || "").trim(),
+        firstRowIsCheckbox: Boolean(row[0]?.querySelector('input[type="checkbox"]')),
+        secondRowNumber: (row[1]?.textContent || "").trim(),
         aligned,
       };
     });
     if (
       !tableHeaders ||
-      tableHeaders.firstHeader !== "#" ||
-      tableHeaders.firstRowNumber !== "1" ||
-      !tableHeaders.checkboxAfterNumber ||
+      !tableHeaders.firstHeaderIsCheckbox ||
+      tableHeaders.secondHeader !== "#" ||
+      !tableHeaders.firstRowIsCheckbox ||
+      tableHeaders.secondRowNumber !== "1" ||
       !tableHeaders.aligned
     ) {
       errors.push(`${colorScheme}: table header row and data columns are not aligned correctly`);
@@ -610,13 +624,13 @@ for (const colorScheme of ["dark", "light"]) {
 
   // Verify the icon-only search mode in the breadcrumb area and filter flow.
   try {
-    if (!(await page.locator(".at-crumb-search-toggle").isVisible())) {
+    if (!(await page.locator(".at-header-search-toggle").isVisible())) {
       errors.push(`${colorScheme}: search toggle icon is not visible`);
     }
     if (await page.locator('.at-data-filter-form input[name="where[0][val]"]').isVisible()) {
       errors.push(`${colorScheme}: search input should be hidden before clicking search icon`);
     }
-    await page.locator(".at-crumb-search-toggle").click();
+    await page.locator(".at-header-search-toggle").click();
     await page.waitForTimeout(80);
     if (await page.locator(".at-breadcrumb-trail").isVisible()) {
       errors.push(`${colorScheme}: breadcrumb trail stayed visible in search mode`);
@@ -822,6 +836,15 @@ for (const colorScheme of ["dark", "light"]) {
     }
     if (!(await page.locator('.at-edit-form input[type="submit"]').first().isVisible())) {
       errors.push(`${colorScheme}: edit form submit button is hidden`);
+    }
+    const editFormBox = await page.locator(".at-edit-form").boundingBox();
+    const contentBox = await page.locator("#content").boundingBox();
+    if (
+      !editFormBox ||
+      !contentBox ||
+      Math.abs(editFormBox.width - contentBox.width) > 1
+    ) {
+      errors.push(`${colorScheme}: edit form does not span the full content width`);
     }
     await page.screenshot({
       path: join(outDir, `adminer-edit-form-${colorScheme}.png`),

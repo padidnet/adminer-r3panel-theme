@@ -1784,6 +1784,7 @@ body.at-sidebar-collapsed .at-adminer-body {
 .at-sidebar {
   position: sticky;
   top: 80px;
+  z-index: 25;
   display: flex;
   width: 100%;
   max-width: 260px;
@@ -1816,6 +1817,8 @@ body.at-sidebar-collapsed .at-sidebar {
 }
 
 .at-sidebar-tools {
+  position: relative;
+  z-index: 2;
   display: flex;
   padding: 12px;
   flex-direction: column;
@@ -1927,7 +1930,7 @@ body.at-sidebar-collapsed .at-sidebar {
   position: absolute;
   top: calc(100% + 8px);
   right: -4px;
-  z-index: 95;
+  z-index: 130;
   display: flex;
   min-width: 240px;
   padding: 6px;
@@ -1937,6 +1940,12 @@ body.at-sidebar-collapsed .at-sidebar {
   border-radius: 10px;
   background: var(--surface);
   box-shadow: var(--shadow);
+}
+
+.at-new-menu-list .at-action-link {
+  display: flex;
+  width: 100%;
+  align-items: center;
 }
 
 .at-action-search {
@@ -2604,27 +2613,31 @@ body.at-sidebar-collapsed .at-sidebar {
   display: none;
 }
 
-#breadcrumb .at-crumb-search-toggle {
-  order: 5;
+.at-header-search-host {
   display: inline-flex;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
+  align-items: center;
+}
+
+.at-header-search-toggle {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid var(--at-border);
-  border-radius: 7px;
-  background: var(--at-surface-muted);
-  color: var(--at-text-muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
   cursor: pointer;
 }
 
-#breadcrumb .at-crumb-search-toggle::before {
+.at-header-search-toggle::before {
   content: "";
   display: block;
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   background-color: currentColor;
   -webkit-mask-image: var(--at-icon-search);
   -webkit-mask-position: center;
@@ -2636,11 +2649,11 @@ body.at-sidebar-collapsed .at-sidebar {
   mask-size: contain;
 }
 
-#breadcrumb .at-crumb-search-toggle:hover,
-#breadcrumb .at-crumb-search-toggle[aria-expanded="true"] {
-  border-color: var(--at-primary);
-  background: var(--at-primary-soft);
-  color: var(--at-primary-hover);
+.at-header-search-toggle:hover,
+.at-header-search-toggle[aria-expanded="true"] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
 }
 
 #breadcrumb .at-data-filter-form > .at-search-input {
@@ -3778,13 +3791,20 @@ table.layout tr:last-child td {
 /* Insert / edit record forms */
 #content > form.at-edit-form {
   width: 100%;
-  max-width: 760px;
+  max-width: none;
   margin: 0;
   padding: 16px;
   border: 1px solid var(--at-border);
   border-radius: var(--at-radius);
   background: var(--at-surface);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-sizing: border-box;
+}
+
+.at-adminer-main #content > form[method="post"] {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
 }
 
 .at-edit-form table.layout {
@@ -4016,10 +4036,6 @@ table.layout tr:last-child td {
   #breadcrumb .at-add-row-button.at-add-row-button.at-data-add-row {
     flex: 0 0 auto;
     padding: 0 10px;
-  }
-
-  #breadcrumb .at-crumb-search-toggle {
-    flex: 0 0 28px;
   }
 
   #breadcrumb .at-data-filter-form > .at-search-input {

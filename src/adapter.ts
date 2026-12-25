@@ -920,6 +920,7 @@ function prepareDataPage(
   resultForm.parentNode?.insertBefore(workspace, resultForm);
   const searchValue = prepareDataFilterForm(filterForm);
   if (addRowButton) addRowButton.classList.add("at-data-add-row");
+  let searchToggle: HTMLButtonElement | null = null;
 
   if (breadcrumb) {
     const trail = document.createElement("span");
@@ -927,18 +928,22 @@ function prepareDataPage(
     while (breadcrumb.firstChild) trail.appendChild(breadcrumb.firstChild);
     breadcrumb.appendChild(trail);
 
-    const searchToggle = document.createElement("button");
-    searchToggle.type = "button";
-    searchToggle.className = "at-crumb-search-toggle";
-    searchToggle.title = "Search table";
-    searchToggle.setAttribute("aria-label", "Search table");
-    searchToggle.setAttribute("aria-expanded", "false");
-    searchToggle.addEventListener("click", (event) => {
+    breadcrumb.appendChild(filterForm);
+    if (addRowButton) breadcrumb.appendChild(addRowButton);
+    breadcrumb.classList.add("at-data-breadcrumb");
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "at-header-search-toggle";
+    toggle.title = "Search table";
+    toggle.setAttribute("aria-label", "Search table");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
       const open = !breadcrumb.classList.contains("at-search-open");
       breadcrumb.classList.toggle("at-search-open", open);
-      searchToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
       if (open) {
         requestAnimationFrame(() => {
           searchValue?.focus();
@@ -947,17 +952,13 @@ function prepareDataPage(
       }
     });
 
-    breadcrumb.appendChild(searchToggle);
-    breadcrumb.appendChild(filterForm);
-    if (addRowButton) breadcrumb.appendChild(addRowButton);
-    breadcrumb.classList.add("at-data-breadcrumb");
-
     searchValue?.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         breadcrumb.classList.remove("at-search-open");
-        searchToggle.setAttribute("aria-expanded", "false");
+        toggle.setAttribute("aria-expanded", "false");
       }
     });
+    searchToggle = toggle;
   } else {
     if (addRowButton) filterForm.appendChild(addRowButton);
     resultForm.parentNode?.insertBefore(filterForm, workspace);
@@ -1076,7 +1077,11 @@ function prepareDataPage(
     rowNumberHeader.className = "at-row-number";
     rowNumberHeader.scope = "col";
     rowNumberHeader.textContent = "#";
-    headerRow.insertBefore(rowNumberHeader, headerRow.firstChild);
+    const checkboxHeader = headerRow.firstElementChild;
+    headerRow.insertBefore(
+      rowNumberHeader,
+      checkboxHeader ? checkboxHeader.nextSibling : headerRow.firstChild,
+    );
   }
   rows.forEach((row, rowIndex) => {
     const checkboxCell = row.querySelector<HTMLTableCellElement>("td:first-child");
@@ -1084,7 +1089,10 @@ function prepareDataPage(
     const numberCell = document.createElement("td");
     numberCell.className = "at-row-number";
     numberCell.textContent = String(rowIndex + 1);
-    row.insertBefore(numberCell, row.firstChild);
+    row.insertBefore(
+      numberCell,
+      checkboxCell ? checkboxCell.nextSibling : row.firstChild,
+    );
     const edit = row.querySelector<HTMLAnchorElement>("a.edit");
     const href = edit?.getAttribute("href") || "";
     for (const cell of Array.from(row.children)) {
@@ -1111,24 +1119,6 @@ function prepareDataPage(
       }
     });
   }
-  // Adminer's tableClick expects the row checkbox in the first cell; the theme
-  // adds a row-number column ahead of it, so sync selection explicitly.
-  table.addEventListener("change", (event) => {
-    const target = event.target;
-    if (
-      !(target instanceof HTMLInputElement) ||
-      target.type !== "checkbox" ||
-      target.name !== "check[]"
-    ) {
-      return;
-    }
-    const trCheck = (window as unknown as { trCheck?: (el: HTMLInputElement) => void }).trCheck;
-    if (typeof trCheck === "function") {
-      trCheck(target);
-    } else {
-      target.closest("tr")?.classList.toggle("checked", target.checked);
-    }
-  });
   setupDataCellNavigation(table, resultForm, navigate);
 
   const paginationHost = document.createElement("div");
@@ -1138,7 +1128,7 @@ function prepareDataPage(
   } else {
     resultForm.appendChild(paginationHost);
   }
-  return { resultForm, rows, paginationHost };
+  return { resultForm, rows, paginationHost, searchToggle };
 }
 
 function prepareDataErrorPage(
@@ -1381,6 +1371,7 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
     tableCount,
     databases,
     jumpSearch,
+    tableSearchToggle: tablePage?.dataPage?.searchToggle || null,
     logins: logins && logins.querySelector("a") ? logins : null,
     actions,
     breadcrumb,
