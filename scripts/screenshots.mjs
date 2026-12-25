@@ -100,15 +100,19 @@ for (const colorScheme of ["dark", "light"]) {
     errors.push(`${colorScheme}: row selection counter did not reset to (0)`);
   }
 
-  // Verify plain cell click enters Adminer inline editing with Save enabled.
-  await page.locator("#table tbody td.at-data-cell").first().click();
+  // Verify plain cell click enters Adminer inline editing with in-cell actions.
+  const firstCell = page.locator("#table tbody td.at-data-cell").first();
+  const firstCellBefore = (await firstCell.innerText()).trim();
+  await firstCell.click();
   try {
     await page.waitForSelector(
       "#table tbody td.at-data-cell input, #table tbody td.at-data-cell textarea",
       { timeout: 5000 },
     );
-    if (!(await page.locator("#save").isEnabled())) {
-      errors.push(`${colorScheme}: inline-edit Save button stayed disabled`);
+    const inlineSave = page.locator("#table tbody td.at-data-cell button.at-inline-save").first();
+    const inlineCancel = page.locator("#table tbody td.at-data-cell button.at-inline-cancel").first();
+    if (!(await inlineSave.isVisible()) || !(await inlineCancel.isVisible())) {
+      errors.push(`${colorScheme}: in-cell Save/Cancel buttons are not visible`);
     }
     if ((await page.locator('.at-result-form input[name="token"]').count()) === 0) {
       errors.push(`${colorScheme}: result form lost its CSRF token`);
@@ -121,20 +125,88 @@ for (const colorScheme of ["dark", "light"]) {
     path: join(outDir, `adminer-inline-${colorScheme}.png`),
     type: "png",
   });
-  // Save the unchanged value to verify the inline-edit POST still carries a
-  // valid Adminer CSRF token and does not return 403.
+
+  // Cancel restores the cell locally without saving.
   try {
-    const navigation = page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 10000 });
-    await page.locator("#save").click();
-    const response = await navigation;
-    if (response && response.status() >= 400) {
-      errors.push(`${colorScheme}: inline-edit save failed with HTTP ${response.status()}`);
+    await firstCell.locator("button.at-inline-cancel").click();
+    if (await firstCell.locator("input, textarea").count()) {
+      errors.push(`${colorScheme}: Cancel did not exit inline editing`);
     }
-    if ((await page.locator("body").innerText()).includes("Invalid CSRF token")) {
-      errors.push(`${colorScheme}: inline-edit save reported invalid CSRF token`);
+    if ((await firstCell.innerText()).trim() !== firstCellBefore) {
+      errors.push(`${colorScheme}: Cancel did not restore the original cell value`);
     }
   } catch (error) {
-    errors.push(`${colorScheme}: inline-edit save did not complete: ${error.message}`);
+    errors.push(`${colorScheme}: inline Cancel failed: ${error.message}`);
+  }
+
+  // Verify per-cell Save saves only the edited cell and restores other open
+  // inline edits as pending after Adminer's native redirect.
+  const statusCell = (row) =>
+    page.locator(`#table tbody tr:nth-child(${row}) td[id$="[status]"]`);
+  try {
+    const originalFirst = (await statusCell(1).innerText()).trim();
+    const originalSecond = (await statusCell(2).innerText()).trim();
+    const editedFirst = originalFirst === "completed" ? "shipped" : "completed";
+    const editedSecond = originalSecond === "cancelled" ? "shipped" : "cancelled";
+
+    await statusCell(1).click();
+    await statusCell(1).locator("input").fill(editedFirst);
+    await statusCell(2).click();
+    await statusCell(2).locator("input").fill(editedSecond);
+
+    let navigation = page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 15000 });
+    await statusCell(1).locator("button.at-inline-save").click();
+    let response = await navigation;
+    if (response && response.status() >= 400) {
+      errors.push(`${colorScheme}: per-cell save failed with HTTP ${response.status()}`);
+    }
+    await page.waitForSelector(".at-data-workspace", { timeout: 15000 });
+    let restored = false;
+    try {
+      await page.waitForFunction(
+        (expected) =>
+          document.querySelector('#table tbody tr:nth-child(2) td[id$="[status]"] input')?.value ===
+          expected,
+        editedSecond,
+        { timeout: 10000 },
+      );
+      restored = true;
+    } catch (error) {
+      errors.push(`${colorScheme}: second pending cell was not restored after per-cell save`);
+    }
+    if ((await statusCell(1).innerText()).trim() !== editedFirst) {
+      errors.push(`${colorScheme}: per-cell save did not persist the clicked cell`);
+    }
+    if (restored && (await statusCell(2).locator("button.at-inline-cancel").count()) === 0) {
+      errors.push(`${colorScheme}: restored pending cell lacks Cancel action`);
+    }
+    if ((await page.locator("body").innerText()).includes("Invalid CSRF token")) {
+      errors.push(`${colorScheme}: per-cell save reported invalid CSRF token`);
+    }
+
+    // Cancel the second pending edit; it must not have been saved with the first.
+    if (restored) {
+      await statusCell(2).locator("button.at-inline-cancel").click();
+    }
+    if ((await statusCell(2).innerText()).trim() !== originalSecond) {
+      errors.push(`${colorScheme}: per-cell Cancel did not keep the second cell unchanged`);
+    }
+
+    // Restore the first row's original value so dark/light tests stay isolated.
+    await statusCell(1).click();
+    await statusCell(1).locator("input").fill(originalFirst);
+    navigation = page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 15000 });
+    await statusCell(1).locator("button.at-inline-save").click();
+    response = await navigation;
+    if (response && response.status() >= 400) {
+      errors.push(`${colorScheme}: restore save failed with HTTP ${response.status()}`);
+    }
+    await page.waitForSelector(".at-data-workspace", { timeout: 15000 });
+    if ((await statusCell(1).innerText()).trim() !== originalFirst) {
+      errors.push(`${colorScheme}: original value was not restored`);
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: per-cell save test failed: ${error.message}`);
   }
   await context.close();
 

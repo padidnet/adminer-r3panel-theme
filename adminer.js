@@ -2217,14 +2217,159 @@
     columnsPanel.parentNode?.insertBefore(tabsHost, columnsPanel);
     return { tabsHost, sections };
   }
-  function setupDataCellNavigation(table, navigate) {
+  const INLINE_PENDING_STORAGE_KEY = "adminerThemePendingInlineEdits";
+  const INLINE_VALUE_SELECTOR = 'input[name^="val["], textarea[name^="val["]';
+  function inlinePageKey() {
+    return `${location.pathname}${location.search}`;
+  }
+  function readPendingInlineState() {
+    try {
+      const raw = sessionStorage.getItem(INLINE_PENDING_STORAGE_KEY);
+      if (!raw) return null;
+      sessionStorage.removeItem(INLINE_PENDING_STORAGE_KEY);
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return null;
+      const state = parsed;
+      if (state.url !== inlinePageKey() || !Array.isArray(state.edits) || !state.edits.length) {
+        return null;
+      }
+      return {
+        url: state.url,
+        edits: state.edits.filter(
+          (edit) => Boolean(edit) && typeof edit.cellId === "string" && typeof edit.name === "string" && typeof edit.value === "string"
+        ),
+        scrollY: typeof state.scrollY === "number" ? state.scrollY : void 0
+      };
+    } catch {
+      return null;
+    }
+  }
+  function storePendingInlineState(state) {
+    try {
+      if (state) sessionStorage.setItem(INLINE_PENDING_STORAGE_KEY, JSON.stringify(state));
+      else sessionStorage.removeItem(INLINE_PENDING_STORAGE_KEY);
+    } catch {
+    }
+  }
+  function setupDataCellNavigation(table, resultForm, navigate) {
+    const originalCellMarkup = /* @__PURE__ */ new WeakMap();
+    const valueInputs = () => Array.from(
+      resultForm.querySelectorAll(INLINE_VALUE_SELECTOR)
+    );
+    const syncNativeSave = () => {
+      const save = resultForm.querySelector("#save");
+      if (save) save.disabled = valueInputs().length === 0;
+    };
     const openCell = (cell) => {
       const href = cell.getAttribute("data-at-edit-href");
       if (!href) return false;
       navigate(new URL(href, location.href).href, { push: true, scroll: 0 });
       return true;
     };
+    const decorateInlineCell = (cell) => {
+      cell.classList.add("at-inline-editing");
+      for (const old of Array.from(cell.querySelectorAll(".at-inline-actions"))) old.remove();
+      const input = cell.querySelector(
+        "input, textarea"
+      );
+      if (!input) return;
+      const actions = document.createElement("div");
+      actions.className = "at-inline-actions";
+      const save = document.createElement("button");
+      save.type = "button";
+      save.className = "at-inline-save";
+      save.textContent = "Save";
+      save.title = "Save this cell";
+      save.setAttribute("aria-label", "Save this cell");
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "at-inline-cancel";
+      cancel.textContent = "Cancel";
+      cancel.title = "Discard changes in this cell";
+      cancel.setAttribute("aria-label", "Cancel editing this cell");
+      actions.append(save, cancel);
+      cell.appendChild(actions);
+      const cancelCell = () => {
+        const markup = originalCellMarkup.get(cell);
+        if (markup === void 0) return;
+        originalCellMarkup.delete(cell);
+        cell.classList.remove("at-inline-editing");
+        cell.innerHTML = markup;
+        syncNativeSave();
+        if (cell.tabIndex >= 0) cell.focus();
+      };
+      const saveCell = () => {
+        const value = cell.querySelector(
+          INLINE_VALUE_SELECTOR
+        );
+        if (!value) return;
+        const pending = [];
+        for (const other of valueInputs()) {
+          if (cell.contains(other)) continue;
+          const otherCell = other.closest("td");
+          if (!otherCell?.id) continue;
+          pending.push({ cellId: otherCell.id, name: other.name, value: other.value });
+        }
+        storePendingInlineState(
+          pending.length ? { url: inlinePageKey(), edits: pending, scrollY: window.scrollY } : null
+        );
+        const form = document.createElement("form");
+        form.method = "post";
+        form.action = location.href;
+        form.hidden = true;
+        for (const hidden of Array.from(
+          resultForm.querySelectorAll('input[type="hidden"]')
+        )) {
+          if (!hidden.name || hidden.name === "PHP_SESSION_UPLOAD_PROGRESS") continue;
+          const field2 = document.createElement("input");
+          field2.type = "hidden";
+          field2.name = hidden.name;
+          field2.value = hidden.value;
+          form.appendChild(field2);
+        }
+        const field = document.createElement("input");
+        field.type = "hidden";
+        field.name = value.name;
+        field.value = value.value;
+        form.appendChild(field);
+        document.body.appendChild(form);
+        form.submit();
+      };
+      for (const button of [save, cancel]) {
+        button.addEventListener("mousedown", (event) => event.preventDefault());
+      }
+      save.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        saveCell();
+      });
+      cancel.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        cancelCell();
+      });
+      input.addEventListener("keydown", (event) => {
+        const key = event;
+        if (key.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          cancelCell();
+          return;
+        }
+        const enter = key.key === "Enter" && !key.shiftKey && !key.altKey;
+        if (!enter) return;
+        if (input.tagName === "TEXTAREA" && !(key.ctrlKey || key.metaKey)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        saveCell();
+      });
+    };
     const startInlineEdit = (cell) => {
+      if (cell.classList.contains("at-inline-editing")) {
+        cell.querySelector("input, textarea")?.focus();
+        return true;
+      }
+      const original = cell.innerHTML;
       cell.dispatchEvent(
         new MouseEvent("click", {
           bubbles: true,
@@ -2233,7 +2378,10 @@
           metaKey: true
         })
       );
-      return Boolean(cell.querySelector("input, textarea"));
+      if (!cell.querySelector("input, textarea")) return false;
+      originalCellMarkup.set(cell, original);
+      decorateInlineCell(cell);
+      return true;
     };
     table.addEventListener("click", (event) => {
       const target = event.target instanceof Element ? event.target : null;
@@ -2256,11 +2404,41 @@
     table.addEventListener("keydown", (event) => {
       if (event.key !== "Enter") return;
       const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest("input, textarea, button, a, select, label")) return;
       const cell = target?.closest("td.at-data-cell");
       if (!cell) return;
       event.preventDefault();
       if (!startInlineEdit(cell)) openCell(cell);
     });
+    const pendingState = readPendingInlineState();
+    if (pendingState) {
+      let attempts = 0;
+      const restore = () => {
+        if (!table.isConnected || !table.querySelector("td.at-data-cell")) {
+          attempts++;
+          if (attempts < 30) requestAnimationFrame(restore);
+          return;
+        }
+        let restored = 0;
+        for (const edit of pendingState.edits) {
+          const cell = document.getElementById(edit.cellId);
+          if (!(cell instanceof HTMLTableCellElement) || !cell.classList.contains("at-data-cell")) {
+            continue;
+          }
+          if (!startInlineEdit(cell)) continue;
+          const input = cell.querySelector(
+            INLINE_VALUE_SELECTOR
+          );
+          if (!input || input.name !== edit.name) continue;
+          input.value = edit.value;
+          restored++;
+        }
+        if (restored && typeof pendingState.scrollY === "number") {
+          window.scrollTo(0, pendingState.scrollY);
+        }
+      };
+      requestAnimationFrame(restore);
+    }
   }
   function prepareDataPage(filterForm, resultForm, queryLine, navigate) {
     const workspace = document.createElement("div");
@@ -2318,32 +2496,11 @@
           }
         }
         if (saveInput) {
-          saveInput.classList.add("at-inline-save");
+          saveInput.classList.add("at-native-hidden");
           saveInput.value = "Save changes";
-          const inlineFieldset = document.createElement("fieldset");
-          inlineFieldset.className = "at-inline-edit-fieldset";
-          const inlineLegend = document.createElement("legend");
-          inlineLegend.textContent = "Inline edit";
-          const inlineActions = document.createElement("div");
-          saveInput.remove();
-          inlineActions.appendChild(saveInput);
-          const cancel = document.createElement("button");
-          cancel.type = "button";
-          cancel.className = "btn btn-sm btn-ghost at-inline-cancel";
-          cancel.textContent = "Cancel";
-          cancel.title = "Discard inline changes and reload";
-          cancel.addEventListener("click", () => location.reload());
-          inlineActions.appendChild(cancel);
-          inlineFieldset.appendChild(inlineLegend);
-          inlineFieldset.appendChild(inlineActions);
-          const footerRow = footer.querySelector(":scope > div");
-          if (footerRow && keptFieldset?.parentNode === footerRow) {
-            footerRow.insertBefore(inlineFieldset, keptFieldset);
-          } else if (footerRow) {
-            footerRow.appendChild(inlineFieldset);
-          } else {
-            resultForm.insertBefore(inlineFieldset, footer);
-          }
+          saveInput.hidden = true;
+          saveInput.tabIndex = -1;
+          resultForm.appendChild(saveInput);
         }
       } else {
         footer.remove();
@@ -2381,7 +2538,7 @@
         }
       }
     });
-    setupDataCellNavigation(table, navigate);
+    setupDataCellNavigation(table, resultForm, navigate);
     const paginationHost = document.createElement("div");
     paginationHost.className = "at-pagination-host";
     if (footer && footer.parentNode === resultForm) {
