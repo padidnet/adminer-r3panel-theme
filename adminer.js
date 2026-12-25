@@ -1895,23 +1895,6 @@
   function Header(props) {
     return (() => {
       var _el$50 = _tmpl$23(), _el$51 = _el$50.firstChild, _el$52 = _el$51.firstChild, _el$53 = _el$52.firstChild, _el$54 = _el$53.firstChild, _el$55 = _el$54.nextSibling, _el$56 = _el$55.firstChild, _el$57 = _el$56.nextSibling, _el$58 = _el$52.nextSibling;
-      insert(_el$52, createComponent(Button, {
-        type: "button",
-        variant: "secondary",
-        size: "sm",
-        "class": "at-sidebar-toggle",
-        title: "Toggle sidebar",
-        "aria-label": "Toggle sidebar",
-        get ["aria-expanded"]() {
-          return props.sidebarOpen() ? "true" : "false";
-        },
-        get icon() {
-          return createComponent(SidebarIcon, {});
-        },
-        get onClick() {
-          return props.onToggleSidebar;
-        }
-      }), _el$53);
       insert(_el$54, createComponent(BrandMark, {}));
       insert(_el$56, () => themeBrand().title);
       insert(_el$57, () => themeBrand().subtitle);
@@ -2019,9 +2002,34 @@
     return (() => {
       var _el$69 = _tmpl$26(), _el$70 = _el$69.firstChild, _el$71 = _el$70.firstChild, _el$72 = _el$71.nextSibling, _el$73 = _el$72.firstChild, _el$74 = _el$73.nextSibling, _el$75 = _el$70.nextSibling;
       insert(_el$69, createComponent(Header, {
-        model,
-        sidebarOpen: () => !sidebarCollapsed() || sidebarOpen(),
-        onToggleSidebar: toggleSidebar
+        model
+      }), _el$70);
+      insert(_el$69, createComponent(Show, {
+        get when() {
+          return model.breadcrumb;
+        },
+        children: (breadcrumb) => createComponent(Portal, {
+          get mount() {
+            return breadcrumb();
+          },
+          get children() {
+            return createComponent(Button, {
+              type: "button",
+              variant: "secondary",
+              size: "sm",
+              "class": "at-sidebar-toggle at-breadcrumb-toggle",
+              title: "Toggle sidebar",
+              "aria-label": "Toggle sidebar",
+              get ["aria-expanded"]() {
+                return !sidebarCollapsed() || sidebarOpen() ? "true" : "false";
+              },
+              get icon() {
+                return createComponent(SidebarIcon, {});
+              },
+              onClick: toggleSidebar
+            });
+          }
+        })
       }), _el$70);
       insert(_el$70, createComponent(Sidebar, {
         model
@@ -2216,6 +2224,83 @@
     tabsHost.className = "at-section-tabs-host";
     columnsPanel.parentNode?.insertBefore(tabsHost, columnsPanel);
     return { tabsHost, sections };
+  }
+  function prepareDatabasePage(content) {
+    const heading = content.querySelector("#tables-views");
+    if (!heading) return false;
+    const section = heading.parentElement;
+    if (!section || !content.contains(section)) return false;
+    const entries = [];
+    for (const link of Array.from(section.querySelectorAll("th.sticky a[href]"))) {
+      const href = link.getAttribute("href") || "";
+      if (!/[?&]table=/.test(href)) continue;
+      const name = (link.textContent || "").trim();
+      if (!name) continue;
+      try {
+        const editUrl = new URL(href, location.href);
+        const dataUrl = new URL(editUrl.href);
+        dataUrl.searchParams.delete("table");
+        dataUrl.searchParams.set("select", name);
+        entries.push({
+          name,
+          dataHref: dataUrl.pathname + dataUrl.search,
+          editHref: editUrl.pathname + editUrl.search,
+          isView: Boolean(link.closest("tr")?.querySelector('input[name="views[]"], a[href*="view="]'))
+        });
+      } catch {
+      }
+    }
+    const workspace = document.createElement("div");
+    workspace.className = "at-data-workspace at-database-workspace";
+    const head = document.createElement("div");
+    head.className = "at-database-head";
+    const title = document.createElement("h3");
+    title.id = "tables-views";
+    title.className = "at-database-title";
+    title.textContent = "Tables and views";
+    const count = document.createElement("span");
+    count.className = "at-database-count";
+    count.textContent = String(entries.length);
+    head.append(title, count);
+    workspace.appendChild(head);
+    if (entries.length) {
+      const list = document.createElement("ul");
+      list.className = "at-database-list";
+      for (const entry of entries) {
+        const item = document.createElement("li");
+        const dataLink = document.createElement("a");
+        dataLink.className = "at-table-link at-database-link";
+        dataLink.href = entry.dataHref;
+        dataLink.textContent = entry.name;
+        dataLink.title = `Browse ${entry.name}`;
+        dataLink.setAttribute("aria-label", `Browse table ${entry.name}`);
+        item.appendChild(dataLink);
+        if (entry.isView) {
+          const kind = document.createElement("span");
+          kind.className = "at-database-kind";
+          kind.textContent = "View";
+          item.appendChild(kind);
+        }
+        const editLink = document.createElement("a");
+        editLink.className = "at-table-structure at-table-edit at-database-edit";
+        editLink.href = entry.editHref;
+        editLink.title = `Edit table ${entry.name}`;
+        editLink.setAttribute("aria-label", `Edit table ${entry.name}`);
+        item.appendChild(editLink);
+        list.appendChild(item);
+      }
+      workspace.appendChild(list);
+    } else {
+      const empty = document.createElement("p");
+      empty.className = "at-data-empty";
+      empty.textContent = "No tables or views in this database.";
+      workspace.appendChild(empty);
+    }
+    for (const h2 of directChildren(content, "h2")) h2.remove();
+    for (const links of directChildren(content, "p.links")) links.remove();
+    section.replaceWith(workspace);
+    content.classList.add("at-database-page");
+    return true;
   }
   const INLINE_PENDING_STORAGE_KEY = "adminerThemePendingInlineEdits";
   const INLINE_VALUE_SELECTOR = 'input[name^="val["], textarea[name^="val["]';
@@ -2494,6 +2579,19 @@
             const name = action.name || "row";
             action.title = `${name.charAt(0).toUpperCase()}${name.slice(1)} selected rows`;
           }
+          const selectedCount = keptFieldset.querySelector("#selected");
+          if (selectedCount) {
+            const footerEl = footer;
+            const syncSelectedVisibility = () => {
+              const label = (selectedCount.textContent || "").trim();
+              const hasSelection = Boolean(label) && label !== "(0)" && label !== "0";
+              keptFieldset.hidden = !hasSelection;
+              footerEl.hidden = !hasSelection;
+            };
+            syncSelectedVisibility();
+            const observer = new MutationObserver(syncSelectedVisibility);
+            observer.observe(selectedCount, { childList: true, characterData: true, subtree: true });
+          }
         }
         if (saveInput) {
           saveInput.classList.add("at-native-hidden");
@@ -2661,7 +2759,8 @@
     const loginPage = Boolean(loginForm) || !hasNavigation;
     const breadcrumb = content.querySelector("#breadcrumb");
     const tablePage = loginPage ? null : prepareTablePage(content, breadcrumb, navigate);
-    if (!tablePage || tablePage.kind === "generic") prepareCreateTable(content);
+    const databasePage = !loginPage && (!tablePage || tablePage.kind === "generic") ? prepareDatabasePage(content) : false;
+    if (!databasePage && (!tablePage || tablePage.kind === "generic")) prepareCreateTable(content);
     const tableCount = tables ? prepareTableList(tables) : 0;
     const hiddenVersion = foot.querySelector("#version");
     if (hiddenVersion instanceof HTMLElement) {

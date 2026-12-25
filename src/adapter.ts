@@ -159,6 +159,94 @@ function prepareStructurePage(
   return { tabsHost, sections };
 }
 
+function prepareDatabasePage(content: HTMLElement): boolean {
+  const heading = content.querySelector<HTMLElement>("#tables-views");
+  if (!heading) return false;
+  const section = heading.parentElement;
+  if (!section || !content.contains(section)) return false;
+
+  const entries: Array<{
+    name: string;
+    dataHref: string;
+    editHref: string;
+    isView: boolean;
+  }> = [];
+  for (const link of Array.from(section.querySelectorAll<HTMLAnchorElement>("th.sticky a[href]"))) {
+    const href = link.getAttribute("href") || "";
+    if (!/[?&]table=/.test(href)) continue;
+    const name = (link.textContent || "").trim();
+    if (!name) continue;
+    try {
+      const editUrl = new URL(href, location.href);
+      const dataUrl = new URL(editUrl.href);
+      dataUrl.searchParams.delete("table");
+      dataUrl.searchParams.set("select", name);
+      entries.push({
+        name,
+        dataHref: dataUrl.pathname + dataUrl.search,
+        editHref: editUrl.pathname + editUrl.search,
+        isView: Boolean(link.closest("tr")?.querySelector('input[name="views[]"], a[href*="view="]')),
+      });
+    } catch {
+      // Skip malformed links.
+    }
+  }
+
+  const workspace = document.createElement("div");
+  workspace.className = "at-data-workspace at-database-workspace";
+  const head = document.createElement("div");
+  head.className = "at-database-head";
+  const title = document.createElement("h3");
+  title.id = "tables-views";
+  title.className = "at-database-title";
+  title.textContent = "Tables and views";
+  const count = document.createElement("span");
+  count.className = "at-database-count";
+  count.textContent = String(entries.length);
+  head.append(title, count);
+  workspace.appendChild(head);
+
+  if (entries.length) {
+    const list = document.createElement("ul");
+    list.className = "at-database-list";
+    for (const entry of entries) {
+      const item = document.createElement("li");
+      const dataLink = document.createElement("a");
+      dataLink.className = "at-table-link at-database-link";
+      dataLink.href = entry.dataHref;
+      dataLink.textContent = entry.name;
+      dataLink.title = `Browse ${entry.name}`;
+      dataLink.setAttribute("aria-label", `Browse table ${entry.name}`);
+      item.appendChild(dataLink);
+      if (entry.isView) {
+        const kind = document.createElement("span");
+        kind.className = "at-database-kind";
+        kind.textContent = "View";
+        item.appendChild(kind);
+      }
+      const editLink = document.createElement("a");
+      editLink.className = "at-table-structure at-table-edit at-database-edit";
+      editLink.href = entry.editHref;
+      editLink.title = `Edit table ${entry.name}`;
+      editLink.setAttribute("aria-label", `Edit table ${entry.name}`);
+      item.appendChild(editLink);
+      list.appendChild(item);
+    }
+    workspace.appendChild(list);
+  } else {
+    const empty = document.createElement("p");
+    empty.className = "at-data-empty";
+    empty.textContent = "No tables or views in this database.";
+    workspace.appendChild(empty);
+  }
+
+  for (const h2 of directChildren<HTMLElement>(content, "h2")) h2.remove();
+  for (const links of directChildren<HTMLElement>(content, "p.links")) links.remove();
+  section.replaceWith(workspace);
+  content.classList.add("at-database-page");
+  return true;
+}
+
 const INLINE_PENDING_STORAGE_KEY = "adminerThemePendingInlineEdits";
 const INLINE_VALUE_SELECTOR = 'input[name^="val["], textarea[name^="val["]';
 
@@ -499,6 +587,19 @@ function prepareDataPage(
           const name = action.name || "row";
           action.title = `${name.charAt(0).toUpperCase()}${name.slice(1)} selected rows`;
         }
+        const selectedCount = keptFieldset.querySelector<HTMLElement>("#selected");
+        if (selectedCount) {
+          const footerEl = footer;
+          const syncSelectedVisibility = (): void => {
+            const label = (selectedCount.textContent || "").trim();
+            const hasSelection = Boolean(label) && label !== "(0)" && label !== "0";
+            keptFieldset.hidden = !hasSelection;
+            footerEl.hidden = !hasSelection;
+          };
+          syncSelectedVisibility();
+          const observer = new MutationObserver(syncSelectedVisibility);
+          observer.observe(selectedCount, { childList: true, characterData: true, subtree: true });
+        }
       }
       if (saveInput) {
         // Keep Adminer's native #save inside the result form (hidden) so its
@@ -697,7 +798,11 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
 
   const breadcrumb = content.querySelector<HTMLElement>("#breadcrumb");
   const tablePage = loginPage ? null : prepareTablePage(content, breadcrumb, navigate);
-  if (!tablePage || tablePage.kind === "generic") prepareCreateTable(content);
+  const databasePage =
+    !loginPage && (!tablePage || tablePage.kind === "generic")
+      ? prepareDatabasePage(content)
+      : false;
+  if (!databasePage && (!tablePage || tablePage.kind === "generic")) prepareCreateTable(content);
 
   const tableCount = tables ? prepareTableList(tables) : 0;
 

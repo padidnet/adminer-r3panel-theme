@@ -516,26 +516,11 @@ function StructureTabs(props: { sections: StructureSection[] }) {
   );
 }
 
-function Header(props: {
-  model: AdminerModel;
-  sidebarOpen: () => boolean;
-  onToggleSidebar: () => void;
-}) {
+function Header(props: { model: AdminerModel }) {
   return (
     <header class="at-adminer-header">
       <div class="at-header-inner">
         <div class="at-header-left">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            class="at-sidebar-toggle"
-            title="Toggle sidebar"
-            aria-label="Toggle sidebar"
-            aria-expanded={props.sidebarOpen() ? "true" : "false"}
-            icon={<SidebarIcon />}
-            onClick={props.onToggleSidebar}
-          />
           <span class="header-brand at-brand" aria-label="Adminer theme">
             <span class="brand-mark">
               <BrandMark />
@@ -645,11 +630,24 @@ export function AdminerApp(props: { model: AdminerModel }): JSX.Element {
 
   return (
     <div class="at-adminer">
-      <Header
-        model={model}
-        sidebarOpen={() => !sidebarCollapsed() || sidebarOpen()}
-        onToggleSidebar={toggleSidebar}
-      />
+      <Header model={model} />
+      <Show when={model.breadcrumb}>
+        {(breadcrumb) => (
+          <Portal mount={breadcrumb()}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              class="at-sidebar-toggle at-breadcrumb-toggle"
+              title="Toggle sidebar"
+              aria-label="Toggle sidebar"
+              aria-expanded={!sidebarCollapsed() || sidebarOpen() ? "true" : "false"}
+              icon={<SidebarIcon />}
+              onClick={toggleSidebar}
+            />
+          </Portal>
+        )}
+      </Show>
       <div class="at-adminer-body">
         <Sidebar model={model} />
         <div class="at-sidebar-backdrop" onClick={() => setSidebarOpen(false)} />

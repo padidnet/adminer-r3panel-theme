@@ -41,10 +41,17 @@ async function login(page) {
   await page.waitForTimeout(250);
 }
 
+const databasePath = "?server=127.0.0.1&username=adminer_demo&db=adminer_demo";
+const dataPath = "?server=127.0.0.1&username=adminer_demo&db=adminer_demo&select=orders";
 const views = [
   {
+    name: "adminer-database",
+    path: databasePath,
+    wait: ".at-database-workspace",
+  },
+  {
     name: "adminer-data",
-    path: "?server=127.0.0.1&username=adminer_demo&db=adminer_demo&select=orders",
+    path: dataPath,
     wait: ".at-data-workspace",
   },
   {
@@ -53,7 +60,6 @@ const views = [
     wait: ".tab-bar",
   },
 ];
-const dataPath = "?server=127.0.0.1&username=adminer_demo&db=adminer_demo&select=orders";
 
 for (const colorScheme of ["dark", "light"]) {
   const { context, page } = await newContext(colorScheme);
@@ -75,9 +81,22 @@ for (const colorScheme of ["dark", "light"]) {
     });
   }
 
-  // Verify row selection updates the Selected (N) counter and bulk actions.
+  // Breadcrumb hosts the sidebar toggle inside the page bar.
+  const sidebarToggle = page.locator("#breadcrumb .at-sidebar-toggle");
+  if ((await sidebarToggle.count()) !== 1) {
+    errors.push(`${colorScheme}: sidebar toggle is not inside the breadcrumbs`);
+  }
+  if ((await page.locator(".at-adminer-header .at-sidebar-toggle").count()) !== 0) {
+    errors.push(`${colorScheme}: sidebar toggle is still present in the header`);
+  }
+
+  // Verify row selection updates Selected (N), bulk actions, and footer visibility.
   await page.goto(`${base}/${dataPath}`);
   await page.waitForSelector(".at-data-workspace", { timeout: 30000 });
+  const resultsFooter = page.locator(".at-result-footer");
+  if (await resultsFooter.isVisible()) {
+    errors.push(`${colorScheme}: bulk action footer is visible with no rows selected`);
+  }
   const firstRowCheckbox = page.locator("#table tbody tr input[type=checkbox]").first();
   await firstRowCheckbox.check();
   try {
@@ -86,6 +105,9 @@ for (const colorScheme of ["dark", "light"]) {
       null,
       { timeout: 5000 },
     );
+    if (!(await resultsFooter.isVisible())) {
+      errors.push(`${colorScheme}: bulk action footer stayed hidden after selecting a row`);
+    }
   } catch (error) {
     errors.push(`${colorScheme}: row selection counter did not update to (1)`);
   }
@@ -96,6 +118,9 @@ for (const colorScheme of ["dark", "light"]) {
       null,
       { timeout: 5000 },
     );
+    if (await resultsFooter.isVisible()) {
+      errors.push(`${colorScheme}: bulk action footer stayed visible after clearing selection`);
+    }
   } catch (error) {
     errors.push(`${colorScheme}: row selection counter did not reset to (0)`);
   }
@@ -207,6 +232,37 @@ for (const colorScheme of ["dark", "light"]) {
     }
   } catch (error) {
     errors.push(`${colorScheme}: per-cell save test failed: ${error.message}`);
+  }
+
+  // Verify the simplified database overview links to table data and hides the
+  // raw Adminer search/stats/bulk action clutter.
+  try {
+    await page.goto(`${base}/${databasePath}`);
+    await page.waitForSelector(".at-database-workspace", { timeout: 30000 });
+    if ((await page.locator(".at-database-workspace table").count()) !== 0) {
+      errors.push(`${colorScheme}: database view still renders Adminer's raw stats table`);
+    }
+    if ((await page.locator("#content > p.links, #content > h2").count()) !== 0) {
+      errors.push(`${colorScheme}: database view still renders raw heading/action links`);
+    }
+    const databaseLinks = page.locator(".at-database-list a.at-database-link");
+    if ((await databaseLinks.count()) < 1) {
+      errors.push(`${colorScheme}: database view has no table links`);
+    } else {
+      const href = await databaseLinks.first().getAttribute("href");
+      if (!/[?&]select=/.test(href || "")) {
+        errors.push(`${colorScheme}: database table link does not target the data section: ${href}`);
+      }
+      await Promise.all([
+        page.waitForSelector(".at-data-workspace", { timeout: 30000 }),
+        databaseLinks.first().click(),
+      ]);
+      if (!/[?&]select=/.test(page.url())) {
+        errors.push(`${colorScheme}: clicking a database table did not open data: ${page.url()}`);
+      }
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: database view test failed: ${error.message}`);
   }
   await context.close();
 
