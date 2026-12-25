@@ -2894,16 +2894,16 @@
         plainLegend(fieldset, "Apply");
         const submit = fieldset.querySelector('input[type="submit"]');
         if (submit) {
-          submit.value = "Apply";
+          submit.value = "Search";
           submit.classList.add("at-filter-submit");
-          submit.setAttribute("aria-label", "Apply table filters");
+          submit.setAttribute("aria-label", "Search table");
         }
       }
     }
     const searchValue = form.querySelector('input[name="where[0][val]"]');
     if (searchValue) {
-      searchValue.placeholder = "Search value…";
-      searchValue.setAttribute("aria-label", "Search value");
+      searchValue.placeholder = "Search…";
+      searchValue.setAttribute("aria-label", "Search table");
     }
     const columnSelect = form.querySelector('select[name="where[0][col]"]');
     const emptyColumn = columnSelect?.querySelector('option[value=""]');
@@ -2933,6 +2933,7 @@
       morePanel.hidden = !open;
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
       toggle.classList.toggle("active", open);
+      form.classList.toggle("at-filters-open", open);
     });
     form.appendChild(toggle);
     form.appendChild(morePanel);

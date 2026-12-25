@@ -138,6 +138,26 @@ for (const colorScheme of ["dark", "light"]) {
     errors.push(`${colorScheme}: account dropdown test failed: ${error.message}`);
   }
 
+  // Narrow headers hide the brand and shrink the database picker.
+  try {
+    await page.setViewportSize({ width: 720, height: 900 });
+    await page.waitForTimeout(100);
+    if (await page.locator(".header-brand").isVisible()) {
+      errors.push(`${colorScheme}: brand stayed visible in a narrow header`);
+    }
+    const narrowDbBox = await page.locator(".at-db-picker .at-dropdown").boundingBox();
+    if (narrowDbBox && narrowDbBox.width > 150) {
+      errors.push(`${colorScheme}: database dropdown did not shrink in a narrow header`);
+    }
+    await page.setViewportSize({ width: 1200, height: 960 });
+    await page.waitForTimeout(100);
+    if (!(await page.locator(".header-brand").isVisible())) {
+      errors.push(`${colorScheme}: brand did not return at normal width`);
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: responsive header test failed: ${error.message}`);
+  }
+
   // Hosts can opt out of the donation note through AdminerThemeConfig.
   try {
     const quiet = await newContext(colorScheme);
@@ -312,14 +332,21 @@ for (const colorScheme of ["dark", "light"]) {
     if (await page.locator(".at-filter-more").isVisible()) {
       errors.push(`${colorScheme}: advanced filter panel should start collapsed`);
     }
+    if (await page.locator('.at-filter-search select[name="where[0][col]"]').isVisible()) {
+      errors.push(`${colorScheme}: search column selector should be hidden until Filters open`);
+    }
     await page.locator(".at-filter-more-toggle").click();
     if (!(await page.locator(".at-filter-more").isVisible())) {
       errors.push(`${colorScheme}: Filters toggle did not open the advanced filter panel`);
+    }
+    if (!(await page.locator('.at-filter-search select[name="where[0][col]"]').isVisible())) {
+      errors.push(`${colorScheme}: search column selector did not appear with Filters open`);
     }
     await page.locator(".at-filter-more-toggle").click();
     if (await page.locator(".at-filter-more").isVisible()) {
       errors.push(`${colorScheme}: Filters toggle did not close the advanced filter panel`);
     }
+    await page.locator(".at-filter-more-toggle").click();
     await page.locator('.at-data-filter-form select[name="where[0][col]"]').selectOption("status");
     await page.locator('.at-data-filter-form select[name="where[0][op]"]').selectOption("=");
     await searchValue.fill("pending");
