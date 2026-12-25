@@ -292,8 +292,8 @@ function loadDatabaseListStats(
           }
         }
         const sizeValue = stats[sizeKey];
-        if (typeof sizeValue === "string" && sizeValue.trim() && sizeValue.trim() !== "?") {
-          target.sizeEl.textContent = sizeValue.trim();
+        if (sizeValue !== undefined && sizeValue !== null && String(sizeValue).trim() !== "?") {
+          target.sizeEl.textContent = formatByteSize(parseByteNumber(sizeValue));
         }
       }
       if (totalEl && totalTables > 0) {

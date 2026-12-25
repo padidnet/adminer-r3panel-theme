@@ -2463,8 +2463,8 @@
           }
         }
         const sizeValue = stats[sizeKey];
-        if (typeof sizeValue === "string" && sizeValue.trim() && sizeValue.trim() !== "?") {
-          target.sizeEl.textContent = sizeValue.trim();
+        if (sizeValue !== void 0 && sizeValue !== null && String(sizeValue).trim() !== "?") {
+          target.sizeEl.textContent = formatByteSize(parseByteNumber(sizeValue));
         }
       }
       if (totalEl && totalTables > 0) {

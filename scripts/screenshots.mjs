@@ -424,7 +424,7 @@ for (const colorScheme of ["dark", "light"]) {
           return (
             sizes.length > 0 &&
             tables.length === sizes.length &&
-            sizes.every((el) => (el.textContent || "").trim().length > 0) &&
+            sizes.every((el) => /\b(B|KiB|MiB|GiB|TiB)\b/.test(el.textContent || "")) &&
             tables.every((el) => /\d+ tables?/.test(el.textContent || ""))
           );
         },
