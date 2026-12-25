@@ -178,6 +178,50 @@ for (const colorScheme of ["dark", "light"]) {
   // Verify row selection updates Selected (N), bulk actions, and footer visibility.
   await page.goto(`${base}/${dataPath}`);
   await page.waitForSelector(".at-data-workspace", { timeout: 30000 });
+
+  // Mobile layout: no page-level horizontal overflow; header and filter fit.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(150);
+  try {
+    const metrics = await page.evaluate(() => ({
+      docWidth: document.documentElement.scrollWidth,
+      bodyWidth: document.body.scrollWidth,
+      viewport: window.innerWidth,
+    }));
+    if (metrics.docWidth > metrics.viewport + 1 || metrics.bodyWidth > metrics.viewport + 1) {
+      errors.push(
+        `${colorScheme}: mobile page overflows horizontally (${metrics.docWidth}/${metrics.bodyWidth} vs ${metrics.viewport})`,
+      );
+    }
+    if (await page.locator(".header-brand").isVisible()) {
+      errors.push(`${colorScheme}: brand is visible in the mobile header`);
+    }
+    if (await page.locator(".at-db-label").isVisible()) {
+      errors.push(`${colorScheme}: database label is visible in the mobile header`);
+    }
+    const userBox = await page.locator(".user-menu-trigger").boundingBox();
+    if (!userBox || userBox.x < 0 || userBox.x + userBox.width > metrics.viewport + 1) {
+      errors.push(`${colorScheme}: user menu does not fit in the mobile header`);
+    }
+    const mobileSearch = page.locator('.at-data-filter-form input[name="where[0][val]"]');
+    const mobileSearchBox = await mobileSearch.boundingBox();
+    if (!mobileSearchBox || mobileSearchBox.x < 0 || mobileSearchBox.x + mobileSearchBox.width > metrics.viewport + 1) {
+      errors.push(`${colorScheme}: mobile search input overflows the viewport`);
+    }
+    const gridBox = await page.locator(".at-data-grid-wrap").boundingBox();
+    if (!gridBox || gridBox.x < 0 || gridBox.x + gridBox.width > metrics.viewport + 1) {
+      errors.push(`${colorScheme}: data grid wrapper overflows the mobile viewport`);
+    }
+    await page.screenshot({
+      path: join(outDir, `adminer-mobile-${colorScheme}.png`),
+      type: "png",
+    });
+  } catch (error) {
+    errors.push(`${colorScheme}: mobile layout test failed: ${error.message}`);
+  }
+  await page.setViewportSize(viewport);
+  await page.waitForTimeout(150);
+
   const resultsFooter = page.locator(".at-result-footer");
   if (await resultsFooter.isVisible()) {
     errors.push(`${colorScheme}: bulk action footer is visible with no rows selected`);
