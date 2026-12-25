@@ -1447,11 +1447,17 @@ td .error {
   height: 16px;
 }
 
+#breadcrumb > div:has(> .at-sidebar-toggle) {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  order: -1;
+}
+
 #breadcrumb .at-sidebar-toggle {
   width: 28px;
   height: 28px;
   flex: 0 0 28px;
-  order: -1;
   border-radius: 7px;
 }
 

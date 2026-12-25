@@ -243,6 +243,10 @@ function prepareDatabasePage(content: HTMLElement): boolean {
   for (const h2 of directChildren<HTMLElement>(content, "h2")) h2.remove();
   for (const links of directChildren<HTMLElement>(content, "p.links")) links.remove();
   section.replaceWith(workspace);
+  for (const div of directChildren<HTMLElement>(content, "div")) {
+    if (div === workspace || div.classList.contains("at-data-workspace")) continue;
+    if (div.querySelector(":scope > h3")) div.remove();
+  }
   content.classList.add("at-database-page");
   return true;
 }

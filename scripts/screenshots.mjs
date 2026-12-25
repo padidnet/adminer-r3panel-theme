@@ -89,6 +89,11 @@ for (const colorScheme of ["dark", "light"]) {
   if ((await page.locator(".at-adminer-header .at-sidebar-toggle").count()) !== 0) {
     errors.push(`${colorScheme}: sidebar toggle is still present in the header`);
   }
+  const toggleBox = await sidebarToggle.boundingBox();
+  const firstCrumbBox = await page.locator("#breadcrumb a").first().boundingBox();
+  if (toggleBox && firstCrumbBox && toggleBox.x > firstCrumbBox.x) {
+    errors.push(`${colorScheme}: sidebar toggle is not positioned before the breadcrumb trail`);
+  }
 
   // Verify row selection updates Selected (N), bulk actions, and footer visibility.
   await page.goto(`${base}/${dataPath}`);
@@ -244,6 +249,9 @@ for (const colorScheme of ["dark", "light"]) {
     }
     if ((await page.locator("#content > p.links, #content > h2").count()) !== 0) {
       errors.push(`${colorScheme}: database view still renders raw heading/action links`);
+    }
+    if ((await page.locator("#content h3#routines, #content h3#events").count()) !== 0) {
+      errors.push(`${colorScheme}: database view still renders secondary Adminer sections`);
     }
     const databaseLinks = page.locator(".at-database-list a.at-database-link");
     if ((await databaseLinks.count()) < 1) {

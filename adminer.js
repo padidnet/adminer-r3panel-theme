@@ -2299,6 +2299,10 @@
     for (const h2 of directChildren(content, "h2")) h2.remove();
     for (const links of directChildren(content, "p.links")) links.remove();
     section.replaceWith(workspace);
+    for (const div of directChildren(content, "div")) {
+      if (div === workspace || div.classList.contains("at-data-workspace")) continue;
+      if (div.querySelector(":scope > h3")) div.remove();
+    }
     content.classList.add("at-database-page");
     return true;
   }
