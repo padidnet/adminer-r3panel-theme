@@ -2412,6 +2412,35 @@ body.at-sidebar-collapsed .at-sidebar {
   display: none;
 }
 
+.at-data-workspace .at-result-footer .at-inline-edit-fieldset {
+  display: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.at-data-workspace .at-result-footer .at-inline-edit-fieldset:has(#save:not(:disabled)) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+  background: var(--primary-soft);
+}
+
+.at-data-workspace .at-result-footer .at-inline-edit-fieldset > legend {
+  padding: 0 4px;
+  color: var(--primary-hover);
+}
+
+.at-data-workspace .at-result-footer .at-inline-edit-fieldset button.at-inline-cancel {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
 .at-native-hidden {
   display: none;
 }

@@ -260,13 +260,52 @@ function prepareDataPage(
         allInput.classList.add("at-native-hidden");
         resultForm.appendChild(allInput);
       }
+      if (keptFieldset) {
+        const legend = keptFieldset.querySelector("legend");
+        if (legend?.firstChild?.nodeType === Node.TEXT_NODE) {
+          legend.firstChild.nodeValue = (legend.firstChild.nodeValue || "").replace(
+            "Selected",
+            "Selected rows",
+          );
+        }
+        for (const action of Array.from(
+          keptFieldset.querySelectorAll<HTMLInputElement>(
+            'input[type="submit"][name="edit"], input[type="submit"][name="clone"], input[type="submit"][name="delete"]',
+          ),
+        )) {
+          const name = action.name || "row";
+          action.title = `${name.charAt(0).toUpperCase()}${name.slice(1)} selected rows`;
+        }
+      }
       if (saveInput) {
-        // Keep Adminer's inline-edit Save button in the compact footer; CSS
-        // hides it while disabled and reveals it when a cell enters edit mode.
+        // Adminer's inline editor targets #save. Give it its own clearly
+        // labelled fieldset, separate from the Selected rows bulk actions.
         saveInput.classList.add("at-inline-save");
-        const actions = keptFieldset?.querySelector("div");
-        if (actions) actions.appendChild(saveInput);
-        else resultForm.appendChild(saveInput);
+        saveInput.value = "Save changes";
+        const inlineFieldset = document.createElement("fieldset");
+        inlineFieldset.className = "at-inline-edit-fieldset";
+        const inlineLegend = document.createElement("legend");
+        inlineLegend.textContent = "Inline edit";
+        const inlineActions = document.createElement("div");
+        saveInput.remove();
+        inlineActions.appendChild(saveInput);
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "btn btn-sm btn-ghost at-inline-cancel";
+        cancel.textContent = "Cancel";
+        cancel.title = "Discard inline changes and reload";
+        cancel.addEventListener("click", () => location.reload());
+        inlineActions.appendChild(cancel);
+        inlineFieldset.appendChild(inlineLegend);
+        inlineFieldset.appendChild(inlineActions);
+        const footerRow = footer.querySelector(":scope > div");
+        if (footerRow && keptFieldset?.parentNode === footerRow) {
+          footerRow.insertBefore(inlineFieldset, keptFieldset);
+        } else if (footerRow) {
+          footerRow.appendChild(inlineFieldset);
+        } else {
+          resultForm.insertBefore(inlineFieldset, footer);
+        }
       }
     } else {
       footer.remove();
