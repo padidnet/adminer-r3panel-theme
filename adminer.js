@@ -2288,13 +2288,14 @@
     });
   }
   function addActionRowButton(breadcrumb, href) {
-    if (!breadcrumb) return;
+    if (!breadcrumb) return null;
     const button = document.createElement("a");
     button.className = "btn btn-primary btn-sm at-add-row-button at-breadcrumb-add-row";
     button.href = href;
     button.textContent = "Add row";
     button.title = "Insert a new row";
     breadcrumb.appendChild(button);
+    return button;
   }
   function prepareStructurePage(content) {
     let columnsPanel = null;
@@ -2933,8 +2934,9 @@
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "at-filter-more-toggle";
-    toggle.textContent = "Filters";
+    toggle.textContent = "Advanced";
     toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-label", "Advanced table filters");
     toggle.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -2947,12 +2949,15 @@
     form.appendChild(toggle);
     form.appendChild(morePanel);
   }
-  function prepareDataPage(filterForm, resultForm, queryLine, navigate) {
+  function prepareDataPage(filterForm, resultForm, queryLine, navigate, addRowButton) {
     const workspace = document.createElement("div");
     workspace.className = "at-data-workspace";
     resultForm.parentNode?.insertBefore(workspace, resultForm);
     prepareDataFilterForm(filterForm);
-    workspace.appendChild(filterForm);
+    if (addRowButton) {
+      addRowButton.classList.add("at-data-add-row");
+      filterForm.appendChild(addRowButton);
+    }
     queryLine?.remove();
     resultForm.classList.add("at-result-form");
     workspace.appendChild(resultForm);
@@ -3102,7 +3107,7 @@
     }
     if (!selectLink && !structureLink) return null;
     const addRowHref = addRowLink?.getAttribute("href") || "";
-    if (addRowHref) addActionRowButton(breadcrumb, addRowHref);
+    const addRowButton = addRowHref ? addActionRowButton(breadcrumb, addRowHref) : null;
     const heading = directChildren(content, "h2")[0] || null;
     heading?.remove();
     actionBar.remove();
@@ -3124,7 +3129,7 @@
       }
     }
     if (filterForm && resultForm) {
-      const dataPage = prepareDataPage(filterForm, resultForm, queryLine, navigate);
+      const dataPage = prepareDataPage(filterForm, resultForm, queryLine, navigate, addRowButton);
       return { kind: "data", dataPage, structurePage: null };
     }
     if (filterForm) {

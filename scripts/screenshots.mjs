@@ -202,7 +202,7 @@ for (const colorScheme of ["dark", "light"]) {
     if ((await page.locator('select[name="db"] option[value="information_schema"]').count()) !== 0) {
       errors.push(`${colorScheme}: system databases are still selectable in the header picker`);
     }
-    if (!(await page.locator(".at-breadcrumb-add-row").isVisible())) {
+    if (!(await page.locator(".at-data-filter-form .at-add-row-button").isVisible())) {
       errors.push(`${colorScheme}: Add row is missing on the editable mobile table`);
     }
     const stickyHeader = await page.evaluate(() => {
@@ -279,11 +279,35 @@ for (const colorScheme of ["dark", "light"]) {
       { timeout: 5000 },
     ).catch(() => errors.push(`${colorScheme}: mobile bulk actions stayed visible after unchecking`));
 
-    // Mobile Filters panel must stay inside the viewport and show clean controls.
+    // Mobile Advanced panel must sit below search, with action buttons at the bottom.
+    if ((await page.locator(".at-filter-more-toggle").innerText()).trim() !== "Advanced") {
+      errors.push(`${colorScheme}: filter toggle is not labeled Advanced`);
+    }
     await page.locator(".at-filter-more-toggle").click();
     await page.waitForTimeout(50);
     if (!(await page.locator(".at-filter-more").isVisible())) {
-      errors.push(`${colorScheme}: mobile Filters panel did not open`);
+      errors.push(`${colorScheme}: mobile Advanced panel did not open`);
+    }
+    const mobileOrder = await page.evaluate(() => {
+      const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect();
+      const input = rect('.at-data-filter-form input[name="where[0][val]"]');
+      const cols = rect('.at-filter-select-row');
+      const more = rect(".at-filter-more");
+      const button = rect('.at-data-filter-form input[type="submit"]');
+      const toggle = rect(".at-filter-more-toggle");
+      const addRow = rect(".at-data-filter-form .at-add-row-button");
+      if (!input || !cols || !more || !button || !toggle || !addRow) return null;
+      const sameButtonRow = Math.abs(button.top - toggle.top) < 3 && Math.abs(button.top - addRow.top) < 3;
+      return {
+        fieldsUnderInput: cols.top >= input.bottom - 1 && more.top >= cols.bottom - 1,
+        buttonsAtBottom: button.top >= more.bottom - 1 && sameButtonRow,
+      };
+    });
+    if (!mobileOrder || !mobileOrder.fieldsUnderInput || !mobileOrder.buttonsAtBottom) {
+      errors.push(`${colorScheme}: mobile Advanced fields are not above the bottom action row`);
+    }
+    if (await page.locator(".at-data-workspace .at-data-filter-form").count()) {
+      errors.push(`${colorScheme}: table card still contains the search form`);
     }
     const mobileFilterMetrics = await page.evaluate(() => ({
       docWidth: document.documentElement.scrollWidth,
@@ -314,6 +338,41 @@ for (const colorScheme of ["dark", "light"]) {
   }
   await page.setViewportSize(viewport);
   await page.waitForTimeout(150);
+
+  try {
+    const crumbBox = await page.locator("#breadcrumb").boundingBox();
+    const filterBox = await page.locator(".at-data-filter-form").boundingBox();
+    const cardBox = await page.locator(".at-data-workspace").boundingBox();
+    const sidebarBox = await page.locator(".at-sidebar").boundingBox();
+    const headerLeftBox = await page.locator(".at-header-left").boundingBox();
+    if (
+      !crumbBox ||
+      !filterBox ||
+      !cardBox ||
+      Math.abs(crumbBox.x - filterBox.x) > 1 ||
+      Math.abs(filterBox.x - cardBox.x) > 1 ||
+      Math.abs(crumbBox.x + crumbBox.width - (cardBox.x + cardBox.width)) > 1
+    ) {
+      errors.push(`${colorScheme}: breadcrumb, search bar, and table card are not aligned`);
+    }
+    if (sidebarBox && headerLeftBox && Math.abs(sidebarBox.x - headerLeftBox.x) > 1) {
+      errors.push(`${colorScheme}: floating sidebar is not aligned with the header content`);
+    }
+    if (sidebarBox) {
+      const sidebarChrome = await page.locator(".at-sidebar").evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          radius: parseFloat(style.borderTopLeftRadius) || 0,
+          border: parseFloat(style.borderTopWidth) || 0,
+        };
+      });
+      if (sidebarChrome.radius <= 0 || sidebarChrome.border <= 0) {
+        errors.push(`${colorScheme}: sidebar is not rendered as a floating card`);
+      }
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: alignment test failed: ${error.message}`);
+  }
 
   const resultsFooter = page.locator(".at-result-footer");
   if (await resultsFooter.isVisible()) {

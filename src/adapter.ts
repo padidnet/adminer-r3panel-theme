@@ -81,14 +81,18 @@ function extractActionLinks(container: Element | null): ActionLink[] {
   });
 }
 
-function addActionRowButton(breadcrumb: HTMLElement | null, href: string): void {
-  if (!breadcrumb) return;
+function addActionRowButton(
+  breadcrumb: HTMLElement | null,
+  href: string,
+): HTMLAnchorElement | null {
+  if (!breadcrumb) return null;
   const button = document.createElement("a");
   button.className = "btn btn-primary btn-sm at-add-row-button at-breadcrumb-add-row";
   button.href = href;
   button.textContent = "Add row";
   button.title = "Insert a new row";
   breadcrumb.appendChild(button);
+  return button;
 }
 
 function prepareStructurePage(
@@ -841,8 +845,9 @@ function prepareDataFilterForm(form: HTMLFormElement): void {
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.className = "at-filter-more-toggle";
-  toggle.textContent = "Filters";
+  toggle.textContent = "Advanced";
   toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-label", "Advanced table filters");
   toggle.addEventListener("click", (event) => {
     event.preventDefault();
     event.stopPropagation();
@@ -861,12 +866,16 @@ function prepareDataPage(
   resultForm: HTMLFormElement,
   queryLine: HTMLElement | null,
   navigate: NavigateFn,
+  addRowButton: HTMLAnchorElement | null,
 ): DataPageModel | null {
   const workspace = document.createElement("div");
   workspace.className = "at-data-workspace";
   resultForm.parentNode?.insertBefore(workspace, resultForm);
   prepareDataFilterForm(filterForm);
-  workspace.appendChild(filterForm);
+  if (addRowButton) {
+    addRowButton.classList.add("at-data-add-row");
+    filterForm.appendChild(addRowButton);
+  }
   queryLine?.remove();
   resultForm.classList.add("at-result-form");
   workspace.appendChild(resultForm);
@@ -1041,7 +1050,7 @@ function prepareTablePage(
   if (!selectLink && !structureLink) return null;
 
   const addRowHref = addRowLink?.getAttribute("href") || "";
-  if (addRowHref) addActionRowButton(breadcrumb, addRowHref);
+  const addRowButton = addRowHref ? addActionRowButton(breadcrumb, addRowHref) : null;
 
   const heading = directChildren<HTMLElement>(content, "h2")[0] || null;
   heading?.remove();
@@ -1070,7 +1079,7 @@ function prepareTablePage(
     }
   }
   if (filterForm && resultForm) {
-    const dataPage = prepareDataPage(filterForm, resultForm, queryLine, navigate);
+    const dataPage = prepareDataPage(filterForm, resultForm, queryLine, navigate, addRowButton);
     return { kind: "data", dataPage, structurePage: null };
   }
   if (filterForm) {
