@@ -348,23 +348,25 @@ function Sidebar(props: { model: AdminerModel }) {
         </div>
       </div>
 
-      <div class="at-sidebar-section">
-        <button
-          type="button"
-          class="at-sidebar-section-toggle"
-          aria-expanded={tablesCollapsed() ? "false" : "true"}
-          onClick={() => setTablesCollapsed(!tablesCollapsed())}
-        >
-          <span>Tables</span>
-          <Badge tone="neutral">{props.model.tableCount}</Badge>
-        </button>
-        <div class="at-sidebar-section-body" hidden={tablesCollapsed()}>
-          <div ref={tablesHost} />
-          <Show when={emptyText()}>
-            <div class="at-sidebar-empty">{emptyText()}</div>
-          </Show>
+      <Show when={props.model.tables}>
+        <div class="at-sidebar-section">
+          <button
+            type="button"
+            class="at-sidebar-section-toggle"
+            aria-expanded={tablesCollapsed() ? "false" : "true"}
+            onClick={() => setTablesCollapsed(!tablesCollapsed())}
+          >
+            <span>Tables</span>
+            <Badge tone="neutral">{props.model.tableCount}</Badge>
+          </button>
+          <div class="at-sidebar-section-body" hidden={tablesCollapsed()}>
+            <div ref={tablesHost} />
+            <Show when={emptyText()}>
+              <div class="at-sidebar-empty">{emptyText()}</div>
+            </Show>
+          </div>
         </div>
-      </div>
+      </Show>
 
       <Show when={props.model.logins}>
         <div class="at-sidebar-section at-sidebar-logins">
