@@ -895,11 +895,19 @@ td .error {
 }
 
 .login-brand h1 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
   font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .login-brand p,
 .login-note {
+  margin: 2px 0 0;
   color: var(--text-muted);
   font-size: 13px;
 }
