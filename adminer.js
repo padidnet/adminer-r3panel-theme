@@ -2287,14 +2287,12 @@
       return { href, label, kind };
     });
   }
-  function addActionRowButton(breadcrumb, href) {
-    if (!breadcrumb) return null;
+  function createActionRowButton(href) {
     const button = document.createElement("a");
     button.className = "btn btn-primary btn-sm at-add-row-button at-breadcrumb-add-row";
     button.href = href;
     button.textContent = "Add row";
     button.title = "Insert a new row";
-    breadcrumb.appendChild(button);
     return button;
   }
   function prepareStructurePage(content) {
@@ -2864,14 +2862,31 @@
       requestAnimationFrame(restore);
     }
   }
+  function stripAdminerEvents(el) {
+    for (const attr of Array.from(el.attributes)) {
+      if (attr.name.startsWith("data-on")) el.removeAttribute(attr.name);
+    }
+  }
   function prepareDataFilterForm(form) {
     form.classList.add("at-data-filter-form");
+    const hiddenInputs = Array.from(
+      form.querySelectorAll('input[type="hidden"]')
+    );
+    const valueInput = form.querySelector('input[name="where[0][val]"]');
+    const columnSelect = form.querySelector('select[name="where[0][col]"]');
+    const operatorSelect = form.querySelector('select[name="where[0][op]"]');
+    const submitInput = form.querySelector('input[type="submit"]');
     const fieldsets = Array.from(form.querySelectorAll(":scope > fieldset"));
     const plainLegend = (fieldset, label) => {
       const legend = fieldset.querySelector(":scope > legend");
       if (!legend) return;
       legend.textContent = label;
     };
+    const advancedFields = [];
+    let columnsFieldset = null;
+    let sortFieldset = null;
+    let lengthFieldset = null;
+    let limitFieldset = null;
     for (const fieldset of fieldsets) {
       const body = fieldset.querySelector(":scope > div");
       if (!body) continue;
@@ -2888,49 +2903,67 @@
             }
           }
         }
-      } else if (body.id === "fieldset-search") {
-        fieldset.classList.add("at-filter-search");
-        body.classList.remove("hidden");
+        columnsFieldset = fieldset;
       } else if (body.id === "fieldset-sort") {
         fieldset.classList.add("at-filter-sort");
         plainLegend(fieldset, "Sort");
         body.classList.remove("hidden");
+        sortFieldset = fieldset;
       } else if (fieldset.querySelector('input[name="text_length"]')) {
         fieldset.classList.add("at-filter-length");
+        lengthFieldset = fieldset;
       } else if (fieldset.querySelector('input[name="limit"]')) {
         fieldset.classList.add("at-filter-limit");
-      } else if (fieldset.querySelector('input[type="submit"]')) {
-        fieldset.classList.add("at-filter-action");
-        plainLegend(fieldset, "Apply");
-        const submit = fieldset.querySelector('input[type="submit"]');
-        if (submit) {
-          submit.value = "Search";
-          submit.classList.add("at-filter-submit");
-          submit.setAttribute("aria-label", "Search table");
-        }
+        limitFieldset = fieldset;
       }
     }
-    const searchValue = form.querySelector('input[name="where[0][val]"]');
-    if (searchValue) {
-      searchValue.placeholder = "Search…";
-      searchValue.setAttribute("aria-label", "Search table");
+    if (limitFieldset) advancedFields.push(limitFieldset);
+    if (lengthFieldset) advancedFields.push(lengthFieldset);
+    if (columnsFieldset) advancedFields.push(columnsFieldset);
+    if (sortFieldset) advancedFields.push(sortFieldset);
+    if (valueInput) {
+      stripAdminerEvents(valueInput);
+      valueInput.classList.add("at-search-input");
+      valueInput.placeholder = "Search…";
+      valueInput.setAttribute("aria-label", "Search table");
     }
-    const columnSelect = form.querySelector('select[name="where[0][col]"]');
-    const emptyColumn = columnSelect?.querySelector('option[value=""]');
-    if (emptyColumn) emptyColumn.textContent = "All columns";
-    const operatorSelect = form.querySelector('select[name="where[0][op]"]');
-    if (operatorSelect && !searchValue?.value.trim() && (!columnSelect || columnSelect.value === "")) {
-      const like = Array.from(operatorSelect.options).find((option) => option.value === "LIKE %%");
-      if (like) operatorSelect.value = "LIKE %%";
+    if (submitInput) {
+      stripAdminerEvents(submitInput);
+      submitInput.classList.add("at-search-submit");
+      submitInput.value = "Search";
+      submitInput.setAttribute("aria-label", "Search table");
+    }
+    if (columnSelect) {
+      stripAdminerEvents(columnSelect);
+      const emptyColumn = columnSelect.querySelector('option[value=""]');
+      if (emptyColumn) emptyColumn.textContent = "All columns";
+    }
+    if (operatorSelect) {
+      stripAdminerEvents(operatorSelect);
+      if (!valueInput?.value.trim() && (!columnSelect || columnSelect.value === "")) {
+        const like = Array.from(operatorSelect.options).find((option) => option.value === "LIKE %%");
+        if (like) operatorSelect.value = "LIKE %%";
+      }
     }
     const morePanel = document.createElement("div");
     morePanel.className = "at-filter-more";
     morePanel.hidden = true;
-    const order = ["at-filter-limit", "at-filter-length", "at-filter-select", "at-filter-sort"];
-    for (const cls of order) {
-      const fieldset = fieldsets.find((item) => item.classList.contains(cls));
-      if (fieldset) morePanel.appendChild(fieldset);
+    if (columnSelect || operatorSelect) {
+      const pair = document.createElement("div");
+      pair.className = "at-filter-pair";
+      const addField = (labelText, control) => {
+        const label = document.createElement("label");
+        label.className = "at-filter-field";
+        const caption = document.createElement("span");
+        caption.textContent = labelText;
+        label.append(caption, control);
+        pair.appendChild(label);
+      };
+      if (columnSelect) addField("Column", columnSelect);
+      if (operatorSelect) addField("Operator", operatorSelect);
+      morePanel.appendChild(pair);
     }
+    for (const fieldset of advancedFields) morePanel.appendChild(fieldset);
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "at-filter-more-toggle";
@@ -2946,17 +2979,67 @@
       toggle.classList.toggle("active", open);
       form.classList.toggle("at-filters-open", open);
     });
+    const hiddenWrap = document.createElement("div");
+    hiddenWrap.hidden = true;
+    for (const input of hiddenInputs) hiddenWrap.appendChild(input);
+    form.replaceChildren(hiddenWrap);
+    if (valueInput) form.appendChild(valueInput);
+    if (submitInput) {
+      form.appendChild(submitInput);
+    } else {
+      const fallback = document.createElement("input");
+      fallback.type = "submit";
+      fallback.className = "at-search-submit";
+      fallback.value = "Search";
+      form.appendChild(fallback);
+    }
     form.appendChild(toggle);
     form.appendChild(morePanel);
+    return valueInput;
   }
-  function prepareDataPage(filterForm, resultForm, queryLine, navigate, addRowButton) {
+  function prepareDataPage(filterForm, resultForm, queryLine, navigate, addRowButton, breadcrumb) {
     const workspace = document.createElement("div");
     workspace.className = "at-data-workspace";
     resultForm.parentNode?.insertBefore(workspace, resultForm);
-    prepareDataFilterForm(filterForm);
-    if (addRowButton) {
-      addRowButton.classList.add("at-data-add-row");
-      filterForm.appendChild(addRowButton);
+    const searchValue = prepareDataFilterForm(filterForm);
+    if (addRowButton) addRowButton.classList.add("at-data-add-row");
+    if (breadcrumb) {
+      const trail = document.createElement("span");
+      trail.className = "at-breadcrumb-trail";
+      while (breadcrumb.firstChild) trail.appendChild(breadcrumb.firstChild);
+      breadcrumb.appendChild(trail);
+      const searchToggle = document.createElement("button");
+      searchToggle.type = "button";
+      searchToggle.className = "at-crumb-search-toggle";
+      searchToggle.title = "Search table";
+      searchToggle.setAttribute("aria-label", "Search table");
+      searchToggle.setAttribute("aria-expanded", "false");
+      searchToggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const open = !breadcrumb.classList.contains("at-search-open");
+        breadcrumb.classList.toggle("at-search-open", open);
+        searchToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) {
+          requestAnimationFrame(() => {
+            searchValue?.focus();
+            searchValue?.select();
+          });
+        }
+      });
+      breadcrumb.appendChild(searchToggle);
+      breadcrumb.appendChild(filterForm);
+      if (addRowButton) breadcrumb.appendChild(addRowButton);
+      breadcrumb.classList.add("at-data-breadcrumb");
+      searchValue?.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          breadcrumb.classList.remove("at-search-open");
+          searchToggle.setAttribute("aria-expanded", "false");
+        }
+      });
+    } else {
+      if (addRowButton) filterForm.appendChild(addRowButton);
+      resultForm.parentNode?.insertBefore(filterForm, workspace);
     }
     queryLine?.remove();
     resultForm.classList.add("at-result-form");
@@ -3053,9 +3136,34 @@
     const wrap = table.closest(".scrollable");
     wrap?.classList.add("at-data-grid-wrap");
     const rows = Array.from(table.querySelectorAll("tbody tr"));
+    const headerRow = table.querySelector("thead tr");
+    if (headerRow) {
+      const rowNumberHeader = document.createElement("th");
+      rowNumberHeader.className = "at-row-number";
+      rowNumberHeader.scope = "col";
+      rowNumberHeader.textContent = "#";
+      headerRow.insertBefore(rowNumberHeader, headerRow.firstChild);
+    }
+    if (headerRow && rows[0]) {
+      const headerCells = Array.from(headerRow.children);
+      const dataCells = Array.from(rows[0].children);
+      headerCells.forEach((headerCell, index) => {
+        if (!(headerCell instanceof HTMLElement)) return;
+        const dataCell = dataCells[index];
+        if (dataCell instanceof HTMLElement) {
+          for (const cls of ["number", "date", "datetime"]) {
+            if (dataCell.classList.contains(cls)) headerCell.classList.add(cls);
+          }
+        }
+      });
+    }
     rows.forEach((row, rowIndex) => {
       const firstCell = row.querySelector("td:first-child");
-      if (firstCell) firstCell.dataset.atRow = String(rowIndex + 1);
+      if (firstCell) firstCell.classList.add("at-check-cell");
+      const numberCell = document.createElement("td");
+      numberCell.className = "at-row-number";
+      numberCell.textContent = String(rowIndex + 1);
+      row.insertBefore(numberCell, row.firstChild);
       const edit = row.querySelector("a.edit");
       const href = edit?.getAttribute("href") || "";
       for (const cell of Array.from(row.children)) {
@@ -3107,12 +3215,13 @@
     }
     if (!selectLink && !structureLink) return null;
     const addRowHref = addRowLink?.getAttribute("href") || "";
-    const addRowButton = addRowHref ? addActionRowButton(breadcrumb, addRowHref) : null;
+    const addRowButton = addRowHref ? createActionRowButton(addRowHref) : null;
     const heading = directChildren(content, "h2")[0] || null;
     heading?.remove();
     actionBar.remove();
     const structurePage = prepareStructurePage(content);
     if (structurePage) {
+      if (addRowButton) breadcrumb?.appendChild(addRowButton);
       return { kind: "structure", dataPage: null, structurePage };
     }
     let filterForm = null;
@@ -3129,7 +3238,14 @@
       }
     }
     if (filterForm && resultForm) {
-      const dataPage = prepareDataPage(filterForm, resultForm, queryLine, navigate, addRowButton);
+      const dataPage = prepareDataPage(
+        filterForm,
+        resultForm,
+        queryLine,
+        navigate,
+        addRowButton,
+        breadcrumb
+      );
       return { kind: "data", dataPage, structurePage: null };
     }
     if (filterForm) {

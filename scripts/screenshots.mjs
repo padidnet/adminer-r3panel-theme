@@ -179,7 +179,7 @@ for (const colorScheme of ["dark", "light"]) {
   await page.goto(`${base}/${dataPath}`);
   await page.waitForSelector(".at-data-workspace", { timeout: 30000 });
 
-  // Mobile layout: no page-level horizontal overflow; header and filter fit.
+  // Mobile layout: no page-level horizontal overflow; header and search fit.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(150);
   try {
@@ -202,8 +202,28 @@ for (const colorScheme of ["dark", "light"]) {
     if ((await page.locator('select[name="db"] option[value="information_schema"]').count()) !== 0) {
       errors.push(`${colorScheme}: system databases are still selectable in the header picker`);
     }
-    if (!(await page.locator(".at-data-filter-form .at-add-row-button").isVisible())) {
+    if (!(await page.locator(".at-breadcrumb-trail").isVisible())) {
+      errors.push(`${colorScheme}: breadcrumb trail is hidden on mobile by default`);
+    }
+    if (!(await page.locator(".at-crumb-search-toggle").isVisible())) {
+      errors.push(`${colorScheme}: icon-only search toggle is missing`);
+    }
+    if (!(await page.locator(".at-add-row-button").isVisible())) {
       errors.push(`${colorScheme}: Add row is missing on the editable mobile table`);
+    }
+    if (await page.locator('.at-data-filter-form input[name="where[0][val]"]').isVisible()) {
+      errors.push(`${colorScheme}: search input should be hidden until search icon is clicked`);
+    }
+    const crumbBoxMobile = await page.locator("#breadcrumb").boundingBox();
+    const addRowBoxMobile = await page.locator(".at-add-row-button").boundingBox();
+    if (
+      crumbBoxMobile &&
+      addRowBoxMobile &&
+      Math.abs(
+        crumbBoxMobile.x + crumbBoxMobile.width - (addRowBoxMobile.x + addRowBoxMobile.width),
+      ) > 2
+    ) {
+      errors.push(`${colorScheme}: Add row is not at the end of the mobile breadcrumbs`);
     }
     const stickyHeader = await page.evaluate(() => {
       const th = document.querySelector("#table.at-data-grid thead th");
@@ -225,11 +245,6 @@ for (const colorScheme of ["dark", "light"]) {
     const userBox = await page.locator(".user-menu-trigger").boundingBox();
     if (!userBox || userBox.x < 0 || userBox.x + userBox.width > metrics.viewport + 1) {
       errors.push(`${colorScheme}: user menu does not fit in the mobile header`);
-    }
-    const mobileSearch = page.locator('.at-data-filter-form input[name="where[0][val]"]');
-    const mobileSearchBox = await mobileSearch.boundingBox();
-    if (!mobileSearchBox || mobileSearchBox.x < 0 || mobileSearchBox.x + mobileSearchBox.width > metrics.viewport + 1) {
-      errors.push(`${colorScheme}: mobile search input overflows the viewport`);
     }
     const gridBox = await page.locator(".at-data-grid-wrap").boundingBox();
     if (!gridBox || gridBox.x < 0 || gridBox.x + gridBox.width > metrics.viewport + 1) {
@@ -279,7 +294,45 @@ for (const colorScheme of ["dark", "light"]) {
       { timeout: 5000 },
     ).catch(() => errors.push(`${colorScheme}: mobile bulk actions stayed visible after unchecking`));
 
-    // Mobile Advanced panel must sit below search, with action buttons at the bottom.
+    await page.screenshot({
+      path: join(outDir, `adminer-mobile-${colorScheme}.png`),
+      type: "png",
+    });
+
+    // Open the icon-only search field in the breadcrumb area.
+    await page.locator(".at-crumb-search-toggle").click();
+    await page.waitForTimeout(80);
+    if (await page.locator(".at-breadcrumb-trail").isVisible()) {
+      errors.push(`${colorScheme}: breadcrumb trail stayed visible in mobile search mode`);
+    }
+    const mobileSearch = page.locator('.at-data-filter-form input[name="where[0][val]"]');
+    if (!(await mobileSearch.isVisible())) {
+      errors.push(`${colorScheme}: mobile search input did not appear`);
+    }
+    const mobileSearchBox = await mobileSearch.boundingBox();
+    if (
+      !mobileSearchBox ||
+      mobileSearchBox.x < 0 ||
+      mobileSearchBox.x + mobileSearchBox.width > metrics.viewport + 1
+    ) {
+      errors.push(`${colorScheme}: mobile search input overflows the viewport`);
+    }
+    const mobileButtons = await Promise.all(
+      [
+        ".at-data-filter-form input[type=submit]",
+        ".at-filter-more-toggle",
+        ".at-add-row-button",
+      ].map((selector) => page.locator(selector).boundingBox()),
+    );
+    if (
+      mobileButtons.some((box) => !box) ||
+      Math.max(...mobileButtons.map((box) => box.top)) -
+        Math.min(...mobileButtons.map((box) => box.top)) >
+        3
+    ) {
+      errors.push(`${colorScheme}: mobile Search/Advanced/Add row are not compact in one row`);
+    }
+
     if ((await page.locator(".at-filter-more-toggle").innerText()).trim() !== "Advanced") {
       errors.push(`${colorScheme}: filter toggle is not labeled Advanced`);
     }
@@ -295,17 +348,23 @@ for (const colorScheme of ["dark", "light"]) {
       const more = rect(".at-filter-more");
       const button = rect('.at-data-filter-form input[type="submit"]');
       const toggle = rect(".at-filter-more-toggle");
-      const addRow = rect(".at-data-filter-form .at-add-row-button");
+      const addRow = rect(".at-add-row-button");
       if (!input || !searchScope || !more || !button || !toggle || !addRow) return null;
-      const sameButtonRow = Math.abs(button.top - toggle.top) < 3 && Math.abs(button.top - addRow.top) < 3;
       return {
         fieldsUnderInput:
           searchScope.top >= input.bottom - 1 && more.top >= searchScope.bottom - 1,
-        buttonsAtBottom: button.top >= more.bottom - 1 && sameButtonRow,
+        buttonsSameRow:
+          Math.abs(button.top - toggle.top) < 3 && Math.abs(button.top - addRow.top) < 3,
+        panelUnderRow: more.top >= Math.max(button.bottom, addRow.bottom) - 1,
       };
     });
-    if (!mobileOrder || !mobileOrder.fieldsUnderInput || !mobileOrder.buttonsAtBottom) {
-      errors.push(`${colorScheme}: mobile Advanced fields are not above the bottom action row`);
+    if (
+      !mobileOrder ||
+      !mobileOrder.fieldsUnderInput ||
+      !mobileOrder.buttonsSameRow ||
+      !mobileOrder.panelUnderRow
+    ) {
+      errors.push(`${colorScheme}: mobile Advanced layout ordering is wrong`);
     }
     if (await page.locator(".at-data-workspace .at-data-filter-form").count()) {
       errors.push(`${colorScheme}: table card still contains the search form`);
@@ -315,7 +374,7 @@ for (const colorScheme of ["dark", "light"]) {
       viewport: window.innerWidth,
     }));
     if (mobileFilterMetrics.docWidth > mobileFilterMetrics.viewport + 1) {
-      errors.push(`${colorScheme}: mobile Filters panel causes horizontal overflow`);
+      errors.push(`${colorScheme}: mobile Advanced panel causes horizontal overflow`);
     }
     if ((await page.locator(".at-filter-select-row select").count()) < 2) {
       errors.push(`${colorScheme}: mobile Columns controls are not styled as rows`);
@@ -329,11 +388,11 @@ for (const colorScheme of ["dark", "light"]) {
       type: "png",
     });
     await page.locator(".at-filter-more-toggle").click();
-
-    await page.screenshot({
-      path: join(outDir, `adminer-mobile-${colorScheme}.png`),
-      type: "png",
-    });
+    await page.locator(".at-crumb-search-toggle").click();
+    await page.waitForTimeout(80);
+    if (!(await page.locator(".at-breadcrumb-trail").isVisible())) {
+      errors.push(`${colorScheme}: closing search did not restore the mobile breadcrumbs`);
+    }
   } catch (error) {
     errors.push(`${colorScheme}: mobile layout test failed: ${error.message}`);
   }
@@ -342,19 +401,24 @@ for (const colorScheme of ["dark", "light"]) {
 
   try {
     const crumbBox = await page.locator("#breadcrumb").boundingBox();
-    const filterBox = await page.locator(".at-data-filter-form").boundingBox();
     const cardBox = await page.locator(".at-data-workspace").boundingBox();
     const sidebarBox = await page.locator(".at-sidebar").boundingBox();
     const headerLeftBox = await page.locator(".at-header-left").boundingBox();
+    const addRowBox = await page.locator(".at-add-row-button").boundingBox();
     if (
       !crumbBox ||
-      !filterBox ||
       !cardBox ||
-      Math.abs(crumbBox.x - filterBox.x) > 1 ||
-      Math.abs(filterBox.x - cardBox.x) > 1 ||
+      Math.abs(crumbBox.x - cardBox.x) > 1 ||
       Math.abs(crumbBox.x + crumbBox.width - (cardBox.x + cardBox.width)) > 1
     ) {
-      errors.push(`${colorScheme}: breadcrumb, search bar, and table card are not aligned`);
+      errors.push(`${colorScheme}: breadcrumb and table card are not aligned`);
+    }
+    if (
+      addRowBox &&
+      crumbBox &&
+      Math.abs(addRowBox.x + addRowBox.width - (crumbBox.x + crumbBox.width)) > 2
+    ) {
+      errors.push(`${colorScheme}: Add row is not at the end of the breadcrumbs`);
     }
     if (sidebarBox && headerLeftBox && Math.abs(sidebarBox.x - headerLeftBox.x) > 1) {
       errors.push(`${colorScheme}: floating sidebar is not aligned with the header content`);
@@ -370,6 +434,35 @@ for (const colorScheme of ["dark", "light"]) {
       if (sidebarChrome.radius <= 0 || sidebarChrome.border <= 0) {
         errors.push(`${colorScheme}: sidebar is not rendered as a floating card`);
       }
+    }
+    const tableHeaders = await page.evaluate(() => {
+      const header = [...document.querySelectorAll("#table.at-data-grid thead tr > *")];
+      const row = [...document.querySelectorAll("#table.at-data-grid tbody tr:first-child > *")];
+      if (!header.length || header.length !== row.length) return null;
+      const normalize = (value) =>
+        value === "start" ? "left" : value === "end" ? "right" : value;
+      const aligned = header.slice(2).every((cell, index) => {
+        const dataCell = row[index + 2];
+        if (!dataCell) return false;
+        const headerAlign = normalize(getComputedStyle(cell).textAlign);
+        const dataAlign = normalize(getComputedStyle(dataCell).textAlign);
+        return headerAlign === dataAlign;
+      });
+      return {
+        firstHeader: (header[0]?.textContent || "").trim(),
+        firstRowNumber: (row[0]?.textContent || "").trim(),
+        checkboxAfterNumber: Boolean(row[1]?.querySelector('input[type="checkbox"]')),
+        aligned,
+      };
+    });
+    if (
+      !tableHeaders ||
+      tableHeaders.firstHeader !== "#" ||
+      tableHeaders.firstRowNumber !== "1" ||
+      !tableHeaders.checkboxAfterNumber ||
+      !tableHeaders.aligned
+    ) {
+      errors.push(`${colorScheme}: table header row and data columns are not aligned correctly`);
     }
   } catch (error) {
     errors.push(`${colorScheme}: alignment test failed: ${error.message}`);
@@ -516,32 +609,54 @@ for (const colorScheme of ["dark", "light"]) {
     errors.push(`${colorScheme}: per-cell save test failed: ${error.message}`);
   }
 
-  // Verify the in-table search/filter controls are back and functional.
+  // Verify the icon-only search mode in the breadcrumb area and filter flow.
   try {
-    const filterForm = page.locator(".at-data-filter-form");
-    if (!(await filterForm.isVisible())) {
-      errors.push(`${colorScheme}: in-table filter form is not visible`);
+    if (!(await page.locator(".at-crumb-search-toggle").isVisible())) {
+      errors.push(`${colorScheme}: search toggle icon is not visible`);
+    }
+    if (await page.locator('.at-data-filter-form input[name="where[0][val]"]').isVisible()) {
+      errors.push(`${colorScheme}: search input should be hidden before clicking search icon`);
+    }
+    await page.locator(".at-crumb-search-toggle").click();
+    await page.waitForTimeout(80);
+    if (await page.locator(".at-breadcrumb-trail").isVisible()) {
+      errors.push(`${colorScheme}: breadcrumb trail stayed visible in search mode`);
     }
     const searchValue = page.locator('.at-data-filter-form input[name="where[0][val]"]');
     if (!(await searchValue.isVisible())) {
-      errors.push(`${colorScheme}: in-table search input is hidden`);
+      errors.push(`${colorScheme}: search input did not appear in the breadcrumb area`);
+    }
+    const desktopButtons = await Promise.all(
+      [
+        ".at-data-filter-form input[type=submit]",
+        ".at-filter-more-toggle",
+        ".at-add-row-button",
+      ].map((selector) => page.locator(selector).boundingBox()),
+    );
+    if (
+      desktopButtons.some((box) => !box) ||
+      Math.max(...desktopButtons.map((box) => box.top)) -
+        Math.min(...desktopButtons.map((box) => box.top)) >
+        3
+    ) {
+      errors.push(`${colorScheme}: desktop Search/Advanced/Add row are not in one compact row`);
     }
     if (await page.locator(".at-filter-more").isVisible()) {
       errors.push(`${colorScheme}: advanced filter panel should start collapsed`);
     }
-    if (await page.locator('.at-filter-search select[name="where[0][col]"]').isVisible()) {
-      errors.push(`${colorScheme}: search column selector should be hidden until Filters open`);
+    if (await page.locator('.at-data-filter-form select[name="where[0][col]"]').isVisible()) {
+      errors.push(`${colorScheme}: column selector should be hidden until Advanced opens`);
     }
     await page.locator(".at-filter-more-toggle").click();
     if (!(await page.locator(".at-filter-more").isVisible())) {
-      errors.push(`${colorScheme}: Filters toggle did not open the advanced filter panel`);
+      errors.push(`${colorScheme}: Advanced toggle did not open the advanced filter panel`);
     }
-    if (!(await page.locator('.at-filter-search select[name="where[0][col]"]').isVisible())) {
-      errors.push(`${colorScheme}: search column selector did not appear with Filters open`);
+    if (!(await page.locator('.at-data-filter-form select[name="where[0][col]"]').isVisible())) {
+      errors.push(`${colorScheme}: column selector did not appear with Advanced open`);
     }
     await page.locator(".at-filter-more-toggle").click();
     if (await page.locator(".at-filter-more").isVisible()) {
-      errors.push(`${colorScheme}: Filters toggle did not close the advanced filter panel`);
+      errors.push(`${colorScheme}: Advanced toggle did not close the advanced filter panel`);
     }
     await page.locator(".at-filter-more-toggle").click();
     await page.locator('.at-data-filter-form select[name="where[0][col]"]').selectOption("status");
