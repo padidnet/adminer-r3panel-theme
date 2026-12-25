@@ -138,6 +138,23 @@ for (const colorScheme of ["dark", "light"]) {
     errors.push(`${colorScheme}: account dropdown test failed: ${error.message}`);
   }
 
+  // Hosts can opt out of the donation note through AdminerThemeConfig.
+  try {
+    const quiet = await newContext(colorScheme);
+    await quiet.context.addInitScript(() => {
+      window.AdminerThemeConfig = { showDonationNote: false };
+    });
+    await login(quiet.page);
+    await quiet.page.locator(".user-menu-trigger").click();
+    await quiet.page.waitForSelector(".user-menu-panel", { timeout: 5000 });
+    if ((await quiet.page.locator(".user-menu-note").count()) !== 0) {
+      errors.push(`${colorScheme}: donation note stayed visible with showDonationNote=false`);
+    }
+    await quiet.context.close();
+  } catch (error) {
+    errors.push(`${colorScheme}: donation note opt-out test failed: ${error.message}`);
+  }
+
   // Verify row selection updates Selected (N), bulk actions, and footer visibility.
   await page.goto(`${base}/${dataPath}`);
   await page.waitForSelector(".at-data-workspace", { timeout: 30000 });

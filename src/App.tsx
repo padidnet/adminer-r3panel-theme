@@ -13,7 +13,7 @@ import { Avatar } from "./ui/Avatar";
 import { BrandMark } from "./ui/Brand";
 import { Button } from "./ui/Button";
 import { Badge, TabBar } from "./ui/Feedback";
-import { themeBrand } from "./config";
+import { showDonationNote, themeBrand } from "./config";
 import type { ActionLink, AdminerModel, StructureSection } from "./types";
 
 function SidebarIcon() {
@@ -226,8 +226,8 @@ function UserMenu(props: { model: AdminerModel }) {
               </div>
             )}
           </Show>
-          <div class="user-menu-divider" aria-hidden="true" />
-          <Show when={props.model.donationHref}>
+          <Show when={props.model.donationHref && showDonationNote()}>
+            <div class="user-menu-divider" aria-hidden="true" />
             <p class="user-menu-note">
               Adminer is free and developed by{" "}
               <a href="https://www.vrana.cz/" target="_blank" rel="noreferrer noopener">

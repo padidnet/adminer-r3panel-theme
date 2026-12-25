@@ -82,6 +82,7 @@ interface AdminerThemeConfig {
   brand?: { title?: string; subtitle?: string; logo?: string };
   tokens?: Record<string, string>;      // light theme CSS variable values
   darkTokens?: Record<string, string>;  // dark theme CSS variable values
+  showDonationNote?: boolean;           // default true; false hides the account-menu note
 }
 ```
 

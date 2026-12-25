@@ -10,6 +10,8 @@ export interface ThemeConfig {
   brand?: ThemeBrand;
   tokens?: Record<string, string>;
   darkTokens?: Record<string, string>;
+  /** Show the small Adminer author/donation note in the account menu. Defaults to true. */
+  showDonationNote?: boolean;
 }
 
 declare global {
@@ -63,4 +65,9 @@ export function themeBrand(): { title: string; subtitle: string; logo: string } 
     subtitle: brand.subtitle || DEFAULT_BRAND.subtitle,
     logo: brand.logo || DEFAULT_BRAND.logo,
   };
+}
+
+export function showDonationNote(): boolean {
+  const config = typeof window === "undefined" ? undefined : window.AdminerThemeConfig;
+  return config?.showDonationNote !== false;
 }
