@@ -13,7 +13,6 @@ export interface DataPageModel {
   resultForm: HTMLFormElement;
   rows: HTMLTableRowElement[];
   paginationHost: HTMLElement;
-  searchToggle: HTMLButtonElement | null;
 }
 
 export interface StructureSection {
@@ -41,7 +40,6 @@ export interface AdminerModel {
   tableCount: number;
   databases: DatabaseLink[] | null;
   jumpSearch: HTMLElement | null;
-  tableSearchToggle: HTMLButtonElement | null;
   logins: HTMLElement | null;
   actions: ActionLink[];
   breadcrumb: HTMLElement | null;

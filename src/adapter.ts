@@ -929,12 +929,11 @@ function prepareDataPage(
     breadcrumb.appendChild(trail);
 
     breadcrumb.appendChild(filterForm);
-    if (addRowButton) breadcrumb.appendChild(addRowButton);
     breadcrumb.classList.add("at-data-breadcrumb");
 
     const toggle = document.createElement("button");
     toggle.type = "button";
-    toggle.className = "at-header-search-toggle";
+    toggle.className = "at-table-search-toggle";
     toggle.title = "Search table";
     toggle.setAttribute("aria-label", "Search table");
     toggle.setAttribute("aria-expanded", "false");
@@ -958,6 +957,8 @@ function prepareDataPage(
         toggle.setAttribute("aria-expanded", "false");
       }
     });
+    breadcrumb.appendChild(toggle);
+    if (addRowButton) breadcrumb.appendChild(addRowButton);
     searchToggle = toggle;
   } else {
     if (addRowButton) filterForm.appendChild(addRowButton);
@@ -1128,7 +1129,8 @@ function prepareDataPage(
   } else {
     resultForm.appendChild(paginationHost);
   }
-  return { resultForm, rows, paginationHost, searchToggle };
+  void searchToggle;
+  return { resultForm, rows, paginationHost };
 }
 
 function prepareDataErrorPage(
@@ -1371,7 +1373,6 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
     tableCount,
     databases,
     jumpSearch,
-    tableSearchToggle: tablePage?.dataPage?.searchToggle || null,
     logins: logins && logins.querySelector("a") ? logins : null,
     actions,
     breadcrumb,

@@ -104,22 +104,44 @@ for (const colorScheme of ["dark", "light"]) {
     errors.push(`${colorScheme}: global jump search is still in the breadcrumbs`);
   }
   try {
+    const globalSearchToggle = page.locator(".at-global-search-toggle");
+    if (!(await globalSearchToggle.isVisible())) {
+      errors.push(`${colorScheme}: global search button is not visible in the header`);
+    }
+    const globalSearchBox = await globalSearchToggle.boundingBox();
+    const accountBox = await page.locator(".user-menu-trigger").boundingBox();
+    if (
+      !globalSearchBox ||
+      !accountBox ||
+      globalSearchBox.x >= accountBox.x ||
+      Math.abs(globalSearchBox.y + globalSearchBox.height / 2 - (accountBox.y + accountBox.height / 2)) > 3
+    ) {
+      errors.push(`${colorScheme}: global search button is not next to the account menu`);
+    }
+    if ((await page.locator(".at-new-menu-list .at-action-search").count()) !== 0) {
+      errors.push(`${colorScheme}: action search is still inside the sidebar menu`);
+    }
     await page.keyboard.press("Control+K");
-    await page.waitForSelector(".at-action-search-host #jump input", { timeout: 5000 });
+    await page.waitForSelector(".at-global-search-panel:not([hidden]) #jump input", {
+      timeout: 5000,
+    });
     try {
       await page.waitForFunction(
         () =>
           document.activeElement ===
-          document.querySelector(".at-action-search-host #jump input"),
+          document.querySelector(".at-global-search-panel #jump input"),
         null,
         { timeout: 2500 },
       );
     } catch {
-      errors.push(`${colorScheme}: Ctrl+K did not focus the actions search`);
+      errors.push(`${colorScheme}: Ctrl+K did not focus the global search`);
     }
-    await page.locator(".at-new-button").click();
+    await globalSearchToggle.click();
+    if (await page.locator(".at-global-search-panel").isVisible()) {
+      errors.push(`${colorScheme}: global search panel did not close`);
+    }
   } catch (error) {
-    errors.push(`${colorScheme}: actions search was not available in the dropdown: ${error.message}`);
+    errors.push(`${colorScheme}: global search test failed: ${error.message}`);
   }
 
   // Account dropdown: fixed chevron placement and compact donation note.
@@ -205,20 +227,19 @@ for (const colorScheme of ["dark", "light"]) {
     if (!(await page.locator(".at-breadcrumb-trail").isVisible())) {
       errors.push(`${colorScheme}: breadcrumb trail is hidden on mobile by default`);
     }
-    if (!(await page.locator(".at-header-search-toggle").isVisible())) {
-      errors.push(`${colorScheme}: icon-only search toggle is missing`);
+    if (!(await page.locator(".at-table-search-toggle").isVisible())) {
+      errors.push(`${colorScheme}: in-table search toggle is missing`);
     }
-    const headerSearchBox = await page.locator(".at-header-search-toggle").boundingBox();
-    const headerUserBox = await page.locator(".user-menu-trigger").boundingBox();
+    const mobileTableSearchBox = await page.locator(".at-table-search-toggle").boundingBox();
+    const mobileAddRowBox = await page.locator(".at-add-row-button").boundingBox();
     if (
-      !headerSearchBox ||
-      !headerUserBox ||
-      headerSearchBox.x >= headerUserBox.x ||
-      Math.abs(
-        headerSearchBox.y + headerSearchBox.height / 2 - (headerUserBox.y + headerUserBox.height / 2),
-      ) > 3
+      !mobileTableSearchBox ||
+      !mobileAddRowBox ||
+      mobileAddRowBox.x < mobileTableSearchBox.x ||
+      Math.abs(mobileTableSearchBox.y - mobileAddRowBox.y) > 3 ||
+      mobileAddRowBox.x - (mobileTableSearchBox.x + mobileTableSearchBox.width) > 20
     ) {
-      errors.push(`${colorScheme}: header search button is not next to the account menu`);
+      errors.push(`${colorScheme}: in-table search button is not next to Add row`);
     }
     if (!(await page.locator(".at-add-row-button").isVisible())) {
       errors.push(`${colorScheme}: Add row is missing on the editable mobile table`);
@@ -312,7 +333,7 @@ for (const colorScheme of ["dark", "light"]) {
     });
 
     // Open the icon-only search field in the breadcrumb area.
-    await page.locator(".at-header-search-toggle").click();
+    await page.locator(".at-table-search-toggle").click();
     await page.waitForTimeout(80);
     if (await page.locator(".at-breadcrumb-trail").isVisible()) {
       errors.push(`${colorScheme}: breadcrumb trail stayed visible in mobile search mode`);
@@ -333,6 +354,7 @@ for (const colorScheme of ["dark", "light"]) {
       [
         ".at-data-filter-form input[type=submit]",
         ".at-filter-more-toggle",
+        ".at-table-search-toggle",
         ".at-add-row-button",
       ].map((selector) => page.locator(selector).boundingBox()),
     );
@@ -399,7 +421,7 @@ for (const colorScheme of ["dark", "light"]) {
       type: "png",
     });
     await page.locator(".at-filter-more-toggle").click();
-    await page.locator(".at-header-search-toggle").click();
+    await page.locator(".at-table-search-toggle").click();
     await page.waitForTimeout(80);
     if (!(await page.locator(".at-breadcrumb-trail").isVisible())) {
       errors.push(`${colorScheme}: closing search did not restore the mobile breadcrumbs`);
@@ -444,6 +466,30 @@ for (const colorScheme of ["dark", "light"]) {
       });
       if (sidebarChrome.radius <= 0 || sidebarChrome.border <= 0) {
         errors.push(`${colorScheme}: sidebar is not rendered as a floating card`);
+      }
+      const sidebarToolsBox = await page.locator(".at-sidebar-tools").boundingBox();
+      const sidebarSearchBox = await page.locator(".at-sidebar-tools .at-sidebar-search").boundingBox();
+      const sidebarTableBox = await page.locator("#tables li").first().boundingBox();
+      const toolsBorder = await page.locator(".at-sidebar-tools").evaluate((el) => {
+        return parseFloat(getComputedStyle(el).borderBottomWidth) || 0;
+      });
+      if (toolsBorder <= 0) {
+        errors.push(`${colorScheme}: sidebar tools are not visually separated from table items`);
+      }
+      if (
+        sidebarSearchBox &&
+        sidebarTableBox &&
+        Math.abs(sidebarSearchBox.x - sidebarTableBox.x) > 1
+      ) {
+        errors.push(`${colorScheme}: sidebar search and table items are not left-aligned`);
+      }
+      if (
+        sidebarToolsBox &&
+        crumbBox &&
+        sidebarSearchBox &&
+        Math.abs(sidebarSearchBox.y - crumbBox.y) > 2
+      ) {
+        errors.push(`${colorScheme}: sidebar tools and breadcrumb are not vertically aligned`);
       }
     }
     const tableHeaders = await page.evaluate(() => {
@@ -624,13 +670,13 @@ for (const colorScheme of ["dark", "light"]) {
 
   // Verify the icon-only search mode in the breadcrumb area and filter flow.
   try {
-    if (!(await page.locator(".at-header-search-toggle").isVisible())) {
+    if (!(await page.locator(".at-table-search-toggle").isVisible())) {
       errors.push(`${colorScheme}: search toggle icon is not visible`);
     }
     if (await page.locator('.at-data-filter-form input[name="where[0][val]"]').isVisible()) {
       errors.push(`${colorScheme}: search input should be hidden before clicking search icon`);
     }
-    await page.locator(".at-header-search-toggle").click();
+    await page.locator(".at-table-search-toggle").click();
     await page.waitForTimeout(80);
     if (await page.locator(".at-breadcrumb-trail").isVisible()) {
       errors.push(`${colorScheme}: breadcrumb trail stayed visible in search mode`);
@@ -643,6 +689,7 @@ for (const colorScheme of ["dark", "light"]) {
       [
         ".at-data-filter-form input[type=submit]",
         ".at-filter-more-toggle",
+        ".at-table-search-toggle",
         ".at-add-row-button",
       ].map((selector) => page.locator(selector).boundingBox()),
     );

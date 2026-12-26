@@ -252,7 +252,6 @@ function Sidebar(props: { model: AdminerModel }) {
   const [databasesCollapsed, setDatabasesCollapsed] = createSignal(false);
   const [loginsCollapsed, setLoginsCollapsed] = createSignal(false);
   const [actionsOpen, setActionsOpen] = createSignal(false);
-  let focusSearchOnOpen = false;
   let actionsWrap!: HTMLDivElement;
   let tablesHost!: HTMLDivElement;
   let loginsHost!: HTMLDivElement;
@@ -269,35 +268,11 @@ function Sidebar(props: { model: AdminerModel }) {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setActionsOpen(false);
     };
-    const onShortcut = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
-      if (event.key.toLowerCase() !== "k" || !props.model.jumpSearch) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const focusSearch = () => {
-        const input =
-          props.model.jumpSearch?.querySelector<HTMLInputElement>("input") ??
-          document.querySelector<HTMLInputElement>(".at-action-search-host #jump input");
-        input?.focus();
-        input?.select();
-      };
-      if (actionsOpen()) {
-        focusSearch();
-      } else {
-        focusSearchOnOpen = true;
-        setActionsOpen(true);
-        requestAnimationFrame(focusSearch);
-        setTimeout(focusSearch, 0);
-        setTimeout(focusSearch, 60);
-      }
-    };
     document.addEventListener("click", onDocClick);
     document.addEventListener("keydown", onKey);
-    document.addEventListener("keydown", onShortcut, true);
     onCleanup(() => {
       document.removeEventListener("click", onDocClick);
       document.removeEventListener("keydown", onKey);
-      document.removeEventListener("keydown", onShortcut, true);
     });
   });
 
@@ -380,28 +355,6 @@ function Sidebar(props: { model: AdminerModel }) {
               </Button>
               <Show when={actionsOpen()}>
                 <div class="at-new-menu-list" role="menu">
-                  <Show when={props.model.jumpSearch}>
-                    <div class="at-action-search">
-                      <span class="at-action-search-label">Search actions</span>
-                      <div
-                        class="at-action-search-host"
-                        ref={(el) => {
-                          const search = props.model.jumpSearch;
-                          if (search && search.parentNode !== el) el.appendChild(search);
-                          if (focusSearchOnOpen && search) {
-                            focusSearchOnOpen = false;
-                            const focusInput = () => {
-                              const input = search.querySelector<HTMLInputElement>("input");
-                              input?.focus();
-                              input?.select();
-                            };
-                            requestAnimationFrame(focusInput);
-                            setTimeout(focusInput, 0);
-                          }
-                        }}
-                      />
-                    </div>
-                  </Show>
                   <For each={props.model.actions}>{(action) => renderAction(action)}</For>
                 </div>
               </Show>
@@ -615,6 +568,75 @@ function StructureTabs(props: { sections: StructureSection[] }) {
   );
 }
 
+function GlobalSearch(props: { element: HTMLElement | null }) {
+  const [open, setOpen] = createSignal(false);
+  let wrap!: HTMLDivElement;
+  let host!: HTMLDivElement;
+
+  const focusInput = () => {
+    const input = props.element?.querySelector<HTMLInputElement>("input");
+    input?.focus();
+    input?.select();
+  };
+
+  const openSearch = () => {
+    setOpen(true);
+    requestAnimationFrame(focusInput);
+    setTimeout(focusInput, 0);
+  };
+
+  onMount(() => {
+    if (props.element && host && props.element.parentNode !== host) {
+      host.appendChild(props.element);
+    }
+    const onDocClick = (event: MouseEvent) => {
+      if (!wrap || !wrap.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "k"
+      ) {
+        if (!props.element) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (open()) focusInput();
+        else openSearch();
+      } else if (event.key === "Escape" && open()) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("click", onDocClick);
+    document.addEventListener("keydown", onKey, true);
+    onCleanup(() => {
+      document.removeEventListener("click", onDocClick);
+      document.removeEventListener("keydown", onKey, true);
+    });
+  });
+
+  if (!props.element) return null;
+  return (
+    <div class={`at-global-search${open() ? " open" : ""}`} ref={wrap}>
+      <button
+        type="button"
+        class="at-global-search-toggle"
+        title="Search actions (Ctrl+K)"
+        aria-label="Search actions"
+        aria-haspopup="dialog"
+        aria-expanded={open() ? "true" : "false"}
+        onClick={(event) => {
+          event.stopPropagation();
+          if (open()) setOpen(false);
+          else openSearch();
+        }}
+      />
+      <div class="at-global-search-panel" ref={host} hidden={!open()} />
+    </div>
+  );
+}
+
 function Header(props: { model: AdminerModel }) {
   return (
     <header class="at-adminer-header">
@@ -645,17 +667,7 @@ function Header(props: { model: AdminerModel }) {
           </Show>
         </div>
         <div class="at-header-right">
-          <Show when={props.model.tableSearchToggle}>
-            {(toggle) => (
-              <div
-                class="at-header-search-host"
-                ref={(el) => {
-                  const button = toggle();
-                  if (button && button.parentNode !== el) el.appendChild(button);
-                }}
-              />
-            )}
-          </Show>
+          <GlobalSearch element={props.model.jumpSearch} />
           <Show
             when={props.model.username}
             fallback={
