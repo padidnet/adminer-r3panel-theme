@@ -3211,8 +3211,7 @@
       ["New view", "view"],
       ["New procedure", "procedure"],
       ["New function", "function"],
-      ["New event", "event"],
-      ["Database schema", "schema"]
+      ["New event", "event"]
     ];
     const actionParams = [
       "select",
@@ -3240,7 +3239,7 @@
       databaseActions.push({
         href: url.pathname + url.search,
         label,
-        kind: param === "schema" ? "schema" : "create"
+        kind: "create"
       });
     }
     const extras = [];
@@ -3306,6 +3305,25 @@
     const list = document.createElement("ul");
     list.className = "at-database-list";
     const listTargets = [];
+    const actionParams = [
+      "select",
+      "table",
+      "create",
+      "view",
+      "procedure",
+      "function",
+      "event",
+      "edit",
+      "dump",
+      "import",
+      "sql",
+      "schema",
+      "database",
+      "indexes",
+      "foreign",
+      "check",
+      "trigger"
+    ];
     for (const entry of entries) {
       const item = document.createElement("li");
       const link = document.createElement("a");
@@ -3315,6 +3333,16 @@
       link.title = `Open ${entry.name}`;
       link.setAttribute("aria-label", `Open database ${entry.name}`);
       item.appendChild(link);
+      const schemaLink = document.createElement("a");
+      schemaLink.className = "at-database-schema-link";
+      const schemaUrl = new URL(entry.href, location.href);
+      for (const key of actionParams) schemaUrl.searchParams.delete(key);
+      schemaUrl.searchParams.set("schema", "");
+      schemaLink.href = schemaUrl.pathname + schemaUrl.search;
+      schemaLink.textContent = "Schema";
+      schemaLink.title = `Database schema for ${entry.name}`;
+      schemaLink.setAttribute("aria-label", `Open database schema for ${entry.name}`);
+      item.appendChild(schemaLink);
       const tables = document.createElement("span");
       tables.className = "at-database-meta at-database-tables";
       tables.setAttribute("aria-label", `${entry.name} table count`);

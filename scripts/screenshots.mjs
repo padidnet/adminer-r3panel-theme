@@ -1258,13 +1258,21 @@ for (const colorScheme of ["dark", "light"]) {
         ["New procedure", "procedure="],
         ["New function", "function="],
         ["New event", "event="],
-        ["Database schema", "schema="],
       ];
       for (const [label, param] of expectedActions) {
         const entry = createEntries.find((item) => item.label === label);
         if (!entry || !entry.href.includes(param)) {
           errors.push(`${colorScheme}: sidebar plus menu is missing ${label}: ${JSON.stringify(createEntries)}`);
         }
+      }
+      if (createEntries.some((item) => item.label === "Database schema")) {
+        errors.push(`${colorScheme}: Database schema is still inside the sidebar plus menu`);
+      }
+      const createMenuTransforms = await page
+        .locator(".at-create-menu-list .at-action-link")
+        .evaluateAll((els) => els.map((el) => getComputedStyle(el).textTransform));
+      if (createMenuTransforms.some((value) => value !== "none")) {
+        errors.push(`${colorScheme}: sidebar plus menu labels are still uppercase`);
       }
       await page.keyboard.press("Escape");
       await page.waitForTimeout(80);
@@ -1516,9 +1524,18 @@ for (const colorScheme of ["dark", "light"]) {
       errors.push(`${colorScheme}: database list did not show database table counts`);
     }
     const dbListLinks = page.locator(".at-databases-workspace a.at-database-open");
+    const dbSchemaLinks = page.locator(".at-databases-workspace a.at-database-schema-link");
     if ((await dbListLinks.count()) < 1) {
       errors.push(`${colorScheme}: database list has no database links`);
     } else {
+      if ((await dbSchemaLinks.count()) !== (await dbListLinks.count())) {
+        errors.push(`${colorScheme}: database selector is missing per-database Schema actions`);
+      } else {
+        const schemaHref = await dbSchemaLinks.first().getAttribute("href");
+        if (!/[?&]schema=/.test(schemaHref || "") || !/[?&]db=/.test(schemaHref || "")) {
+          errors.push(`${colorScheme}: database Schema action has the wrong target: ${schemaHref}`);
+        }
+      }
       const href = await dbListLinks.first().getAttribute("href");
       if (!/[?&]db=/.test(href || "")) {
         errors.push(`${colorScheme}: database list link is missing db parameter: ${href}`);
