@@ -379,7 +379,11 @@ interface DatabaseListModel {
 }
 
 function prepareDatabaseListPage(content: HTMLElement): DatabaseListModel | null {
-  const links = Array.from(content.querySelectorAll<HTMLAnchorElement>('a[id^="Db-"]'));
+  const links = Array.from(
+    content.querySelectorAll<HTMLAnchorElement>(
+      'table th a[id^="Db-"], table th a[id^="db-"], table th a[href*="db="]',
+    ),
+  );
   if (!links.length) return null;
   const table = links[0].closest("table");
   if (!table) return null;

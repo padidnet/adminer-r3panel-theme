@@ -2873,7 +2873,11 @@
     return true;
   }
   function prepareDatabaseListPage(content) {
-    const links = Array.from(content.querySelectorAll('a[id^="Db-"]'));
+    const links = Array.from(
+      content.querySelectorAll(
+        'table th a[id^="Db-"], table th a[id^="db-"], table th a[href*="db="]'
+      )
+    );
     if (!links.length) return null;
     const table = links[0].closest("table");
     if (!table) return null;
