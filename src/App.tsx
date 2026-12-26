@@ -13,7 +13,7 @@ import { Avatar } from "./ui/Avatar";
 import { BrandMark } from "./ui/Brand";
 import { Button } from "./ui/Button";
 import { TabBar } from "./ui/Feedback";
-import { showDonationNote, themeBrand } from "./config";
+import { showCreateDatabase, showDonationNote, themeBrand } from "./config";
 import type { ActionLink, AdminerModel, StructureSection } from "./types";
 
 function SidebarIcon() {
@@ -254,6 +254,8 @@ function Sidebar(props: { model: AdminerModel }) {
   let tablesHost!: HTMLDivElement;
   let loginsHost!: HTMLDivElement;
   const createAction = () => props.model.actions.find((action) => action.kind === "create") || null;
+  const createDatabaseAction = () =>
+    showCreateDatabase() ? props.model.databaseCreate : null;
   const moreActions = () => props.model.actions.filter((action) => action.kind !== "create");
 
   onMount(() => {
@@ -367,9 +369,21 @@ function Sidebar(props: { model: AdminerModel }) {
         <div class="at-sidebar-section at-sidebar-databases">
           <div class="at-sidebar-section-heading">
             <span>Databases ({props.model.databases!.length})</span>
+            <Show when={createDatabaseAction()}>
+              {(action) => (
+                <a
+                  class="at-sidebar-section-action at-sidebar-database-add"
+                  href={action().href}
+                  title={action().label || "Create database"}
+                  aria-label={action().label || "Create database"}
+                >
+                  <span aria-hidden="true">+</span>
+                </a>
+              )}
+            </Show>
           </div>
           <div class="at-sidebar-section-body">
-            <ul class="at-database-list at-sidebar-database-list">
+            <ul class="at-sidebar-list at-sidebar-database-list">
               <For each={visibleDatabases()}>
                 {(db) => (
                   <li>
@@ -779,13 +793,9 @@ function Header(props: { model: AdminerModel }) {
     <header class="at-adminer-header">
       <div class="at-header-inner">
         <div class="at-header-left">
-          <span class="header-brand at-brand" aria-label="Adminer theme">
+          <span class="header-brand at-brand" aria-label={themeBrand().title}>
             <span class="brand-mark">
               <BrandMark />
-            </span>
-            <span class="brand-copy">
-              <strong class="brand-title">{themeBrand().title}</strong>
-              <span class="brand-description">{themeBrand().subtitle}</span>
             </span>
           </span>
           <Show when={props.model.dbSelect}>

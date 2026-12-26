@@ -12,6 +12,8 @@ export interface ThemeConfig {
   darkTokens?: Record<string, string>;
   /** Show the small Adminer author/donation note in the account menu. Defaults to true. */
   showDonationNote?: boolean;
+  /** Show the database creation "+" action when Adminer exposes it. Defaults to true. */
+  showCreateDatabase?: boolean;
 }
 
 declare global {
@@ -70,4 +72,9 @@ export function themeBrand(): { title: string; subtitle: string; logo: string } 
 export function showDonationNote(): boolean {
   const config = typeof window === "undefined" ? undefined : window.AdminerThemeConfig;
   return config?.showDonationNote !== false;
+}
+
+export function showCreateDatabase(): boolean {
+  const config = typeof window === "undefined" ? undefined : window.AdminerThemeConfig;
+  return config?.showCreateDatabase !== false;
 }

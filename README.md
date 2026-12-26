@@ -83,6 +83,7 @@ interface AdminerThemeConfig {
   tokens?: Record<string, string>;      // light theme CSS variable values
   darkTokens?: Record<string, string>;  // dark theme CSS variable values
   showDonationNote?: boolean;           // default true; false hides the account-menu note
+  showCreateDatabase?: boolean;         // default true; false hides the database creation "+"
 }
 ```
 

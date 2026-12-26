@@ -13,6 +13,7 @@ function directChildren<T extends Element>(parent: Element, selector: string): T
 }
 
 function prepareTableList(tables: HTMLUListElement): number {
+  tables.classList.add("at-sidebar-list");
   const items = Array.from(tables.querySelectorAll("li"));
   let count = 0;
   for (const item of items) {
@@ -378,7 +379,12 @@ function prepareDatabasePage(content: HTMLElement): boolean {
   return true;
 }
 
-function prepareDatabaseListPage(content: HTMLElement): DatabaseLink[] | null {
+interface DatabaseListModel {
+  links: DatabaseLink[];
+  databaseCreate: ActionLink | null;
+}
+
+function prepareDatabaseListPage(content: HTMLElement): DatabaseListModel | null {
   const links = Array.from(content.querySelectorAll<HTMLAnchorElement>('a[id^="Db-"]'));
   if (!links.length) return null;
   const table = links[0].closest("table");
@@ -391,6 +397,21 @@ function prepareDatabaseListPage(content: HTMLElement): DatabaseLink[] | null {
     const name = (link.textContent || "").trim();
     if (!href || !name || SYSTEM_DATABASES.has(name.toLowerCase())) continue;
     entries.push({ name, href });
+  }
+
+  let databaseCreate: ActionLink | null = null;
+  for (const linksEl of directChildren<HTMLElement>(content, "p.links")) {
+    for (const link of Array.from(linksEl.querySelectorAll<HTMLAnchorElement>("a[href]"))) {
+      const href = link.getAttribute("href") || "";
+      if (!/[?&]database=/.test(href) || /[?&]db=/.test(href)) continue;
+      databaseCreate = {
+        href,
+        label: (link.textContent || "").trim() || "Create database",
+        kind: "database",
+      };
+      break;
+    }
+    if (databaseCreate) break;
   }
 
   const workspace = document.createElement("div");
@@ -439,7 +460,7 @@ function prepareDatabaseListPage(content: HTMLElement): DatabaseLink[] | null {
   }
   (form || table).replaceWith(workspace);
   content.classList.add("at-databases-page");
-  return entries;
+  return { links: entries, databaseCreate };
 }
 
 const INLINE_PENDING_STORAGE_KEY = "adminerThemePendingInlineEdits";
@@ -1204,6 +1225,13 @@ function prepareCreateTable(content: HTMLElement): void {
   form.dataset.atCreateReady = "1";
   form.classList.add("at-create-form");
   for (const h2 of directChildren<HTMLElement>(content, "h2")) h2.remove();
+  const submitRow = Array.from(form.children).find(
+    (child): child is HTMLParagraphElement =>
+      child instanceof HTMLParagraphElement &&
+      Boolean(child.querySelector('input[type="submit"]')) &&
+      !child.querySelector('input[name="name"]'),
+  );
+  if (submitRow) form.appendChild(submitRow);
   const engine = form.querySelector<HTMLSelectElement>('select[name="Engine"]');
   if (engine) {
     const innodb = Array.from(engine.options).find((option) => {
@@ -1222,7 +1250,7 @@ function prepareCreateTable(content: HTMLElement): void {
   const hint = document.createElement("p");
   hint.className = "at-create-hint";
   hint.textContent =
-    "InnoDB is selected by default (MySQL-compatible storage engine). Add at least one column before saving.";
+    "InnoDB is selected by default (MySQL-compatible storage engine). A_I selects the auto-increment column. Add at least one column before saving.";
   form.insertBefore(hint, form.firstChild);
   const error = document.createElement("p");
   error.id = "at-create-column-error";
@@ -1298,11 +1326,13 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
     !loginPage && (!tablePage || tablePage.kind === "generic")
       ? prepareDatabasePage(content)
       : false;
-  const databases =
+  const databaseList =
     !loginPage && !databasePage && (!tablePage || tablePage.kind === "generic")
       ? prepareDatabaseListPage(content)
       : null;
-  const databaseListPage = databases !== null;
+  const databases = databaseList ? databaseList.links : null;
+  const databaseCreate = databaseList ? databaseList.databaseCreate : null;
+  const databaseListPage = databaseList !== null;
   if (!databasePage && !databaseListPage && (!tablePage || tablePage.kind === "generic")) {
     prepareCreateTable(content);
     prepareEditFormPage(content);
@@ -1334,6 +1364,7 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
     tables,
     tableCount,
     databases,
+    databaseCreate,
     jumpSearch,
     logins: logins && logins.querySelector("a") ? logins : null,
     actions,

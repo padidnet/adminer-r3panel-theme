@@ -74,6 +74,7 @@ const views = [
 
 for (const colorScheme of ["dark", "light"]) {
   const { context, page } = await newContext(colorScheme);
+  let dataSidebarRowStyle = null;
   await login(page);
   for (const view of views) {
     const target = `${base}/${view.path}`;
@@ -184,6 +185,12 @@ for (const colorScheme of ["dark", "light"]) {
 
   // Narrow headers hide the brand and shrink the database picker.
   try {
+    if ((await page.locator(".header-brand .brand-copy").count()) !== 0) {
+      errors.push(`${colorScheme}: header still renders brand copy text`);
+    }
+    if ((await page.locator(".header-brand .brand-mark").count()) !== 1) {
+      errors.push(`${colorScheme}: header brand logo is missing`);
+    }
     await page.setViewportSize({ width: 720, height: 900 });
     await page.waitForTimeout(100);
     if (await page.locator(".header-brand").isVisible()) {
@@ -202,11 +209,11 @@ for (const colorScheme of ["dark", "light"]) {
     errors.push(`${colorScheme}: responsive header test failed: ${error.message}`);
   }
 
-  // Hosts can opt out of the donation note through AdminerThemeConfig.
+  // Hosts can opt out of generic actions through AdminerThemeConfig.
   try {
     const quiet = await newContext(colorScheme);
     await quiet.context.addInitScript(() => {
-      window.AdminerThemeConfig = { showDonationNote: false };
+      window.AdminerThemeConfig = { showDonationNote: false, showCreateDatabase: false };
     });
     await login(quiet.page);
     await quiet.page.locator(".user-menu-trigger").click();
@@ -214,9 +221,14 @@ for (const colorScheme of ["dark", "light"]) {
     if ((await quiet.page.locator(".user-menu-note").count()) !== 0) {
       errors.push(`${colorScheme}: donation note stayed visible with showDonationNote=false`);
     }
+    await quiet.page.goto(`${base}/${databasesPath}`);
+    await quiet.page.waitForSelector(".at-databases-workspace", { timeout: 30000 });
+    if ((await quiet.page.locator(".at-sidebar-database-add").count()) !== 0) {
+      errors.push(`${colorScheme}: database creation action stayed visible with showCreateDatabase=false`);
+    }
     await quiet.context.close();
   } catch (error) {
-    errors.push(`${colorScheme}: donation note opt-out test failed: ${error.message}`);
+    errors.push(`${colorScheme}: config opt-out test failed: ${error.message}`);
   }
 
   // Verify row selection updates Selected (N), bulk actions, and footer visibility.
@@ -492,12 +504,54 @@ for (const colorScheme of ["dark", "light"]) {
       const sidebarToolsBox = await page.locator(".at-sidebar-tools").boundingBox();
       const sidebarSearchBox = await page.locator(".at-sidebar-tools .at-sidebar-search").boundingBox();
       const sidebarTableBox = await page.locator("#tables li").first().boundingBox();
+      const contentSlotBox = await page.locator(".at-content-slot").boundingBox();
       const toolsBorder = await page.locator(".at-sidebar-tools").evaluate((el) => {
         return parseFloat(getComputedStyle(el).borderBottomWidth) || 0;
       });
       if (toolsBorder <= 0) {
         errors.push(`${colorScheme}: sidebar tools are not visually separated from table items`);
       }
+      const searchChrome = await page.locator(".at-sidebar-search").evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          border: parseFloat(style.borderTopWidth) || 0,
+          background: style.backgroundColor,
+        };
+      });
+      if (searchChrome.border !== 0 || searchChrome.background !== "rgba(0, 0, 0, 0)") {
+        errors.push(`${colorScheme}: sidebar search still has an extra background or border`);
+      }
+      if (
+        sidebarToolsBox &&
+        crumbBox &&
+        Math.abs(sidebarToolsBox.y + sidebarToolsBox.height - (crumbBox.y + crumbBox.height)) > 1
+      ) {
+        errors.push(`${colorScheme}: sidebar separator is not aligned with the breadcrumb separator`);
+      }
+      if (sidebarBox && contentSlotBox) {
+        const sidebarGap = contentSlotBox.x - (sidebarBox.x + sidebarBox.width);
+        if (Math.abs(sidebarGap - 12) > 1) {
+          errors.push(`${colorScheme}: sidebar and content slot are not 12px apart: ${sidebarGap}`);
+        }
+      }
+      if ((await page.locator("#tables.at-sidebar-list").count()) !== 1) {
+        errors.push(`${colorScheme}: sidebar Tables list does not use the shared list component`);
+      }
+      dataSidebarRowStyle = await page.locator("#tables li").first().evaluate((li) => {
+        const liStyle = getComputedStyle(li);
+        const linkStyle = getComputedStyle(li.querySelector(".at-table-link"));
+        return {
+          border: liStyle.borderTopWidth,
+          borderColor: liStyle.borderTopColor,
+          background: liStyle.backgroundColor,
+          radius: liStyle.borderTopLeftRadius,
+          padding: liStyle.padding,
+          height: Math.round(li.getBoundingClientRect().height * 100) / 100,
+          linkPadding: linkStyle.padding,
+          linkFontSize: linkStyle.fontSize,
+          linkFontWeight: linkStyle.fontWeight,
+        };
+      });
       const tablesHeading = page.locator(".at-sidebar-section-heading");
       if ((await tablesHeading.count()) !== 1) {
         errors.push(`${colorScheme}: sidebar Tables heading is missing`);
@@ -926,6 +980,39 @@ for (const colorScheme of ["dark", "light"]) {
       if (!(await dbSection.locator(".at-sidebar-database-list").isVisible())) {
         errors.push(`${colorScheme}: sidebar database listings are not visible by default`);
       }
+      if ((await dbSection.locator(".at-sidebar-list.at-sidebar-database-list").count()) !== 1) {
+        errors.push(`${colorScheme}: sidebar Databases list does not use the shared list component`);
+      }
+      const dbAdd = dbHeading.locator(".at-sidebar-database-add");
+      if ((await dbAdd.count()) !== 1 || !(await dbAdd.isVisible())) {
+        errors.push(`${colorScheme}: sidebar Databases heading is missing the Create database plus button`);
+      } else {
+        if (((await dbAdd.innerText()) || "").trim() !== "+") {
+          errors.push(`${colorScheme}: sidebar Create database button is not a plus icon`);
+        }
+        const dbAddHref = await dbAdd.getAttribute("href");
+        if (!/[?&]database=/.test(dbAddHref || "") || /[?&]db=/.test(dbAddHref || "")) {
+          errors.push(`${colorScheme}: sidebar Create database button has the wrong target: ${dbAddHref}`);
+        }
+      }
+      const dbRowStyle = await dbSection.locator(".at-sidebar-database-list li").first().evaluate((li) => {
+        const liStyle = getComputedStyle(li);
+        const linkStyle = getComputedStyle(li.querySelector(".at-database-link"));
+        return {
+          border: liStyle.borderTopWidth,
+          borderColor: liStyle.borderTopColor,
+          background: liStyle.backgroundColor,
+          radius: liStyle.borderTopLeftRadius,
+          padding: liStyle.padding,
+          height: Math.round(li.getBoundingClientRect().height * 100) / 100,
+          linkPadding: linkStyle.padding,
+          linkFontSize: linkStyle.fontSize,
+          linkFontWeight: linkStyle.fontWeight,
+        };
+      });
+      if (dataSidebarRowStyle && JSON.stringify(dbRowStyle) !== JSON.stringify(dataSidebarRowStyle)) {
+        errors.push(`${colorScheme}: sidebar Databases rows do not match Tables row styling`);
+      }
     }
     try {
       await page.waitForFunction(
@@ -1005,12 +1092,83 @@ for (const colorScheme of ["dark", "light"]) {
     ) {
       errors.push(`${colorScheme}: edit form does not span the full content width`);
     }
+    const editActionsJustify = await page
+      .locator('.at-edit-form > p:has(> input[type="submit"])')
+      .evaluate((el) => getComputedStyle(el).justifyContent);
+    if (editActionsJustify !== "center") {
+      errors.push(`${colorScheme}: edit form action buttons are not centered`);
+    }
     await page.screenshot({
       path: join(outDir, `adminer-edit-form-${colorScheme}.png`),
       type: "png",
     });
   } catch (error) {
     errors.push(`${colorScheme}: edit form theme test failed: ${error.message}`);
+  }
+
+  // Verify full edit forms update the URL and restore the previous table URL,
+  // including when the History API is restricted.
+  try {
+    await page.goto(`${base}/${dataPath}`);
+    await page.waitForSelector(".at-data-workspace", { timeout: 30000 });
+    const editCell = page.locator("#table tbody tr:first-child td.at-data-cell").nth(1);
+    await editCell.click({ modifiers: ["Shift"] });
+    await page.waitForSelector(".at-edit-form", { timeout: 30000 });
+    await page.waitForFunction(() => /[?&]edit=orders/.test(location.search), null, {
+      timeout: 5000,
+    });
+    if (!/[?&]edit=orders/.test(page.url())) {
+      errors.push(`${colorScheme}: opening an edit form did not update the URL: ${page.url()}`);
+    }
+    const tableCrumb = page.locator("#breadcrumb a").filter({ hasText: /^orders$/ }).last();
+    await tableCrumb.click();
+    await page.waitForSelector(".at-data-workspace", { timeout: 30000 });
+    await page.waitForFunction(() => /[?&]select=orders/.test(location.search), null, {
+      timeout: 5000,
+    });
+    if (!/[?&]select=orders/.test(page.url())) {
+      errors.push(`${colorScheme}: returning to the table did not restore its URL: ${page.url()}`);
+    }
+
+    const fallback = await newContext(colorScheme);
+    await fallback.context.addInitScript(() => {
+      history.pushState = () => {
+        throw new DOMException("History API blocked", "SecurityError");
+      };
+    });
+    await login(fallback.page);
+    await fallback.page.goto(`${base}/${dataPath}`);
+    await fallback.page.waitForSelector(".at-data-workspace", { timeout: 30000 });
+    const fallbackCell = fallback.page
+      .locator("#table tbody tr:first-child td.at-data-cell")
+      .nth(1);
+    await fallbackCell.click({ modifiers: ["Shift"] });
+    await fallback.page.waitForSelector(".at-edit-form", { timeout: 30000 });
+    await fallback.page.waitForFunction(() => /[?&]edit=orders/.test(location.search), null, {
+      timeout: 10000,
+    });
+    if (!/[?&]edit=orders/.test(fallback.page.url())) {
+      errors.push(
+        `${colorScheme}: edit form URL stayed stale when pushState was restricted: ${fallback.page.url()}`,
+      );
+    }
+    const fallbackCrumb = fallback.page
+      .locator("#breadcrumb a")
+      .filter({ hasText: /^orders$/ })
+      .last();
+    await fallbackCrumb.click();
+    await fallback.page.waitForSelector(".at-data-workspace", { timeout: 30000 });
+    await fallback.page.waitForFunction(() => /[?&]select=orders/.test(location.search), null, {
+      timeout: 10000,
+    });
+    if (!/[?&]select=orders/.test(fallback.page.url())) {
+      errors.push(
+        `${colorScheme}: table URL did not restore when pushState was restricted: ${fallback.page.url()}`,
+      );
+    }
+    await fallback.context.close();
+  } catch (error) {
+    errors.push(`${colorScheme}: navigation URL test failed: ${error.message}`);
   }
 
   // Verify create/alter table forms use the unified full-width card layout.
@@ -1073,6 +1231,11 @@ for (const colorScheme of ["dark", "light"]) {
     }
     if (!(await page.locator(".at-create-hint").isVisible())) {
       errors.push(`${colorScheme}: create table guidance hint is missing`);
+    } else {
+      const hintText = (await page.locator(".at-create-hint").innerText()) || "";
+      if (!/A_I/i.test(hintText) || !/auto-increment/i.test(hintText)) {
+        errors.push(`${colorScheme}: create table hint does not explain the A_I column`);
+      }
     }
     const saveButtons = await page
       .locator('.at-create-form input[type="submit"][value="Save"]')
@@ -1081,6 +1244,41 @@ for (const colorScheme of ["dark", "light"]) {
       );
     if (saveButtons.filter(Boolean).length !== 1) {
       errors.push(`${colorScheme}: create table form should show exactly one Save button`);
+    }
+    const actionLayout = await page.locator(".at-create-form").evaluate((form) => {
+      const children = [...form.children];
+      const fieldset = children.find((child) => child.tagName === "FIELDSET");
+      const actionRow = children.find(
+        (child) =>
+          child.matches("p") &&
+          child.querySelector('input[type="submit"]') &&
+          !child.querySelector('input[name="name"]'),
+      );
+      if (!fieldset || !actionRow) return null;
+      return {
+        fieldsetIndex: children.indexOf(fieldset),
+        actionIndex: children.indexOf(actionRow),
+        justify: getComputedStyle(actionRow).justifyContent,
+      };
+    });
+    if (!actionLayout || actionLayout.actionIndex <= actionLayout.fieldsetIndex) {
+      errors.push(`${colorScheme}: create table actions are not below the partition section`);
+    }
+    if (!actionLayout || actionLayout.justify !== "center") {
+      errors.push(`${colorScheme}: create table action buttons are not centered`);
+    }
+    const createSaveBox = await page
+      .locator('.at-create-form > p > input[type="submit"][value="Save"]')
+      .last()
+      .boundingBox();
+    if (
+      createSaveBox &&
+      createFormBox &&
+      Math.abs(
+        createSaveBox.x + createSaveBox.width / 2 - (createFormBox.x + createFormBox.width / 2),
+      ) > 2
+    ) {
+      errors.push(`${colorScheme}: create table Save button is not centered in the card`);
     }
     const createGrid = await page
       .locator(".at-create-form > .scrollable")

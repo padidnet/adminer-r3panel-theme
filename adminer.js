@@ -1261,6 +1261,10 @@
     const config = typeof window === "undefined" ? void 0 : window.AdminerThemeConfig;
     return config?.showDonationNote !== false;
   }
+  function showCreateDatabase() {
+    const config = typeof window === "undefined" ? void 0 : window.AdminerThemeConfig;
+    return config?.showCreateDatabase !== false;
+  }
   var _tmpl$$3 = /* @__PURE__ */ template(`<span class=user-avatar aria-hidden=true>`);
   function Avatar(props) {
     const initial = () => (props.name.trim().slice(0, 1) || "?").toUpperCase();
@@ -1358,7 +1362,7 @@
     })();
   }
   delegateEvents(["click"]);
-  var _tmpl$ = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><rect x=2 y=2.5 width=12 height=11 rx=2 stroke=currentColor stroke-width=1.6></rect><path d="M6 2.5v11"stroke=currentColor stroke-width=1.6>`), _tmpl$2 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><path d="m4 6 4 4 4-4"stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round>`), _tmpl$3 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=7 cy=7 r=4.2 stroke=currentColor stroke-width=1.6></circle><path d="m10.2 10.2 3.3 3.3"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$4 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><path d="M13 8a5 5 0 1 1-1.4-3.5M13 2.5V5h-2.5"stroke=currentColor stroke-width=1.6 stroke-linecap=round stroke-linejoin=round>`), _tmpl$5 = /* @__PURE__ */ template(`<div class="header-menu at-dropdown-menu"role=listbox>`), _tmpl$6 = /* @__PURE__ */ template(`<div><button type=button class="input at-dropdown-button"aria-haspopup=listbox><span class=at-dropdown-value></span><span class=at-dropdown-chevron>`), _tmpl$7 = /* @__PURE__ */ template(`<div class="user-menu-role-label at-dropdown-group">`), _tmpl$8 = /* @__PURE__ */ template(`<button type=button role=option>`), _tmpl$9 = /* @__PURE__ */ template(`<div class=user-menu-divider aria-hidden=true>`), _tmpl$0 = /* @__PURE__ */ template(`<p class=user-menu-note>Adminer is free and developed by <a href=https://www.vrana.cz/ target=_blank rel="noreferrer noopener">Jakub Vrana</a>. A donation helps support its development. <a target=_blank rel="noreferrer noopener">Donate`), _tmpl$1 = /* @__PURE__ */ template(`<div class="header-menu user-menu-panel"role=menu>`), _tmpl$10 = /* @__PURE__ */ template(`<div class="user-menu at-user-menu"><button type=button class=user-menu-trigger aria-haspopup=menu><span class=user-menu-copy><span class=user-menu-name></span></span><span class=user-menu-chevron>`), _tmpl$11 = /* @__PURE__ */ template(`<div class=at-dropdown-row><span class=user-menu-role-label>Language`), _tmpl$12 = /* @__PURE__ */ template(`<a>`), _tmpl$13 = /* @__PURE__ */ template(`<span class=at-new-ellipsis aria-hidden=true>⋮`), _tmpl$14 = /* @__PURE__ */ template(`<div class=at-new-menu-list role=menu>`), _tmpl$15 = /* @__PURE__ */ template(`<div class=at-new-menu>`), _tmpl$16 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>No matching databases.`), _tmpl$17 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-databases"><div class=at-sidebar-section-heading><span>Databases (<!>)</span></div><div class=at-sidebar-section-body><ul class="at-database-list at-sidebar-database-list">`), _tmpl$18 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>`), _tmpl$19 = /* @__PURE__ */ template(`<div class=at-sidebar-section><div class=at-sidebar-section-heading><span>Tables (<!>)</span></div><div class=at-sidebar-section-body><div>`), _tmpl$20 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-logins"><button type=button class=at-sidebar-section-toggle><span>Logins</span></button><div class=at-sidebar-section-body>`), _tmpl$21 = /* @__PURE__ */ template(`<aside id=at-sidebar class=at-sidebar aria-label="Database navigation"><div class=at-sidebar-tools><div class=at-sidebar-search><span class=at-sidebar-search-icon aria-hidden=true></span><input type=search>`), _tmpl$22 = /* @__PURE__ */ template(`<li><a class="at-table-link at-database-link at-database-open">`), _tmpl$23 = /* @__PURE__ */ template(`<a class="at-sidebar-section-action at-sidebar-table-add"><span aria-hidden=true>+`), _tmpl$24 = /* @__PURE__ */ template(`<span aria-hidden=true>‹`), _tmpl$25 = /* @__PURE__ */ template(`<span aria-hidden=true>›`), _tmpl$26 = /* @__PURE__ */ template(`<div class=at-data-pagination><span class=at-pagination-info></span><div class=at-pagination-controls><label class=at-page-size>Rows per page<select aria-label="Rows per page"><option value=25>25</option><option value=50>50</option><option value=100>100</option></select></label><span class=at-page-nav><span class=at-page-numbers>`), _tmpl$27 = /* @__PURE__ */ template(`<span class=at-page-ellipsis>…`), _tmpl$28 = /* @__PURE__ */ template(`<div class=at-section-tabs-host role=tablist aria-label="Table structure sections">`), _tmpl$29 = /* @__PURE__ */ template(`<div class=at-global-search-host>`), _tmpl$30 = /* @__PURE__ */ template(`<header class=at-adminer-header><div class=at-header-inner><div class=at-header-left><span class="header-brand at-brand"aria-label="Adminer theme"><span class=brand-mark></span><span class=brand-copy><strong class=brand-title></strong><span class=brand-description></span></span></span></div><div class=at-header-right>`), _tmpl$31 = /* @__PURE__ */ template(`<div class=at-db-picker><span class=at-db-label>Database:`), _tmpl$32 = /* @__PURE__ */ template(`<div class="login-screen at-login-shell"><div class=at-login-panel><div class=login-brand aria-label="Adminer theme"><span class="brand-mark login-brand-mark"></span><div><h1></h1><p></p></div></div><div class=at-login-content>`), _tmpl$33 = /* @__PURE__ */ template(`<div class=at-adminer><div class=at-adminer-body><div class=at-sidebar-backdrop></div><main class=at-adminer-main><div class=at-pagebar></div><div class=at-content-slot></div></main></div><div class=at-native-forms hidden>`);
+  var _tmpl$ = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><rect x=2 y=2.5 width=12 height=11 rx=2 stroke=currentColor stroke-width=1.6></rect><path d="M6 2.5v11"stroke=currentColor stroke-width=1.6>`), _tmpl$2 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><path d="m4 6 4 4 4-4"stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round>`), _tmpl$3 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=7 cy=7 r=4.2 stroke=currentColor stroke-width=1.6></circle><path d="m10.2 10.2 3.3 3.3"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$4 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><path d="M13 8a5 5 0 1 1-1.4-3.5M13 2.5V5h-2.5"stroke=currentColor stroke-width=1.6 stroke-linecap=round stroke-linejoin=round>`), _tmpl$5 = /* @__PURE__ */ template(`<div class="header-menu at-dropdown-menu"role=listbox>`), _tmpl$6 = /* @__PURE__ */ template(`<div><button type=button class="input at-dropdown-button"aria-haspopup=listbox><span class=at-dropdown-value></span><span class=at-dropdown-chevron>`), _tmpl$7 = /* @__PURE__ */ template(`<div class="user-menu-role-label at-dropdown-group">`), _tmpl$8 = /* @__PURE__ */ template(`<button type=button role=option>`), _tmpl$9 = /* @__PURE__ */ template(`<div class=user-menu-divider aria-hidden=true>`), _tmpl$0 = /* @__PURE__ */ template(`<p class=user-menu-note>Adminer is free and developed by <a href=https://www.vrana.cz/ target=_blank rel="noreferrer noopener">Jakub Vrana</a>. A donation helps support its development. <a target=_blank rel="noreferrer noopener">Donate`), _tmpl$1 = /* @__PURE__ */ template(`<div class="header-menu user-menu-panel"role=menu>`), _tmpl$10 = /* @__PURE__ */ template(`<div class="user-menu at-user-menu"><button type=button class=user-menu-trigger aria-haspopup=menu><span class=user-menu-copy><span class=user-menu-name></span></span><span class=user-menu-chevron>`), _tmpl$11 = /* @__PURE__ */ template(`<div class=at-dropdown-row><span class=user-menu-role-label>Language`), _tmpl$12 = /* @__PURE__ */ template(`<a>`), _tmpl$13 = /* @__PURE__ */ template(`<span class=at-new-ellipsis aria-hidden=true>⋮`), _tmpl$14 = /* @__PURE__ */ template(`<div class=at-new-menu-list role=menu>`), _tmpl$15 = /* @__PURE__ */ template(`<div class=at-new-menu>`), _tmpl$16 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>No matching databases.`), _tmpl$17 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-databases"><div class=at-sidebar-section-heading><span>Databases (<!>)</span></div><div class=at-sidebar-section-body><ul class="at-sidebar-list at-sidebar-database-list">`), _tmpl$18 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>`), _tmpl$19 = /* @__PURE__ */ template(`<div class=at-sidebar-section><div class=at-sidebar-section-heading><span>Tables (<!>)</span></div><div class=at-sidebar-section-body><div>`), _tmpl$20 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-logins"><button type=button class=at-sidebar-section-toggle><span>Logins</span></button><div class=at-sidebar-section-body>`), _tmpl$21 = /* @__PURE__ */ template(`<aside id=at-sidebar class=at-sidebar aria-label="Database navigation"><div class=at-sidebar-tools><div class=at-sidebar-search><span class=at-sidebar-search-icon aria-hidden=true></span><input type=search>`), _tmpl$22 = /* @__PURE__ */ template(`<a class="at-sidebar-section-action at-sidebar-database-add"><span aria-hidden=true>+`), _tmpl$23 = /* @__PURE__ */ template(`<li><a class="at-table-link at-database-link at-database-open">`), _tmpl$24 = /* @__PURE__ */ template(`<a class="at-sidebar-section-action at-sidebar-table-add"><span aria-hidden=true>+`), _tmpl$25 = /* @__PURE__ */ template(`<span aria-hidden=true>‹`), _tmpl$26 = /* @__PURE__ */ template(`<span aria-hidden=true>›`), _tmpl$27 = /* @__PURE__ */ template(`<div class=at-data-pagination><span class=at-pagination-info></span><div class=at-pagination-controls><label class=at-page-size>Rows per page<select aria-label="Rows per page"><option value=25>25</option><option value=50>50</option><option value=100>100</option></select></label><span class=at-page-nav><span class=at-page-numbers>`), _tmpl$28 = /* @__PURE__ */ template(`<span class=at-page-ellipsis>…`), _tmpl$29 = /* @__PURE__ */ template(`<div class=at-section-tabs-host role=tablist aria-label="Table structure sections">`), _tmpl$30 = /* @__PURE__ */ template(`<div class=at-global-search-host>`), _tmpl$31 = /* @__PURE__ */ template(`<header class=at-adminer-header><div class=at-header-inner><div class=at-header-left><span class="header-brand at-brand"><span class=brand-mark></span></span></div><div class=at-header-right>`), _tmpl$32 = /* @__PURE__ */ template(`<div class=at-db-picker><span class=at-db-label>Database:`), _tmpl$33 = /* @__PURE__ */ template(`<div class="login-screen at-login-shell"><div class=at-login-panel><div class=login-brand aria-label="Adminer theme"><span class="brand-mark login-brand-mark"></span><div><h1></h1><p></p></div></div><div class=at-login-content>`), _tmpl$34 = /* @__PURE__ */ template(`<div class=at-adminer><div class=at-adminer-body><div class=at-sidebar-backdrop></div><main class=at-adminer-main><div class=at-pagebar></div><div class=at-content-slot></div></main></div><div class=at-native-forms hidden>`);
   function SidebarIcon() {
     return _tmpl$();
   }
@@ -1599,6 +1603,7 @@
     let tablesHost;
     let loginsHost;
     const createAction = () => props.model.actions.find((action) => action.kind === "create") || null;
+    const createDatabaseAction = () => showCreateDatabase() ? props.model.databaseCreate : null;
     const moreActions = () => props.model.actions.filter((action) => action.kind !== "create");
     onMount(() => {
       if (props.model.tables) {
@@ -1731,18 +1736,17 @@
           _el$40.nextSibling;
           var _el$41 = _el$36.nextSibling, _el$42 = _el$41.firstChild;
           insert(_el$37, () => props.model.databases.length, _el$40);
-          insert(_el$42, createComponent(For, {
-            get each() {
-              return visibleDatabases();
+          insert(_el$36, createComponent(Show, {
+            get when() {
+              return createDatabaseAction();
             },
-            children: (db) => (() => {
-              var _el$56 = _tmpl$22(), _el$57 = _el$56.firstChild;
-              insert(_el$57, () => db.name);
+            children: (action) => (() => {
+              var _el$56 = _tmpl$22();
               createRenderEffect((_p$) => {
-                var _v$10 = db.href, _v$11 = `Open database ${db.name}`, _v$12 = `Open database ${db.name}`;
-                _v$10 !== _p$.e && setAttribute(_el$57, "href", _p$.e = _v$10);
-                _v$11 !== _p$.t && setAttribute(_el$57, "title", _p$.t = _v$11);
-                _v$12 !== _p$.a && setAttribute(_el$57, "aria-label", _p$.a = _v$12);
+                var _v$10 = action().href, _v$11 = action().label || "Create database", _v$12 = action().label || "Create database";
+                _v$10 !== _p$.e && setAttribute(_el$56, "href", _p$.e = _v$10);
+                _v$11 !== _p$.t && setAttribute(_el$56, "title", _p$.t = _v$11);
+                _v$12 !== _p$.a && setAttribute(_el$56, "aria-label", _p$.a = _v$12);
                 return _p$;
               }, {
                 e: void 0,
@@ -1750,6 +1754,27 @@
                 a: void 0
               });
               return _el$56;
+            })()
+          }), null);
+          insert(_el$42, createComponent(For, {
+            get each() {
+              return visibleDatabases();
+            },
+            children: (db) => (() => {
+              var _el$57 = _tmpl$23(), _el$58 = _el$57.firstChild;
+              insert(_el$58, () => db.name);
+              createRenderEffect((_p$) => {
+                var _v$13 = db.href, _v$14 = `Open database ${db.name}`, _v$15 = `Open database ${db.name}`;
+                _v$13 !== _p$.e && setAttribute(_el$58, "href", _p$.e = _v$13);
+                _v$14 !== _p$.t && setAttribute(_el$58, "title", _p$.t = _v$14);
+                _v$15 !== _p$.a && setAttribute(_el$58, "aria-label", _p$.a = _v$15);
+                return _p$;
+              }, {
+                e: void 0,
+                t: void 0,
+                a: void 0
+              });
+              return _el$57;
             })()
           }));
           insert(_el$41, createComponent(Show, {
@@ -1777,19 +1802,19 @@
               return createAction();
             },
             children: (action) => (() => {
-              var _el$58 = _tmpl$23();
+              var _el$59 = _tmpl$24();
               createRenderEffect((_p$) => {
-                var _v$13 = action().href, _v$14 = action().label || "New table", _v$15 = action().label || "New table";
-                _v$13 !== _p$.e && setAttribute(_el$58, "href", _p$.e = _v$13);
-                _v$14 !== _p$.t && setAttribute(_el$58, "title", _p$.t = _v$14);
-                _v$15 !== _p$.a && setAttribute(_el$58, "aria-label", _p$.a = _v$15);
+                var _v$16 = action().href, _v$17 = action().label || "New table", _v$18 = action().label || "New table";
+                _v$16 !== _p$.e && setAttribute(_el$59, "href", _p$.e = _v$16);
+                _v$17 !== _p$.t && setAttribute(_el$59, "title", _p$.t = _v$17);
+                _v$18 !== _p$.a && setAttribute(_el$59, "aria-label", _p$.a = _v$18);
                 return _p$;
               }, {
                 e: void 0,
                 t: void 0,
                 a: void 0
               });
-              return _el$58;
+              return _el$59;
             })()
           }), null);
           var _ref$4 = tablesHost;
@@ -1875,13 +1900,13 @@
       return `Showing ${rangeStart() + 1}–${rangeEnd()} of ${total()} rows`;
     };
     return (() => {
-      var _el$59 = _tmpl$26(), _el$60 = _el$59.firstChild, _el$61 = _el$60.nextSibling, _el$62 = _el$61.firstChild, _el$63 = _el$62.firstChild, _el$64 = _el$63.nextSibling, _el$65 = _el$62.nextSibling, _el$67 = _el$65.firstChild;
-      insert(_el$60, info);
-      _el$64.addEventListener("change", (event) => {
+      var _el$60 = _tmpl$27(), _el$61 = _el$60.firstChild, _el$62 = _el$61.nextSibling, _el$63 = _el$62.firstChild, _el$64 = _el$63.firstChild, _el$65 = _el$64.nextSibling, _el$66 = _el$63.nextSibling, _el$68 = _el$66.firstChild;
+      insert(_el$61, info);
+      _el$65.addEventListener("change", (event) => {
         setPageSize(Number(event.currentTarget.value) || 25);
         setPage(0);
       });
-      insert(_el$65, createComponent(Button, {
+      insert(_el$66, createComponent(Button, {
         type: "button",
         variant: "secondary",
         size: "sm",
@@ -1893,14 +1918,14 @@
         },
         onClick: () => setPage(Math.max(0, safePage() - 1)),
         get children() {
-          return _tmpl$24();
+          return _tmpl$25();
         }
-      }), _el$67);
-      insert(_el$67, createComponent(For, {
+      }), _el$68);
+      insert(_el$68, createComponent(For, {
         get each() {
           return items();
         },
-        children: (item) => item === "ellipsis" ? _tmpl$27() : createComponent(Button, {
+        children: (item) => item === "ellipsis" ? _tmpl$28() : createComponent(Button, {
           type: "button",
           get variant() {
             return item === safePage() ? "primary" : "ghost";
@@ -1916,7 +1941,7 @@
           children: item + 1
         })
       }));
-      insert(_el$65, createComponent(Button, {
+      insert(_el$66, createComponent(Button, {
         type: "button",
         variant: "secondary",
         size: "sm",
@@ -1928,11 +1953,11 @@
         },
         onClick: () => setPage(Math.min(pages() - 1, safePage() + 1)),
         get children() {
-          return _tmpl$25();
+          return _tmpl$26();
         }
       }), null);
-      createRenderEffect(() => _el$64.value = String(pageSize()));
-      return _el$59;
+      createRenderEffect(() => _el$65.value = String(pageSize()));
+      return _el$60;
     })();
   }
   function StructureTabs(props) {
@@ -1950,8 +1975,8 @@
       badge: section.count
     }));
     return (() => {
-      var _el$70 = _tmpl$28();
-      insert(_el$70, createComponent(TabBar, {
+      var _el$71 = _tmpl$29();
+      insert(_el$71, createComponent(TabBar, {
         get tabs() {
           return tabs();
         },
@@ -1960,7 +1985,7 @@
         },
         onSelect: (id) => setActive(id)
       }));
-      return _el$70;
+      return _el$71;
     })();
   }
   function GlobalSearch(props) {
@@ -2146,26 +2171,24 @@
     });
     if (!props.element || !props.breadcrumb) return null;
     return (() => {
-      var _el$71 = _tmpl$29();
+      var _el$72 = _tmpl$30();
       var _ref$6 = host;
-      typeof _ref$6 === "function" ? use(_ref$6, _el$71) : host = _el$71;
-      return _el$71;
+      typeof _ref$6 === "function" ? use(_ref$6, _el$72) : host = _el$72;
+      return _el$72;
     })();
   }
   function Header(props) {
     return (() => {
-      var _el$72 = _tmpl$30(), _el$73 = _el$72.firstChild, _el$74 = _el$73.firstChild, _el$75 = _el$74.firstChild, _el$76 = _el$75.firstChild, _el$77 = _el$76.nextSibling, _el$78 = _el$77.firstChild, _el$79 = _el$78.nextSibling, _el$80 = _el$74.nextSibling;
-      insert(_el$76, createComponent(BrandMark, {}));
-      insert(_el$78, () => themeBrand().title);
-      insert(_el$79, () => themeBrand().subtitle);
-      insert(_el$74, createComponent(Show, {
+      var _el$73 = _tmpl$31(), _el$74 = _el$73.firstChild, _el$75 = _el$74.firstChild, _el$76 = _el$75.firstChild, _el$77 = _el$76.firstChild, _el$78 = _el$75.nextSibling;
+      insert(_el$77, createComponent(BrandMark, {}));
+      insert(_el$75, createComponent(Show, {
         get when() {
           return props.model.dbSelect;
         },
         children: (select) => (() => {
-          var _el$81 = _tmpl$31();
-          _el$81.firstChild;
-          insert(_el$81, createComponent(NativeSelectPicker, {
+          var _el$79 = _tmpl$32();
+          _el$79.firstChild;
+          insert(_el$79, createComponent(NativeSelectPicker, {
             get select() {
               return select();
             },
@@ -2174,10 +2197,10 @@
             skipEmpty: true,
             "class": "at-db-picker-select"
           }), null);
-          return _el$81;
+          return _el$79;
         })()
       }), null);
-      insert(_el$80, createComponent(GlobalSearch, {
+      insert(_el$78, createComponent(GlobalSearch, {
         get element() {
           return props.model.jumpSearch;
         },
@@ -2188,7 +2211,7 @@
           return props.model.actions;
         }
       }), null);
-      insert(_el$80, createComponent(Show, {
+      insert(_el$78, createComponent(Show, {
         get when() {
           return props.model.username;
         },
@@ -2214,7 +2237,8 @@
           });
         }
       }), null);
-      return _el$72;
+      createRenderEffect(() => setAttribute(_el$76, "aria-label", themeBrand().title));
+      return _el$73;
     })();
   }
   function AdminerApp(props) {
@@ -2259,23 +2283,23 @@
     });
     if (model.loginPage) {
       return (() => {
-        var _el$83 = _tmpl$32(), _el$84 = _el$83.firstChild, _el$85 = _el$84.firstChild, _el$86 = _el$85.firstChild, _el$87 = _el$86.nextSibling, _el$88 = _el$87.firstChild, _el$89 = _el$88.nextSibling, _el$90 = _el$85.nextSibling;
-        insert(_el$86, createComponent(BrandMark, {
+        var _el$81 = _tmpl$33(), _el$82 = _el$81.firstChild, _el$83 = _el$82.firstChild, _el$84 = _el$83.firstChild, _el$85 = _el$84.nextSibling, _el$86 = _el$85.firstChild, _el$87 = _el$86.nextSibling, _el$88 = _el$83.nextSibling;
+        insert(_el$84, createComponent(BrandMark, {
           "class": "login-logo"
         }));
-        insert(_el$88, () => themeBrand().title);
-        insert(_el$89, () => themeBrand().subtitle);
+        insert(_el$86, () => themeBrand().title);
+        insert(_el$87, () => themeBrand().subtitle);
         var _ref$7 = contentHost;
-        typeof _ref$7 === "function" ? use(_ref$7, _el$90) : contentHost = _el$90;
-        return _el$83;
+        typeof _ref$7 === "function" ? use(_ref$7, _el$88) : contentHost = _el$88;
+        return _el$81;
       })();
     }
     return (() => {
-      var _el$91 = _tmpl$33(), _el$92 = _el$91.firstChild, _el$93 = _el$92.firstChild, _el$94 = _el$93.nextSibling, _el$95 = _el$94.firstChild, _el$96 = _el$95.nextSibling, _el$97 = _el$92.nextSibling;
-      insert(_el$91, createComponent(Header, {
+      var _el$89 = _tmpl$34(), _el$90 = _el$89.firstChild, _el$91 = _el$90.firstChild, _el$92 = _el$91.nextSibling, _el$93 = _el$92.firstChild, _el$94 = _el$93.nextSibling, _el$95 = _el$90.nextSibling;
+      insert(_el$89, createComponent(Header, {
         model
-      }), _el$92);
-      insert(_el$91, createComponent(Show, {
+      }), _el$90);
+      insert(_el$89, createComponent(Show, {
         get when() {
           return model.breadcrumb;
         },
@@ -2301,18 +2325,18 @@
             });
           }
         })
-      }), _el$92);
-      insert(_el$92, createComponent(Sidebar, {
+      }), _el$90);
+      insert(_el$90, createComponent(Sidebar, {
         model
-      }), _el$93);
-      _el$93.$$click = () => setSidebarOpen(false);
+      }), _el$91);
+      _el$91.$$click = () => setSidebarOpen(false);
       var _ref$8 = breadcrumbHost;
-      typeof _ref$8 === "function" ? use(_ref$8, _el$95) : breadcrumbHost = _el$95;
+      typeof _ref$8 === "function" ? use(_ref$8, _el$93) : breadcrumbHost = _el$93;
       var _ref$9 = contentHost;
-      typeof _ref$9 === "function" ? use(_ref$9, _el$96) : contentHost = _el$96;
+      typeof _ref$9 === "function" ? use(_ref$9, _el$94) : contentHost = _el$94;
       var _ref$0 = hiddenFormsHost;
-      typeof _ref$0 === "function" ? use(_ref$0, _el$97) : hiddenFormsHost = _el$97;
-      insert(_el$91, createComponent(Show, {
+      typeof _ref$0 === "function" ? use(_ref$0, _el$95) : hiddenFormsHost = _el$95;
+      insert(_el$89, createComponent(Show, {
         get when() {
           return model.dataPage;
         },
@@ -2336,7 +2360,7 @@
           }
         })
       }), null);
-      insert(_el$91, createComponent(Show, {
+      insert(_el$89, createComponent(Show, {
         get when() {
           return model.structurePage;
         },
@@ -2353,7 +2377,7 @@
           }
         })
       }), null);
-      return _el$91;
+      return _el$89;
     })();
   }
   delegateEvents(["click", "input"]);
@@ -2361,6 +2385,7 @@
     return Array.from(parent.children).filter((child) => child.matches(selector));
   }
   function prepareTableList(tables) {
+    tables.classList.add("at-sidebar-list");
     const items = Array.from(tables.querySelectorAll("li"));
     let count = 0;
     for (const item of items) {
@@ -2689,6 +2714,20 @@
       if (!href || !name || SYSTEM_DATABASES.has(name.toLowerCase())) continue;
       entries.push({ name, href });
     }
+    let databaseCreate = null;
+    for (const linksEl of directChildren(content, "p.links")) {
+      for (const link of Array.from(linksEl.querySelectorAll("a[href]"))) {
+        const href = link.getAttribute("href") || "";
+        if (!/[?&]database=/.test(href) || /[?&]db=/.test(href)) continue;
+        databaseCreate = {
+          href,
+          label: (link.textContent || "").trim() || "Create database",
+          kind: "database"
+        };
+        break;
+      }
+      if (databaseCreate) break;
+    }
     const workspace = document.createElement("div");
     workspace.className = "at-data-workspace at-database-workspace at-databases-workspace";
     const list = document.createElement("ul");
@@ -2733,7 +2772,7 @@
     }
     (form || table).replaceWith(workspace);
     content.classList.add("at-databases-page");
-    return entries;
+    return { links: entries, databaseCreate };
   }
   const INLINE_PENDING_STORAGE_KEY = "adminerThemePendingInlineEdits";
   const INLINE_VALUE_SELECTOR = 'input[name^="val["], textarea[name^="val["]';
@@ -3388,6 +3427,10 @@
     form.dataset.atCreateReady = "1";
     form.classList.add("at-create-form");
     for (const h2 of directChildren(content, "h2")) h2.remove();
+    const submitRow = Array.from(form.children).find(
+      (child) => child instanceof HTMLParagraphElement && Boolean(child.querySelector('input[type="submit"]')) && !child.querySelector('input[name="name"]')
+    );
+    if (submitRow) form.appendChild(submitRow);
     const engine = form.querySelector('select[name="Engine"]');
     if (engine) {
       const innodb = Array.from(engine.options).find((option) => {
@@ -3405,7 +3448,7 @@
     if (!isNewTable) return;
     const hint = document.createElement("p");
     hint.className = "at-create-hint";
-    hint.textContent = "InnoDB is selected by default (MySQL-compatible storage engine). Add at least one column before saving.";
+    hint.textContent = "InnoDB is selected by default (MySQL-compatible storage engine). A_I selects the auto-increment column. Add at least one column before saving.";
     form.insertBefore(hint, form.firstChild);
     const error = document.createElement("p");
     error.id = "at-create-column-error";
@@ -3468,8 +3511,10 @@
     const breadcrumb = content.querySelector("#breadcrumb");
     const tablePage = loginPage ? null : prepareTablePage(content, breadcrumb, navigate);
     const databasePage = !loginPage && (!tablePage || tablePage.kind === "generic") ? prepareDatabasePage(content) : false;
-    const databases = !loginPage && !databasePage && (!tablePage || tablePage.kind === "generic") ? prepareDatabaseListPage(content) : null;
-    const databaseListPage = databases !== null;
+    const databaseList = !loginPage && !databasePage && (!tablePage || tablePage.kind === "generic") ? prepareDatabaseListPage(content) : null;
+    const databases = databaseList ? databaseList.links : null;
+    const databaseCreate = databaseList ? databaseList.databaseCreate : null;
+    const databaseListPage = databaseList !== null;
     if (!databasePage && !databaseListPage && (!tablePage || tablePage.kind === "generic")) {
       prepareCreateTable(content);
       prepareEditFormPage(content);
@@ -3494,6 +3539,7 @@
       tables,
       tableCount,
       databases,
+      databaseCreate,
       jumpSearch,
       logins: logins && logins.querySelector("a") ? logins : null,
       actions,
@@ -3695,15 +3741,24 @@
         return;
       }
       if (opts.push) {
+        let pushed = false;
         try {
           const currentState = Object.assign({}, history.state || {}, {
             atScroll: window.scrollY
           });
           history.replaceState(currentState, "", location.href);
+        } catch {
+        }
+        try {
           history.pushState({
             atScroll: opts.scroll || 0
           }, "", finalUrl.href);
+          pushed = location.pathname === finalUrl.pathname && location.search === finalUrl.search;
         } catch {
+        }
+        if (!pushed) {
+          window.location.assign(finalUrl.href);
+          return;
         }
       }
       unmountShell();

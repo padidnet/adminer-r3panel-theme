@@ -69,14 +69,25 @@ function softNavigate(url: string, opts: { push?: boolean; scroll?: number } = {
         return;
       }
       if (opts.push) {
+        let pushed = false;
         try {
           const currentState = Object.assign({}, history.state || {}, {
             atScroll: window.scrollY,
           });
           history.replaceState(currentState, "", location.href);
-          history.pushState({ atScroll: opts.scroll || 0 }, "", finalUrl.href);
         } catch {
-          // History API may be unavailable in hardened contexts.
+          // Scroll restoration metadata is optional.
+        }
+        try {
+          history.pushState({ atScroll: opts.scroll || 0 }, "", finalUrl.href);
+          pushed =
+            location.pathname === finalUrl.pathname && location.search === finalUrl.search;
+        } catch {
+          // Fall back to a full navigation below when History API is restricted.
+        }
+        if (!pushed) {
+          window.location.assign(finalUrl.href);
+          return;
         }
       }
       unmountShell();
