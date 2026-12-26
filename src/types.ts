@@ -12,6 +12,8 @@ export interface DatabaseLink {
 export interface DataPageModel {
   resultForm: HTMLFormElement;
   rows: HTMLTableRowElement[];
+  totalRows: number;
+  ensureRows: (needed: number) => Promise<number>;
   paginationHost: HTMLElement;
 }
 
@@ -30,6 +32,7 @@ export interface StructurePageModel {
 export interface AdminerModel {
   loginPage: boolean;
   username: string;
+  adminerVersion: string;
   donationHref: string;
   dbSelect: HTMLSelectElement | null;
   dbForm: HTMLFormElement | null;

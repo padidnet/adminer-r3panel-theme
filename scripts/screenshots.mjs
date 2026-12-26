@@ -169,6 +169,10 @@ for (const colorScheme of ["dark", "light"]) {
 
   // Account dropdown: fixed chevron placement and compact donation note.
   try {
+    const versionText = ((await page.locator(".user-menu-trigger .user-menu-version").innerText()) || "").trim();
+    if (!/^Adminer \d+\.\d+\.\d+$/.test(versionText)) {
+      errors.push(`${colorScheme}: user menu trigger does not show the Adminer version: ${versionText}`);
+    }
     await page.locator(".user-menu-trigger").click();
     await page.waitForSelector(".user-menu-note", { timeout: 5000 });
     const noteText = await page.locator(".user-menu-note").innerText();
@@ -255,8 +259,11 @@ for (const colorScheme of ["dark", "light"]) {
     if (await page.locator(".at-db-label").isVisible()) {
       errors.push(`${colorScheme}: database label is visible in the mobile header`);
     }
-    if ((await page.locator('select[name="db"] option[value="information_schema"]').count()) !== 0) {
-      errors.push(`${colorScheme}: system databases are still selectable in the header picker`);
+    const pickerOptions = await page
+      .locator('select[name="db"] option')
+      .evaluateAll((options) => options.map((option) => option.value));
+    if (!pickerOptions.includes("information_schema")) {
+      errors.push(`${colorScheme}: information_schema is missing from the header picker`);
     }
     if (!(await page.locator(".at-breadcrumb-trail").isVisible())) {
       errors.push(`${colorScheme}: breadcrumb trail is hidden on mobile by default`);
@@ -872,6 +879,96 @@ for (const colorScheme of ["dark", "light"]) {
     errors.push(`${colorScheme}: in-table search test failed: ${error.message}`);
   }
 
+  // Verify read-only tables hide the checkbox column/editing affordances and
+  // pagination lazily covers the full result without Adminer's Load more link.
+  try {
+    await page.goto(
+      `${base}/?server=127.0.0.1&username=adminer_demo&db=information_schema&select=COLLATIONS&limit=100`,
+    );
+    await page.waitForSelector(".at-data-workspace", { timeout: 30000 });
+    await page.waitForTimeout(150);
+    if ((await page.locator(".loadmore").count()) !== 0) {
+      errors.push(`${colorScheme}: Load more data link is still rendered`);
+    }
+    if ((await page.locator(".at-data-workspace").innerText()).includes("Load more data")) {
+      errors.push(`${colorScheme}: Load more data text is still visible`);
+    }
+    const grid = page.locator("#table.at-data-grid");
+    const noCheck = await grid.evaluate((el) => el.classList.contains("at-no-check"));
+    if (!noCheck) {
+      errors.push(`${colorScheme}: read-only table is not marked as having no checkbox column`);
+    }
+    const readOnlyHeaders = await grid
+      .locator("thead tr > *")
+      .evaluateAll((cells) =>
+        cells
+          .filter((cell) => getComputedStyle(cell).display !== "none")
+          .slice(0, 2)
+          .map((cell) => (cell.textContent || "").trim().slice(0, 30)),
+      );
+    if (!readOnlyHeaders[0]?.startsWith("#") || readOnlyHeaders[0] === "COLLATION_NAME") {
+      errors.push(`${colorScheme}: read-only table header does not start with the row number`);
+    }
+    const readOnlyRow = await grid
+      .locator("tbody tr:first-child > *")
+      .evaluateAll((cells) =>
+        cells
+          .filter((cell) => getComputedStyle(cell).display !== "none")
+          .slice(0, 3)
+          .map((cell) => ({
+            text: (cell.textContent || "").trim().slice(0, 30),
+            title: cell.getAttribute("title") || "",
+            editHref: cell.getAttribute("data-at-edit-href"),
+          })),
+      );
+    if (readOnlyRow[0]?.text !== "1") {
+      errors.push(`${colorScheme}: read-only row does not start with its row number`);
+    }
+    if (readOnlyRow.some((cell) => cell.title.includes("Click to edit") || cell.editHref)) {
+      errors.push(`${colorScheme}: read-only cells still advertise editing`);
+    }
+    if ((await grid.locator('input[name="check[]"], input#all-page').count()) !== 0) {
+      errors.push(`${colorScheme}: read-only table still contains row checkboxes`);
+    }
+    const visibleCheckCells = await grid
+      .locator("tbody td.at-check-cell")
+      .evaluateAll((cells) => cells.filter((cell) => getComputedStyle(cell).display !== "none").length);
+    if (visibleCheckCells !== 0) {
+      errors.push(`${colorScheme}: read-only table still displays the checkbox column`);
+    }
+    const paginationInfo = (await page.locator(".at-pagination-info").innerText()) || "";
+    const totalMatch = paginationInfo.match(/of ([0-9,]+) rows/i);
+    const totalRows = totalMatch ? Number(totalMatch[1].replace(/,/g, "")) : 0;
+    if (!Number.isFinite(totalRows) || totalRows <= 100) {
+      errors.push(`${colorScheme}: read-only pagination does not show the full row count: ${paginationInfo}`);
+    }
+    await page.locator(".at-page-size select").selectOption("100");
+    await page.waitForFunction(
+      () => /Showing 1\u2013100 of /.test(document.querySelector(".at-pagination-info")?.textContent || ""),
+      null,
+      { timeout: 5000 },
+    );
+    await page.locator(".at-page-number").filter({ hasText: /^2$/ }).click();
+    await page.waitForFunction(
+      () => /Showing 101\u2013200 of /.test(document.querySelector(".at-pagination-info")?.textContent || ""),
+      null,
+      { timeout: 15000 },
+    );
+    const loadedRows = await grid.locator("tbody tr").count();
+    if (loadedRows < 101) {
+      errors.push(`${colorScheme}: lazy pagination did not load the next server page`);
+    }
+    const firstVisibleRow = await grid
+      .locator("tbody tr:not([hidden]) td.at-row-number")
+      .first()
+      .innerText();
+    if (firstVisibleRow.trim() !== "101") {
+      errors.push(`${colorScheme}: second 100-row page does not start at row 101: ${firstVisibleRow}`);
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: read-only table and lazy pagination test failed: ${error.message}`);
+  }
+
   // Verify the simplified database overview links to table data and hides the
   // raw Adminer search/stats/bulk action clutter.
   try {
@@ -948,8 +1045,11 @@ for (const colorScheme of ["dark", "light"]) {
       .locator(".at-databases-workspace a.at-database-open")
       .allInnerTexts()
       .then((items) => items.map((name) => name.trim().toLowerCase()));
-    if (dbNames.some((name) => name === "information_schema")) {
-      errors.push(`${colorScheme}: database list still shows system databases`);
+    if (!dbNames.includes("information_schema")) {
+      errors.push(`${colorScheme}: database list is missing information_schema`);
+    }
+    if ((await page.locator('.at-sidebar-database-list a[href*="db=information_schema"]').count()) !== 1) {
+      errors.push(`${colorScheme}: sidebar database list is missing information_schema`);
     }
     if ((await page.locator(".at-sidebar-databases a.at-database-open").count()) < 1) {
       errors.push(`${colorScheme}: sidebar does not list databases when none is selected`);

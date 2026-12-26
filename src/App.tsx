@@ -213,6 +213,9 @@ function UserMenu(props: { model: AdminerModel }) {
         <Avatar name={username()} />
         <span class="user-menu-copy">
           <span class="user-menu-name">{username()}</span>
+          <Show when={props.model.adminerVersion}>
+            <span class="user-menu-version">Adminer {props.model.adminerVersion}</span>
+          </Show>
         </span>
         <span class="user-menu-chevron"><ChevronIcon /></span>
       </button>
@@ -461,10 +464,16 @@ function pageItems(pages: number, current: number): Array<number | "ellipsis"> {
   return items;
 }
 
-function Pagination(props: { rows: HTMLTableRowElement[] }) {
+function Pagination(props: {
+  rows: HTMLTableRowElement[];
+  totalRows: number;
+  ensureRows: (needed: number) => Promise<number>;
+}) {
   const [pageSize, setPageSize] = createSignal(25);
   const [page, setPage] = createSignal(0);
-  const total = () => props.rows.length;
+  const [loadedRows, setLoadedRows] = createSignal(props.rows.length);
+  const [loading, setLoading] = createSignal(false);
+  const total = () => Math.max(props.totalRows, props.rows.length);
   const pages = createMemo(() => Math.max(1, Math.ceil(total() / pageSize())));
   const safePage = () => Math.min(Math.max(0, page()), pages() - 1);
   const rangeStart = () => safePage() * pageSize();
@@ -474,18 +483,28 @@ function Pagination(props: { rows: HTMLTableRowElement[] }) {
   createEffect(() => {
     const start = rangeStart();
     const end = rangeEnd();
+    const loaded = loadedRows();
     props.rows.forEach((row, index) => {
-      row.hidden = index < start || index >= end;
+      row.hidden = index < start || index >= Math.min(end, loaded);
     });
+    if (end > loaded) {
+      setLoading(true);
+      props
+        .ensureRows(end)
+        .then((count) => setLoadedRows(count))
+        .catch(() => undefined)
+        .finally(() => setLoading(false));
+    }
   });
 
   const info = () => {
+    if (loading()) return "Loading rows\u2026";
     if (total() === 0) return "No rows";
     return `Showing ${rangeStart() + 1}\u2013${rangeEnd()} of ${total()} rows`;
   };
 
   return (
-    <div class="at-data-pagination">
+    <div class="at-data-pagination" aria-busy={loading() ? "true" : "false"}>
       <span class="at-pagination-info">{info()}</span>
       <div class="at-pagination-controls">
         <label class="at-page-size">
@@ -493,6 +512,7 @@ function Pagination(props: { rows: HTMLTableRowElement[] }) {
           <select
             aria-label="Rows per page"
             value={String(pageSize())}
+            disabled={loading()}
             onChange={(event) => {
               setPageSize(Number(event.currentTarget.value) || 25);
               setPage(0);
@@ -511,7 +531,7 @@ function Pagination(props: { rows: HTMLTableRowElement[] }) {
             class="at-page-button at-page-prev"
             title="Previous page"
             aria-label="Previous page"
-            disabled={safePage() === 0}
+            disabled={loading() || safePage() === 0}
             onClick={() => setPage(Math.max(0, safePage() - 1))}
           >
             <span aria-hidden="true">‹</span>
@@ -528,6 +548,7 @@ function Pagination(props: { rows: HTMLTableRowElement[] }) {
                     size="sm"
                     class={`at-page-number${item === safePage() ? " active" : ""}`}
                     aria-current={item === safePage() ? "page" : undefined}
+                    disabled={loading()}
                     onClick={() => setPage(item)}
                   >
                     {item + 1}
@@ -543,7 +564,7 @@ function Pagination(props: { rows: HTMLTableRowElement[] }) {
             class="at-page-button at-page-next"
             title="Next page"
             aria-label="Next page"
-            disabled={safePage() >= pages() - 1}
+            disabled={loading() || safePage() >= pages() - 1}
             onClick={() => setPage(Math.min(pages() - 1, safePage() + 1))}
           >
             <span aria-hidden="true">›</span>
@@ -934,7 +955,11 @@ export function AdminerApp(props: { model: AdminerModel }): JSX.Element {
         {(dataPage) => (
           <Show when={dataPage().paginationHost}>
             <Portal mount={dataPage().paginationHost}>
-              <Pagination rows={dataPage().rows} />
+              <Pagination
+                rows={dataPage().rows}
+                totalRows={dataPage().totalRows}
+                ensureRows={dataPage().ensureRows}
+              />
             </Portal>
           </Show>
         )}

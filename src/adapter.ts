@@ -1,3 +1,4 @@
+import { fetchPage } from "./nav";
 import type {
   ActionLink,
   AdminerModel,
@@ -164,13 +165,6 @@ function prepareStructurePage(
   columnsPanel.parentNode?.insertBefore(tabsHost, columnsPanel);
   return { tabsHost, sections };
 }
-
-const SYSTEM_DATABASES = new Set([
-  "information_schema",
-  "performance_schema",
-  "mysql",
-  "sys",
-]);
 
 function formatByteSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
@@ -395,7 +389,7 @@ function prepareDatabaseListPage(content: HTMLElement): DatabaseListModel | null
   for (const link of links) {
     const href = link.getAttribute("href") || "";
     const name = (link.textContent || "").trim();
-    if (!href || !name || SYSTEM_DATABASES.has(name.toLowerCase())) continue;
+    if (!href || !name) continue;
     entries.push({ name, href });
   }
 
@@ -680,7 +674,7 @@ function setupDataCellNavigation(
   table.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
     const cell = target?.closest<HTMLTableCellElement>("td.at-data-cell");
-    if (!cell || !target) return;
+    if (!cell || !target || !cell.hasAttribute("data-at-edit-href")) return;
     if (target.closest("a, button, input, select, textarea, label")) return;
     if (window.getSelection && String(window.getSelection()).length) return;
     // Native Ctrl/Cmd-click is handled by Adminer's own tableClick/selectClick.
@@ -701,7 +695,7 @@ function setupDataCellNavigation(
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest("input, textarea, button, a, select, label")) return;
     const cell = target?.closest<HTMLTableCellElement>("td.at-data-cell");
-    if (!cell) return;
+    if (!cell || !cell.hasAttribute("data-at-edit-href")) return;
     event.preventDefault();
     if (!startInlineEdit(cell)) openCell(cell);
   });
@@ -943,6 +937,14 @@ function prepareDataPage(
   resultForm.classList.add("at-result-form");
   workspace.appendChild(resultForm);
 
+  const loadMoreLink = resultForm.querySelector<HTMLAnchorElement>("a.loadmore");
+  const loadMoreHref = loadMoreLink?.getAttribute("href") || "";
+  for (const link of Array.from(resultForm.querySelectorAll<HTMLAnchorElement>("a.loadmore"))) {
+    const paragraph = link.closest("p");
+    if (paragraph) paragraph.remove();
+    else link.remove();
+  }
+
   for (const paragraph of Array.from(resultForm.querySelectorAll("p"))) {
     if (!paragraph.querySelector('a[href="#import"]')) continue;
     // Adminer puts the result form's hidden CSRF token inside/near the Import
@@ -954,6 +956,15 @@ function prepareDataPage(
   }
 
   let footer = resultForm.querySelector<HTMLElement>(".footer");
+  let parsedTotalRows: number | null = null;
+  if (footer) {
+    const wholeResult = footer.querySelector<HTMLInputElement>('input[name="all"]')?.closest("label");
+    const totalMatch = (wholeResult?.textContent || "").match(/([0-9][0-9,]*)\s+rows?/i);
+    if (totalMatch) {
+      const parsed = Number(totalMatch[1].replace(/,/g, ""));
+      if (Number.isFinite(parsed)) parsedTotalRows = parsed;
+    }
+  }
   if (footer) {
     const allInput = footer.querySelector<HTMLInputElement>('input[name="all"]');
     const saveInput = footer.querySelector<HTMLInputElement>("#save");
@@ -1044,22 +1055,19 @@ function prepareDataPage(
   }
 
   table.classList.add("at-data-grid");
+  const hasRowSelection = Boolean(resultForm.querySelector('input[name="check[]"]'));
+  if (!hasRowSelection) table.classList.add("at-no-check");
   const wrap = table.closest<HTMLElement>(".scrollable");
   wrap?.classList.add("at-data-grid-wrap");
   const rows = Array.from(table.querySelectorAll<HTMLTableRowElement>("tbody tr"));
-  const headerRow = table.querySelector<HTMLTableRowElement>("thead tr");
-  if (headerRow) {
-    const rowNumberHeader = document.createElement("th");
-    rowNumberHeader.className = "at-row-number";
-    rowNumberHeader.scope = "col";
-    rowNumberHeader.textContent = "#";
-    const checkboxHeader = headerRow.firstElementChild;
-    headerRow.insertBefore(
-      rowNumberHeader,
-      checkboxHeader ? checkboxHeader.nextSibling : headerRow.firstChild,
-    );
-  }
-  rows.forEach((row, rowIndex) => {
+  const decorateDataRow = (row: HTMLTableRowElement, rowIndex: number): void => {
+    if (!hasRowSelection) {
+      for (const input of Array.from(
+        row.querySelectorAll<HTMLInputElement>('input[name="check[]"], input#all-page'),
+      )) {
+        input.remove();
+      }
+    }
     const checkboxCell = row.querySelector<HTMLTableCellElement>("td:first-child");
     if (checkboxCell) checkboxCell.classList.add("at-check-cell");
     const numberCell = document.createElement("td");
@@ -1075,13 +1083,30 @@ function prepareDataPage(
       if (!(cell instanceof HTMLTableCellElement)) continue;
       if (!cell.id.startsWith("val[")) continue;
       cell.classList.add("at-data-cell");
-      cell.title = "Click to edit value (Shift+click opens full edit form)";
       if (href) {
+        cell.title = "Click to edit value (Shift+click opens full edit form)";
         cell.setAttribute("data-at-edit-href", href);
         cell.tabIndex = 0;
+      } else {
+        cell.removeAttribute("title");
+        cell.removeAttribute("data-at-edit-href");
+        cell.removeAttribute("tabindex");
       }
     }
-  });
+  };
+  const headerRow = table.querySelector<HTMLTableRowElement>("thead tr");
+  if (headerRow) {
+    const rowNumberHeader = document.createElement("th");
+    rowNumberHeader.className = "at-row-number";
+    rowNumberHeader.scope = "col";
+    rowNumberHeader.textContent = "#";
+    const checkboxHeader = headerRow.firstElementChild;
+    headerRow.insertBefore(
+      rowNumberHeader,
+      checkboxHeader ? checkboxHeader.nextSibling : headerRow.firstChild,
+    );
+  }
+  rows.forEach((row, rowIndex) => decorateDataRow(row, rowIndex));
   if (headerRow && rows[0]) {
     const headerCells = Array.from(headerRow.children);
     const dataCells = Array.from(rows[0].children);
@@ -1097,6 +1122,58 @@ function prepareDataPage(
   }
   setupDataCellNavigation(table, resultForm, navigate);
 
+  const totalRows = Math.max(parsedTotalRows ?? rows.length, rows.length);
+  let nextPageUrl: string | null = null;
+  if (loadMoreHref) {
+    try {
+      const loadUrl = new URL(loadMoreHref, location.href);
+      if (!loadUrl.searchParams.has("page")) loadUrl.searchParams.set("page", "1");
+      nextPageUrl = loadUrl.href;
+    } catch {
+      nextPageUrl = null;
+    }
+  }
+  let ensurePromise: Promise<number> | null = null;
+  const ensureRows = (needed: number): Promise<number> => {
+    const target = Math.min(needed, totalRows);
+    if (rows.length >= target || !nextPageUrl) return Promise.resolve(rows.length);
+    if (ensurePromise) return ensurePromise.then(() => ensureRows(needed));
+    const run = async (): Promise<number> => {
+      while (rows.length < Math.min(needed, totalRows) && nextPageUrl) {
+        const currentUrl = nextPageUrl;
+        const url = new URL(currentUrl, location.href);
+        const page = Number(url.searchParams.get("page") || "1");
+        const following = new URL(url.href);
+        following.searchParams.set("page", String(page + 1));
+        const fetched = await fetchPage(currentUrl);
+        if (!fetched.ok || !fetched.html) {
+          nextPageUrl = null;
+          break;
+        }
+        const doc = new DOMParser().parseFromString(fetched.html, "text/html");
+        const fetchedRows = Array.from(doc.querySelectorAll<HTMLTableRowElement>("#table tbody tr"));
+        if (!fetchedRows.length) {
+          nextPageUrl = null;
+          break;
+        }
+        const tbody = table.tBodies[0];
+        for (const sourceRow of fetchedRows) {
+          const row = document.importNode(sourceRow, true);
+          row.hidden = true;
+          tbody?.appendChild(row);
+          decorateDataRow(row, rows.length);
+          rows.push(row);
+        }
+        nextPageUrl = rows.length >= totalRows ? null : following.href;
+      }
+      return rows.length;
+    };
+    ensurePromise = run().finally(() => {
+      ensurePromise = null;
+    });
+    return ensurePromise;
+  };
+
   const paginationHost = document.createElement("div");
   paginationHost.className = "at-pagination-host";
   if (footer && footer.parentNode === resultForm) {
@@ -1105,7 +1182,7 @@ function prepareDataPage(
     resultForm.appendChild(paginationHost);
   }
   void searchToggle;
-  return { resultForm, rows, paginationHost };
+  return { resultForm, rows, totalRows, ensureRows, paginationHost };
 }
 
 function prepareDataErrorPage(
@@ -1288,14 +1365,6 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
   const dbForm =
     forms.find((form) => form.querySelector('select[name="db"]')) || null;
   const dbSelect = dbForm?.querySelector<HTMLSelectElement>('select[name="db"]') || null;
-  if (dbSelect) {
-    for (const option of Array.from(dbSelect.querySelectorAll("option"))) {
-      if (SYSTEM_DATABASES.has(option.value.toLowerCase())) option.remove();
-    }
-    for (const group of Array.from(dbSelect.querySelectorAll("optgroup"))) {
-      if (!group.querySelector("option")) group.remove();
-    }
-  }
   const langForm =
     forms.find((form) => form.querySelector('select[name="lang"]')) || null;
   const logoutForm =
@@ -1304,6 +1373,16 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
     null;
   const username =
     (foot.querySelector(".logout span")?.textContent || "").trim() || "";
+  let adminerVersion = "";
+  const versionSpan = foot.querySelector<HTMLElement>(".version");
+  if (versionSpan) {
+    adminerVersion = Array.from(versionSpan.childNodes)
+      .filter((node) => node.nodeType === Node.TEXT_NODE)
+      .map((node) => node.nodeValue || "")
+      .join(" ")
+      .trim();
+    if (!adminerVersion) adminerVersion = (versionSpan.textContent || "").trim();
+  }
   const donationHref =
     foot.querySelector<HTMLAnchorElement>("#donation")?.getAttribute("href") || "";
   const tables = foot.querySelector<HTMLUListElement>("#tables");
@@ -1355,6 +1434,7 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
   return {
     loginPage,
     username,
+    adminerVersion,
     donationHref,
     dbSelect,
     dbForm,
