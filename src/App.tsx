@@ -50,6 +50,49 @@ function SearchIcon() {
   );
 }
 
+function MonitorIcon() {
+  return (
+    <svg class="at-menu-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="1.8" y="2.5" width="12.4" height="8.8" rx="1.5" stroke="currentColor" stroke-width="1.6" />
+      <path d="M5.5 14h5M8 11.3V14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+    </svg>
+  );
+}
+
+function SunIcon() {
+  return (
+    <svg class="at-menu-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="8" cy="8" r="2.8" stroke="currentColor" stroke-width="1.6" />
+      <path d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+    </svg>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <svg class="at-menu-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M13.2 9.9A5.6 5.6 0 0 1 6.1 2.8a5.7 5.7 0 1 0 7.1 7.1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+    </svg>
+  );
+}
+
+function LogoutIcon() {
+  return (
+    <svg class="at-menu-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M6 2.5H3.2v11H6M9 5l3 3-3 3M12 8H6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  );
+}
+
+function LanguageIcon() {
+  return (
+    <svg class="at-menu-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6" />
+      <path d="M2 8h12M8 2c2 1.8 3 3.8 3 6s-1 4.2-3 6c-2-1.8-3-3.8-3-6s1-4.2 3-6z" stroke="currentColor" stroke-width="1.6" />
+    </svg>
+  );
+}
+
 interface DropdownOption {
   value: string;
   label: string;
@@ -238,7 +281,10 @@ function UserMenu(props: { model: AdminerModel }) {
           <Show when={props.model.langSelect}>
             {(select) => (
               <div class="at-dropdown-row">
-                <span class="user-menu-role-label">Language</span>
+                <span class="user-menu-role-label at-menu-label">
+                  <LanguageIcon />
+                  Language
+                </span>
                 <NativeSelectPicker select={select()} label="Language" class="at-lang-picker" />
               </div>
             )}
@@ -257,7 +303,14 @@ function UserMenu(props: { model: AdminerModel }) {
                       setThemeMode(option.value);
                     }}
                   >
-                    {option.label}
+                    {option.value === "system" ? (
+                      <MonitorIcon />
+                    ) : option.value === "light" ? (
+                      <SunIcon />
+                    ) : (
+                      <MoonIcon />
+                    )}
+                    <span>{option.label}</span>
                   </button>
                 )}
               </For>
@@ -279,6 +332,7 @@ function UserMenu(props: { model: AdminerModel }) {
           <Show when={props.model.logoutForm && showLogout()}>
             <div class="user-menu-divider" aria-hidden="true" />
             <button type="button" class="user-menu-logout" role="menuitem" onClick={logout}>
+              <LogoutIcon />
               <span>Log out</span>
             </button>
           </Show>

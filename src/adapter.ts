@@ -258,86 +258,275 @@ function prepareDatabasePage(content: HTMLElement): boolean {
   if (!heading) return false;
   const section = heading.parentElement;
   if (!section || !content.contains(section)) return false;
+  const form = section.querySelector<HTMLFormElement>(":scope > form");
+  const table = form?.querySelector<HTMLTableElement>(".scrollable table, table");
+  if (!form || !table) return false;
 
+  const rows = Array.from(table.querySelectorAll<HTMLTableRowElement>("tbody tr"));
   const entries: Array<{
     name: string;
     dataHref: string;
     editHref: string;
     isView: boolean;
+    checkbox: HTMLInputElement;
+    initialRows: string;
+    engine: string;
+    collation: string;
   }> = [];
-  for (const link of Array.from(section.querySelectorAll<HTMLAnchorElement>("th.sticky a[href]"))) {
-    const href = link.getAttribute("href") || "";
-    if (!/[?&]table=/.test(href)) continue;
+  for (const row of rows) {
+    const checkbox = row.querySelector<HTMLInputElement>(
+      'input[type="checkbox"][name="tables[]"], input[type="checkbox"][name="views[]"]',
+    );
+    const link = row.querySelector<HTMLAnchorElement>("th.sticky a[href], th a[href]");
+    if (!checkbox || !link) continue;
     const name = (link.textContent || "").trim();
     if (!name) continue;
+    let dataHref = link.getAttribute("href") || "";
+    let editHref = dataHref;
     try {
-      const editUrl = new URL(href, location.href);
-      const dataUrl = new URL(editUrl.href);
+      const structureUrl = new URL(editHref, location.href);
+      const dataUrl = new URL(structureUrl.href);
       dataUrl.searchParams.delete("table");
       dataUrl.searchParams.set("select", name);
-      entries.push({
-        name,
-        dataHref: dataUrl.pathname + dataUrl.search,
-        editHref: editUrl.pathname + editUrl.search,
-        isView: Boolean(link.closest("tr")?.querySelector('input[name="views[]"], a[href*="view="]')),
-      });
+      dataHref = dataUrl.pathname + dataUrl.search;
+      editHref = structureUrl.pathname + structureUrl.search;
     } catch {
-      // Skip malformed links.
+      // Keep the native hrefs when URL parsing fails.
     }
+    const rowsCell = Array.from(row.children).find(
+      (cell): cell is HTMLTableCellElement =>
+        cell instanceof HTMLTableCellElement && cell.id.startsWith("Rows-"),
+    );
+    const engineCell = Array.from(row.children).find(
+      (cell): cell is HTMLTableCellElement =>
+        cell instanceof HTMLTableCellElement && cell.id.startsWith("Engine-"),
+    );
+    const collationCell = Array.from(row.children).find(
+      (cell): cell is HTMLTableCellElement =>
+        cell instanceof HTMLTableCellElement && cell.id.startsWith("Collation-"),
+    );
+    entries.push({
+      name,
+      dataHref,
+      editHref,
+      isView: checkbox.name === "views[]" || Boolean(row.querySelector('a[href*="view="]')),
+      checkbox,
+      initialRows: formatRowCount(rowsCell?.textContent),
+      engine: (engineCell?.textContent || "").trim(),
+      collation: (collationCell?.textContent || "").trim(),
+    });
+  }
+
+  const hiddenInputs = Array.from(form.querySelectorAll<HTMLInputElement>('input[type="hidden"]'));
+  const searchFieldset = form.querySelector<HTMLFieldSetElement>(":scope > fieldset");
+  if (searchFieldset) {
+    searchFieldset.classList.add("at-database-search");
+    const legend = searchFieldset.querySelector<HTMLElement>(":scope > legend");
+    if (legend) legend.textContent = "Search table data";
+    for (const input of Array.from(
+      searchFieldset.querySelectorAll<HTMLInputElement>('input[type="search"], input[name="query"]'),
+    )) {
+      input.placeholder = "Search across table data\u2026";
+      input.setAttribute("aria-label", "Search table data");
+    }
+  }
+  const searchResults = form.querySelector<HTMLUListElement>(":scope > ul");
+  searchResults?.classList.add("at-database-search-results");
+  const footer = form.querySelector<HTMLElement>(":scope > .footer");
+  const footerFieldsets = footer
+    ? Array.from(footer.querySelectorAll<HTMLFieldSetElement>(":scope > div > fieldset"))
+    : [];
+  for (const fieldset of footerFieldsets) {
+    for (const button of Array.from(fieldset.querySelectorAll<HTMLInputElement>('input[type="submit"]'))) {
+      button.disabled = true;
+    }
+  }
+
+  const list = document.createElement("ul");
+  list.className = "at-database-list at-database-bulk-list";
+  const rowTargets: DatabaseTableTarget[] = [];
+  for (const entry of entries) {
+    const item = document.createElement("li");
+    const selectWrap = document.createElement("label");
+    selectWrap.className = "at-database-select-wrap";
+    selectWrap.title = `Select ${entry.name}`;
+    entry.checkbox.classList.add("at-database-select");
+    entry.checkbox.checked = false;
+    entry.checkbox.setAttribute("aria-label", `Select ${entry.name}`);
+    selectWrap.appendChild(entry.checkbox);
+    item.appendChild(selectWrap);
+    const dataLink = document.createElement("a");
+    dataLink.className = "at-table-link at-database-link";
+    dataLink.href = entry.dataHref;
+    dataLink.textContent = entry.name;
+    const meta = [entry.engine, entry.collation].filter(Boolean).join(" \u00b7 ");
+    dataLink.title = meta ? `Browse ${entry.name} (${meta})` : `Browse ${entry.name}`;
+    dataLink.setAttribute("aria-label", `Browse ${entry.name}`);
+    item.appendChild(dataLink);
+    const count = document.createElement("span");
+    count.className = "at-database-meta at-database-rows";
+    count.setAttribute("aria-label", `${entry.name} row count`);
+    count.textContent = entry.initialRows;
+    count.title = "Row count";
+    item.appendChild(count);
+    rowTargets.push({ name: entry.name, rowsEl: count });
+    if (entry.isView) {
+      const kind = document.createElement("span");
+      kind.className = "at-database-kind";
+      kind.textContent = "View";
+      item.appendChild(kind);
+    }
+    const editLink = document.createElement("a");
+    editLink.className = "at-table-structure at-table-edit at-database-edit";
+    editLink.href = entry.editHref;
+    editLink.title = `Edit table ${entry.name}`;
+    editLink.setAttribute("aria-label", `Edit table ${entry.name}`);
+    item.appendChild(editLink);
+    list.appendChild(item);
+  }
+  if (!entries.length) {
+    const empty = document.createElement("p");
+    empty.className = "at-data-empty";
+    empty.textContent = "No tables or views in this database.";
+    list.appendChild(empty);
+  }
+
+  const toolbar = document.createElement("div");
+  toolbar.className = "at-database-list-toolbar";
+  const selectAllLabel = document.createElement("label");
+  selectAllLabel.className = "at-database-select-all";
+  const selectAll = document.createElement("input");
+  selectAll.type = "checkbox";
+  selectAll.setAttribute("aria-label", "Select all tables");
+  selectAllLabel.append(selectAll, document.createTextNode("Select all"));
+  const selectionCount = document.createElement("span");
+  selectionCount.className = "at-database-selection-count";
+  selectionCount.textContent = "0 selected";
+  toolbar.append(selectAllLabel, selectionCount);
+
+  const bulk = document.createElement("div");
+  bulk.className = "at-database-bulk";
+  for (const fieldset of footerFieldsets) bulk.appendChild(fieldset);
+
+  form.classList.add("at-database-bulk-form");
+  const children: Node[] = [...hiddenInputs];
+  if (searchFieldset) children.push(searchFieldset);
+  if (searchResults) children.push(searchResults);
+  children.push(toolbar, list, bulk);
+  form.replaceChildren(...children);
+
+  const boxes = entries.map((entry) => entry.checkbox);
+  const bulkButtons = Array.from(
+    bulk.querySelectorAll<HTMLInputElement | HTMLButtonElement>(
+      'input[type="submit"], button[type="submit"]',
+    ),
+  );
+  const selectedSpans = Array.from(
+    form.querySelectorAll<HTMLElement>("#selected, #selected3, .at-database-selection-count"),
+  );
+  const selectedLegendCounts = Array.from(
+    form.querySelectorAll<HTMLElement>("fieldset > legend"),
+  ).filter((legend) => /selected|move to another database/i.test(legend.textContent || ""));
+  const updateSelection = (): void => {
+    const count = boxes.filter((box) => box.checked).length;
+    selectionCount.textContent = `${count} selected`;
+    for (const span of selectedSpans) {
+      if (span === selectionCount) continue;
+      span.textContent = `(${count})`;
+    }
+    for (const legend of selectedLegendCounts) {
+      const span = legend.querySelector<HTMLElement>("#selected, #selected3");
+      if (span) span.textContent = `(${count})`;
+    }
+    for (const button of bulkButtons) button.disabled = count === 0;
+    selectAll.checked = count > 0 && count === boxes.length;
+    selectAll.indeterminate = count > 0 && count < boxes.length;
+  };
+  selectAll.addEventListener("change", () => {
+    for (const box of boxes) box.checked = selectAll.checked;
+    updateSelection();
+  });
+  for (const box of boxes) box.addEventListener("change", updateSelection);
+  for (const item of Array.from(list.querySelectorAll<HTMLLIElement>(":scope > li"))) {
+    item.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target || target.closest("a, input, button, label")) return;
+      const box = item.querySelector<HTMLInputElement>(".at-database-select");
+      if (!box) return;
+      box.checked = !box.checked;
+      box.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+  updateSelection();
+
+  const actionBar = document.createElement("div");
+  actionBar.className = "at-database-actions";
+  const actionDefs: Array<[string, string]> = [
+    ["Create table", "create"],
+    ["Create view", "view"],
+    ["Create procedure", "procedure"],
+    ["Create function", "function"],
+    ["Create event", "event"],
+    ["Database schema", "schema"],
+  ];
+  const actionParams = [
+    "select",
+    "table",
+    "create",
+    "view",
+    "procedure",
+    "function",
+    "event",
+    "edit",
+    "dump",
+    "import",
+    "sql",
+    "schema",
+    "database",
+    "indexes",
+    "foreign",
+    "check",
+    "trigger",
+  ];
+  for (const [label, param] of actionDefs) {
+    const url = new URL(location.href);
+    for (const key of actionParams) url.searchParams.delete(key);
+    url.searchParams.set(param, "");
+    const link = document.createElement("a");
+    link.className = "btn btn-sm at-database-action";
+    link.href = url.pathname + url.search;
+    link.textContent = label;
+    actionBar.appendChild(link);
+  }
+
+  const extras: HTMLElement[] = [];
+  for (const div of directChildren<HTMLElement>(content, "div")) {
+    const extraHeading = div.querySelector<HTMLElement>(":scope > h3");
+    if (!extraHeading || !["routines", "events"].includes(extraHeading.id)) continue;
+    const hasEntries = Boolean(div.querySelector("table tr, ul li, ol li"));
+    if (!hasEntries) {
+      div.remove();
+      continue;
+    }
+    div.classList.add("at-database-section");
+    div.querySelector<HTMLElement>(":scope > p.links")?.remove();
+    extras.push(div);
   }
 
   const workspace = document.createElement("div");
   workspace.className = "at-data-workspace at-database-workspace";
-
-  if (entries.length) {
-    const sizeTargets: DatabaseTableTarget[] = [];
-    const list = document.createElement("ul");
-    list.className = "at-database-list";
-    for (const entry of entries) {
-      const item = document.createElement("li");
-      const dataLink = document.createElement("a");
-      dataLink.className = "at-table-link at-database-link";
-      dataLink.href = entry.dataHref;
-      dataLink.textContent = entry.name;
-      dataLink.title = `Browse ${entry.name}`;
-      dataLink.setAttribute("aria-label", `Browse table ${entry.name}`);
-      item.appendChild(dataLink);
-      const rows = document.createElement("span");
-      rows.className = "at-database-meta at-database-rows";
-      rows.setAttribute("aria-label", `${entry.name} row count`);
-      item.appendChild(rows);
-      sizeTargets.push({ name: entry.name, rowsEl: rows });
-      if (entry.isView) {
-        const kind = document.createElement("span");
-        kind.className = "at-database-kind";
-        kind.textContent = "View";
-        item.appendChild(kind);
-      }
-      const editLink = document.createElement("a");
-      editLink.className = "at-table-structure at-table-edit at-database-edit";
-      editLink.href = entry.editHref;
-      editLink.title = `Edit table ${entry.name}`;
-      editLink.setAttribute("aria-label", `Edit table ${entry.name}`);
-      item.appendChild(editLink);
-      list.appendChild(item);
-    }
-    workspace.appendChild(list);
-    loadDatabaseTableSizes(sizeTargets);
-  } else {
-    const empty = document.createElement("p");
-    empty.className = "at-data-empty";
-    empty.textContent = "No tables or views in this database.";
-    workspace.appendChild(empty);
-  }
+  workspace.appendChild(actionBar);
+  workspace.appendChild(form);
+  for (const extra of extras) workspace.appendChild(extra);
 
   for (const h2 of directChildren<HTMLElement>(content, "h2")) h2.remove();
   for (const links of directChildren<HTMLElement>(content, "p.links")) links.remove();
-  section.replaceWith(workspace);
-  for (const div of directChildren<HTMLElement>(content, "div")) {
-    if (div === workspace || div.classList.contains("at-data-workspace")) continue;
-    if (div.querySelector(":scope > h3")) div.remove();
+  for (const plugins of Array.from(content.querySelectorAll<HTMLElement>(".plugins"))) {
+    plugins.remove();
   }
+  section.replaceWith(workspace);
   content.classList.add("at-database-page");
+  loadDatabaseTableSizes(rowTargets);
   return true;
 }
 
@@ -925,6 +1114,7 @@ function prepareDataPage(
 
   let footer = resultForm.querySelector<HTMLElement>(".footer");
   let parsedTotalRows: number | null = null;
+  let exportFieldset: HTMLFieldSetElement | null = null;
   if (footer) {
     const wholeResult = footer.querySelector<HTMLInputElement>('input[name="all"]')?.closest("label");
     const totalMatch = (wholeResult?.textContent || "").match(/([0-9][0-9,]*)\s+rows?/i);
@@ -946,9 +1136,23 @@ function prepareDataPage(
       ) {
         kept++;
         keptFieldset = fieldset;
+      } else if (fieldset.querySelector('input[name="export"]')) {
+        exportFieldset = fieldset;
       } else {
         fieldset.remove();
       }
+    }
+    if (exportFieldset) {
+      exportFieldset.classList.add("at-data-export");
+      exportFieldset.querySelector("legend")?.classList.add("at-data-export-legend");
+      const exportControls = exportFieldset.querySelector<HTMLElement>(":scope > div");
+      if (exportControls) {
+        exportControls.classList.add("at-data-export-controls");
+        for (const input of Array.from(exportControls.querySelectorAll<HTMLInputElement>('input[type="submit"][name="export"]'))) {
+          input.title = "Export selected rows";
+        }
+      }
+      exportFieldset.remove();
     }
     if (kept) {
       footer.classList.add("at-result-footer");
@@ -1148,6 +1352,9 @@ function prepareDataPage(
     resultForm.insertBefore(paginationHost, footer);
   } else {
     resultForm.appendChild(paginationHost);
+  }
+  if (exportFieldset && !exportFieldset.isConnected) {
+    resultForm.insertBefore(exportFieldset, paginationHost);
   }
   void searchToggle;
   return { resultForm, rows, totalRows, ensureRows, paginationHost };
@@ -1413,13 +1620,34 @@ function prepareSqlPage(content: HTMLElement): void {
   }
   if (!form) return;
   form.classList.add("at-sql-form", "at-edit-form");
-  for (const fieldset of directChildren<HTMLFieldSetElement>(form, "fieldset")) {
+  for (const fieldset of Array.from(directChildren<HTMLFieldSetElement>(form, "fieldset"))) {
+    const legend = (fieldset.querySelector(":scope > legend")?.textContent || "").trim();
+    if (/^history$/i.test(legend)) {
+      fieldset.remove();
+      continue;
+    }
     fieldset.classList.add("at-form-section");
   }
   const editorRow = directChildren<HTMLParagraphElement>(form, "p").find((child) =>
     Boolean(child.querySelector(".sqlarea")),
   );
   editorRow?.classList.add("at-sql-editor");
+  const queryInput = form.querySelector<HTMLTextAreaElement>('textarea[name="query"]');
+  if (queryInput) {
+    queryInput.classList.add("at-sql-input");
+    queryInput.placeholder = "Enter SQL command\u2026";
+    queryInput.setAttribute("aria-label", "SQL command");
+    if (queryInput.dataset.atSqlInput !== "1") {
+      queryInput.dataset.atSqlInput = "1";
+      queryInput.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+          event.preventDefault();
+          if (typeof form.requestSubmit === "function") form.requestSubmit();
+          else form.submit();
+        }
+      });
+    }
+  }
   const actionRow = directChildren<HTMLParagraphElement>(form, "p").find((child) =>
     Boolean(child.querySelector('input[type="submit"]')),
   );

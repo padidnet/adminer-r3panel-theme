@@ -1416,7 +1416,7 @@
     })();
   }
   delegateEvents(["click"]);
-  var _tmpl$ = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><rect x=2 y=2.5 width=12 height=11 rx=2 stroke=currentColor stroke-width=1.6></rect><path d="M6 2.5v11"stroke=currentColor stroke-width=1.6>`), _tmpl$2 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><path d="m4 6 4 4 4-4"stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round>`), _tmpl$3 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=7 cy=7 r=4.2 stroke=currentColor stroke-width=1.6></circle><path d="m10.2 10.2 3.3 3.3"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$4 = /* @__PURE__ */ template(`<div class="header-menu at-dropdown-menu"role=listbox>`), _tmpl$5 = /* @__PURE__ */ template(`<div><button type=button class="input at-dropdown-button"aria-haspopup=listbox><span class=at-dropdown-value></span><span class=at-dropdown-chevron>`), _tmpl$6 = /* @__PURE__ */ template(`<div class="user-menu-role-label at-dropdown-group">`), _tmpl$7 = /* @__PURE__ */ template(`<button type=button role=option>`), _tmpl$8 = /* @__PURE__ */ template(`<span class=user-menu-version>Adminer `), _tmpl$9 = /* @__PURE__ */ template(`<div class=user-menu-divider aria-hidden=true>`), _tmpl$0 = /* @__PURE__ */ template(`<p class=user-menu-note>Adminer is free and developed by <a href=https://www.vrana.cz/ target=_blank rel="noreferrer noopener">Jakub Vrana</a>. A donation helps support its development. <a target=_blank rel="noreferrer noopener">Donate`), _tmpl$1 = /* @__PURE__ */ template(`<button type=button class=user-menu-logout role=menuitem><span>Log out`), _tmpl$10 = /* @__PURE__ */ template(`<div class="header-menu user-menu-panel"role=menu><div class="at-dropdown-row at-theme-row"><span class=user-menu-role-label>Theme</span><div class=at-theme-options role=group aria-label=Theme>`), _tmpl$11 = /* @__PURE__ */ template(`<div class="user-menu at-user-menu"><button type=button class=user-menu-trigger aria-haspopup=menu><span class=user-menu-copy><span class=user-menu-name></span></span><span class=user-menu-chevron>`), _tmpl$12 = /* @__PURE__ */ template(`<div class=at-dropdown-row><span class=user-menu-role-label>Language`), _tmpl$13 = /* @__PURE__ */ template(`<button type=button>`), _tmpl$14 = /* @__PURE__ */ template(`<a>`), _tmpl$15 = /* @__PURE__ */ template(`<span class=at-sidebar-search-icon aria-hidden=true>`), _tmpl$16 = /* @__PURE__ */ template(`<input type=search>`), _tmpl$17 = /* @__PURE__ */ template(`<span class=at-new-ellipsis aria-hidden=true>⋮`), _tmpl$18 = /* @__PURE__ */ template(`<div class=at-new-menu-list role=menu>`), _tmpl$19 = /* @__PURE__ */ template(`<div class=at-new-menu>`), _tmpl$20 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>No matching databases.`), _tmpl$21 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-databases"><div class=at-sidebar-section-heading><span>Databases (<!>)</span><div class=at-sidebar-section-actions></div></div><div class=at-sidebar-section-body><ul class="at-sidebar-list at-sidebar-database-list">`), _tmpl$22 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>`), _tmpl$23 = /* @__PURE__ */ template(`<div class=at-sidebar-section><div class=at-sidebar-section-heading><span>Tables (<!>)</span><div class=at-sidebar-section-actions></div></div><div class=at-sidebar-section-body><div>`), _tmpl$24 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-logins"><button type=button class=at-sidebar-section-toggle><span>Logins</span></button><div class=at-sidebar-section-body>`), _tmpl$25 = /* @__PURE__ */ template(`<aside id=at-sidebar class=at-sidebar aria-label="Database navigation"><div class=at-sidebar-tools><div class=at-sidebar-search>`), _tmpl$26 = /* @__PURE__ */ template(`<a class="at-sidebar-section-action at-sidebar-database-add"><span aria-hidden=true>+`), _tmpl$27 = /* @__PURE__ */ template(`<li><a class="at-table-link at-database-link at-database-open">`), _tmpl$28 = /* @__PURE__ */ template(`<a class="at-sidebar-section-action at-sidebar-query-add"><span class=at-query-glyph aria-hidden=true>&gt;_`), _tmpl$29 = /* @__PURE__ */ template(`<a class="at-sidebar-section-action at-sidebar-table-add"><span aria-hidden=true>+`), _tmpl$30 = /* @__PURE__ */ template(`<span aria-hidden=true>‹`), _tmpl$31 = /* @__PURE__ */ template(`<span aria-hidden=true>›`), _tmpl$32 = /* @__PURE__ */ template(`<div class=at-data-pagination><span class=at-pagination-info></span><div class=at-pagination-controls><label class=at-page-size>Rows per page<select aria-label="Rows per page"><option value=25>25</option><option value=50>50</option><option value=100>100</option></select></label><span class=at-page-nav><span class=at-page-numbers>`), _tmpl$33 = /* @__PURE__ */ template(`<span class=at-page-ellipsis>…`), _tmpl$34 = /* @__PURE__ */ template(`<div class=at-section-tabs-host role=tablist aria-label="Table structure sections">`), _tmpl$35 = /* @__PURE__ */ template(`<div class=at-global-search-host>`), _tmpl$36 = /* @__PURE__ */ template(`<header class=at-adminer-header><div class=at-header-inner><div class=at-header-left><span class="header-brand at-brand"><span class=brand-mark></span></span></div><div class=at-header-right>`), _tmpl$37 = /* @__PURE__ */ template(`<div class=at-db-picker><span class=at-db-label>Database:`), _tmpl$38 = /* @__PURE__ */ template(`<div class="login-screen at-login-shell"><div class=at-login-panel><div class=login-brand aria-label="Adminer theme"><span class="brand-mark login-brand-mark"></span><div><h1></h1><p></p></div></div><div class=at-login-content>`), _tmpl$39 = /* @__PURE__ */ template(`<div class=at-adminer><div class=at-adminer-body><div class=at-sidebar-backdrop></div><main class=at-adminer-main><div class=at-pagebar></div><div class=at-content-slot></div></main></div><div class=at-native-forms hidden>`);
+  var _tmpl$ = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><rect x=2 y=2.5 width=12 height=11 rx=2 stroke=currentColor stroke-width=1.6></rect><path d="M6 2.5v11"stroke=currentColor stroke-width=1.6>`), _tmpl$2 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><path d="m4 6 4 4 4-4"stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round>`), _tmpl$3 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=7 cy=7 r=4.2 stroke=currentColor stroke-width=1.6></circle><path d="m10.2 10.2 3.3 3.3"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$4 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><rect x=1.8 y=2.5 width=12.4 height=8.8 rx=1.5 stroke=currentColor stroke-width=1.6></rect><path d="M5.5 14h5M8 11.3V14"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$5 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=8 cy=8 r=2.8 stroke=currentColor stroke-width=1.6></circle><path d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$6 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><path d="M13.2 9.9A5.6 5.6 0 0 1 6.1 2.8a5.7 5.7 0 1 0 7.1 7.1z"stroke=currentColor stroke-width=1.6 stroke-linejoin=round>`), _tmpl$7 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><path d="M6 2.5H3.2v11H6M9 5l3 3-3 3M12 8H6"stroke=currentColor stroke-width=1.6 stroke-linecap=round stroke-linejoin=round>`), _tmpl$8 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=8 cy=8 r=6 stroke=currentColor stroke-width=1.6></circle><path d="M2 8h12M8 2c2 1.8 3 3.8 3 6s-1 4.2-3 6c-2-1.8-3-3.8-3-6s1-4.2 3-6z"stroke=currentColor stroke-width=1.6>`), _tmpl$9 = /* @__PURE__ */ template(`<div class="header-menu at-dropdown-menu"role=listbox>`), _tmpl$0 = /* @__PURE__ */ template(`<div><button type=button class="input at-dropdown-button"aria-haspopup=listbox><span class=at-dropdown-value></span><span class=at-dropdown-chevron>`), _tmpl$1 = /* @__PURE__ */ template(`<div class="user-menu-role-label at-dropdown-group">`), _tmpl$10 = /* @__PURE__ */ template(`<button type=button role=option>`), _tmpl$11 = /* @__PURE__ */ template(`<span class=user-menu-version>Adminer `), _tmpl$12 = /* @__PURE__ */ template(`<div class=user-menu-divider aria-hidden=true>`), _tmpl$13 = /* @__PURE__ */ template(`<p class=user-menu-note>Adminer is free and developed by <a href=https://www.vrana.cz/ target=_blank rel="noreferrer noopener">Jakub Vrana</a>. A donation helps support its development. <a target=_blank rel="noreferrer noopener">Donate`), _tmpl$14 = /* @__PURE__ */ template(`<button type=button class=user-menu-logout role=menuitem><span>Log out`), _tmpl$15 = /* @__PURE__ */ template(`<div class="header-menu user-menu-panel"role=menu><div class="at-dropdown-row at-theme-row"><span class=user-menu-role-label>Theme</span><div class=at-theme-options role=group aria-label=Theme>`), _tmpl$16 = /* @__PURE__ */ template(`<div class="user-menu at-user-menu"><button type=button class=user-menu-trigger aria-haspopup=menu><span class=user-menu-copy><span class=user-menu-name></span></span><span class=user-menu-chevron>`), _tmpl$17 = /* @__PURE__ */ template(`<div class=at-dropdown-row><span class="user-menu-role-label at-menu-label">Language`), _tmpl$18 = /* @__PURE__ */ template(`<button type=button><span>`), _tmpl$19 = /* @__PURE__ */ template(`<a>`), _tmpl$20 = /* @__PURE__ */ template(`<span class=at-sidebar-search-icon aria-hidden=true>`), _tmpl$21 = /* @__PURE__ */ template(`<input type=search>`), _tmpl$22 = /* @__PURE__ */ template(`<span class=at-new-ellipsis aria-hidden=true>⋮`), _tmpl$23 = /* @__PURE__ */ template(`<div class=at-new-menu-list role=menu>`), _tmpl$24 = /* @__PURE__ */ template(`<div class=at-new-menu>`), _tmpl$25 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>No matching databases.`), _tmpl$26 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-databases"><div class=at-sidebar-section-heading><span>Databases (<!>)</span><div class=at-sidebar-section-actions></div></div><div class=at-sidebar-section-body><ul class="at-sidebar-list at-sidebar-database-list">`), _tmpl$27 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>`), _tmpl$28 = /* @__PURE__ */ template(`<div class=at-sidebar-section><div class=at-sidebar-section-heading><span>Tables (<!>)</span><div class=at-sidebar-section-actions></div></div><div class=at-sidebar-section-body><div>`), _tmpl$29 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-logins"><button type=button class=at-sidebar-section-toggle><span>Logins</span></button><div class=at-sidebar-section-body>`), _tmpl$30 = /* @__PURE__ */ template(`<aside id=at-sidebar class=at-sidebar aria-label="Database navigation"><div class=at-sidebar-tools><div class=at-sidebar-search>`), _tmpl$31 = /* @__PURE__ */ template(`<a class="at-sidebar-section-action at-sidebar-database-add"><span aria-hidden=true>+`), _tmpl$32 = /* @__PURE__ */ template(`<li><a class="at-table-link at-database-link at-database-open">`), _tmpl$33 = /* @__PURE__ */ template(`<a class="at-sidebar-section-action at-sidebar-query-add"><span class=at-query-glyph aria-hidden=true>&gt;_`), _tmpl$34 = /* @__PURE__ */ template(`<a class="at-sidebar-section-action at-sidebar-table-add"><span aria-hidden=true>+`), _tmpl$35 = /* @__PURE__ */ template(`<span aria-hidden=true>‹`), _tmpl$36 = /* @__PURE__ */ template(`<span aria-hidden=true>›`), _tmpl$37 = /* @__PURE__ */ template(`<div class=at-data-pagination><span class=at-pagination-info></span><div class=at-pagination-controls><label class=at-page-size>Rows per page<select aria-label="Rows per page"><option value=25>25</option><option value=50>50</option><option value=100>100</option></select></label><span class=at-page-nav><span class=at-page-numbers>`), _tmpl$38 = /* @__PURE__ */ template(`<span class=at-page-ellipsis>…`), _tmpl$39 = /* @__PURE__ */ template(`<div class=at-section-tabs-host role=tablist aria-label="Table structure sections">`), _tmpl$40 = /* @__PURE__ */ template(`<div class=at-global-search-host>`), _tmpl$41 = /* @__PURE__ */ template(`<header class=at-adminer-header><div class=at-header-inner><div class=at-header-left><span class="header-brand at-brand"><span class=brand-mark></span></span></div><div class=at-header-right>`), _tmpl$42 = /* @__PURE__ */ template(`<div class=at-db-picker><span class=at-db-label>Database:`), _tmpl$43 = /* @__PURE__ */ template(`<div class="login-screen at-login-shell"><div class=at-login-panel><div class=login-brand aria-label="Adminer theme"><span class="brand-mark login-brand-mark"></span><div><h1></h1><p></p></div></div><div class=at-login-content>`), _tmpl$44 = /* @__PURE__ */ template(`<div class=at-adminer><div class=at-adminer-body><div class=at-sidebar-backdrop></div><main class=at-adminer-main><div class=at-pagebar></div><div class=at-content-slot></div></main></div><div class=at-native-forms hidden>`);
   function SidebarIcon() {
     return _tmpl$();
   }
@@ -1425,6 +1425,21 @@
   }
   function SearchIcon() {
     return _tmpl$3();
+  }
+  function MonitorIcon() {
+    return _tmpl$4();
+  }
+  function SunIcon() {
+    return _tmpl$5();
+  }
+  function MoonIcon() {
+    return _tmpl$6();
+  }
+  function LogoutIcon() {
+    return _tmpl$7();
+  }
+  function LanguageIcon() {
+    return _tmpl$8();
   }
   function readOptions(select, skipEmpty = false) {
     const result = [];
@@ -1472,23 +1487,23 @@
     };
     let lastGroup = "";
     return (() => {
-      var _el$4 = _tmpl$5(), _el$5 = _el$4.firstChild, _el$6 = _el$5.firstChild, _el$7 = _el$6.nextSibling;
+      var _el$9 = _tmpl$0(), _el$0 = _el$9.firstChild, _el$1 = _el$0.firstChild, _el$10 = _el$1.nextSibling;
       var _ref$ = wrap;
-      typeof _ref$ === "function" ? use(_ref$, _el$4) : wrap = _el$4;
-      _el$5.$$click = (event) => {
+      typeof _ref$ === "function" ? use(_ref$, _el$9) : wrap = _el$9;
+      _el$0.$$click = (event) => {
         event.stopPropagation();
         setOpen(!open());
       };
-      insert(_el$6, currentLabel);
-      insert(_el$7, createComponent(ChevronIcon, {}));
-      insert(_el$4, createComponent(Show, {
+      insert(_el$1, currentLabel);
+      insert(_el$10, createComponent(ChevronIcon, {}));
+      insert(_el$9, createComponent(Show, {
         get when() {
           return open();
         },
         get children() {
-          var _el$8 = _tmpl$4();
-          _el$8.$$click = (event) => event.stopPropagation();
-          insert(_el$8, createComponent(For, {
+          var _el$11 = _tmpl$9();
+          _el$11.$$click = (event) => event.stopPropagation();
+          insert(_el$11, createComponent(For, {
             get each() {
               return props.options;
             },
@@ -1500,45 +1515,45 @@
               return [createComponent(Show, {
                 when: showGroup,
                 get children() {
-                  var _el$9 = _tmpl$6();
-                  insert(_el$9, () => option.group);
-                  return _el$9;
+                  var _el$12 = _tmpl$1();
+                  insert(_el$12, () => option.group);
+                  return _el$12;
                 }
               }), (() => {
-                var _el$0 = _tmpl$7();
-                _el$0.$$click = () => {
+                var _el$13 = _tmpl$10();
+                _el$13.$$click = () => {
                   setOpen(false);
                   if (option.value !== props.value) props.onChange(option.value);
                 };
-                insert(_el$0, () => option.label);
+                insert(_el$13, () => option.label);
                 createRenderEffect((_p$) => {
                   var _v$4 = `menu-item at-dropdown-option${option.value === props.value ? " selected" : ""}`, _v$5 = option.value === props.value ? "true" : "false";
-                  _v$4 !== _p$.e && className(_el$0, _p$.e = _v$4);
-                  _v$5 !== _p$.t && setAttribute(_el$0, "aria-selected", _p$.t = _v$5);
+                  _v$4 !== _p$.e && className(_el$13, _p$.e = _v$4);
+                  _v$5 !== _p$.t && setAttribute(_el$13, "aria-selected", _p$.t = _v$5);
                   return _p$;
                 }, {
                   e: void 0,
                   t: void 0
                 });
-                return _el$0;
+                return _el$13;
               })()];
             }
           }));
-          return _el$8;
+          return _el$11;
         }
       }), null);
       createRenderEffect((_p$) => {
         var _v$ = `at-dropdown${props.class ? ` ${props.class}` : ""}${open() ? " open" : ""}`, _v$2 = open() ? "true" : "false", _v$3 = props.ariaLabel;
-        _v$ !== _p$.e && className(_el$4, _p$.e = _v$);
-        _v$2 !== _p$.t && setAttribute(_el$5, "aria-expanded", _p$.t = _v$2);
-        _v$3 !== _p$.a && setAttribute(_el$5, "aria-label", _p$.a = _v$3);
+        _v$ !== _p$.e && className(_el$9, _p$.e = _v$);
+        _v$2 !== _p$.t && setAttribute(_el$0, "aria-expanded", _p$.t = _v$2);
+        _v$3 !== _p$.a && setAttribute(_el$0, "aria-label", _p$.a = _v$3);
         return _p$;
       }, {
         e: void 0,
         t: void 0,
         a: void 0
       });
-      return _el$4;
+      return _el$9;
     })();
   }
   function NativeSelectPicker(props) {
@@ -1607,105 +1622,110 @@
       else form.submit();
     };
     return (() => {
-      var _el$1 = _tmpl$11(), _el$10 = _el$1.firstChild, _el$11 = _el$10.firstChild, _el$12 = _el$11.firstChild, _el$15 = _el$11.nextSibling;
+      var _el$14 = _tmpl$16(), _el$15 = _el$14.firstChild, _el$16 = _el$15.firstChild, _el$17 = _el$16.firstChild, _el$20 = _el$16.nextSibling;
       var _ref$2 = wrap;
-      typeof _ref$2 === "function" ? use(_ref$2, _el$1) : wrap = _el$1;
-      _el$10.$$click = (event) => {
+      typeof _ref$2 === "function" ? use(_ref$2, _el$14) : wrap = _el$14;
+      _el$15.$$click = (event) => {
         event.stopPropagation();
         setOpen(!open());
       };
-      insert(_el$10, createComponent(Avatar, {
+      insert(_el$15, createComponent(Avatar, {
         get name() {
           return username();
         }
-      }), _el$11);
-      insert(_el$12, username);
-      insert(_el$11, createComponent(Show, {
+      }), _el$16);
+      insert(_el$17, username);
+      insert(_el$16, createComponent(Show, {
         get when() {
           return props.model.adminerVersion;
         },
         get children() {
-          var _el$13 = _tmpl$8();
-          _el$13.firstChild;
-          insert(_el$13, () => props.model.adminerVersion, null);
-          return _el$13;
+          var _el$18 = _tmpl$11();
+          _el$18.firstChild;
+          insert(_el$18, () => props.model.adminerVersion, null);
+          return _el$18;
         }
       }), null);
-      insert(_el$15, createComponent(ChevronIcon, {}));
-      insert(_el$1, createComponent(Show, {
+      insert(_el$20, createComponent(ChevronIcon, {}));
+      insert(_el$14, createComponent(Show, {
         get when() {
           return open();
         },
         get children() {
-          var _el$16 = _tmpl$10(), _el$17 = _el$16.firstChild, _el$18 = _el$17.firstChild, _el$19 = _el$18.nextSibling;
-          _el$16.$$click = (event) => event.stopPropagation();
-          insert(_el$16, createComponent(Show, {
+          var _el$21 = _tmpl$15(), _el$22 = _el$21.firstChild, _el$23 = _el$22.firstChild, _el$24 = _el$23.nextSibling;
+          _el$21.$$click = (event) => event.stopPropagation();
+          insert(_el$21, createComponent(Show, {
             get when() {
               return props.model.langSelect;
             },
             children: (select) => (() => {
-              var _el$30 = _tmpl$12();
-              _el$30.firstChild;
-              insert(_el$30, createComponent(NativeSelectPicker, {
+              var _el$36 = _tmpl$17(), _el$37 = _el$36.firstChild, _el$38 = _el$37.firstChild;
+              insert(_el$37, createComponent(LanguageIcon, {}), _el$38);
+              insert(_el$36, createComponent(NativeSelectPicker, {
                 get select() {
                   return select();
                 },
                 label: "Language",
                 "class": "at-lang-picker"
               }), null);
-              return _el$30;
+              return _el$36;
             })()
-          }), _el$17);
-          insert(_el$19, createComponent(For, {
+          }), _el$22);
+          insert(_el$24, createComponent(For, {
             each: themeOptions,
             children: (option) => (() => {
-              var _el$32 = _tmpl$13();
-              _el$32.$$click = (event) => {
+              var _el$39 = _tmpl$18(), _el$40 = _el$39.firstChild;
+              _el$39.$$click = (event) => {
                 event.stopPropagation();
                 setThemeMode(option.value);
               };
-              insert(_el$32, () => option.label);
+              insert(_el$39, (() => {
+                var _c$ = memo(() => option.value === "system");
+                return () => _c$() ? createComponent(MonitorIcon, {}) : memo(() => option.value === "light")() ? createComponent(SunIcon, {}) : createComponent(MoonIcon, {});
+              })(), _el$40);
+              insert(_el$40, () => option.label);
               createRenderEffect((_p$) => {
                 var _v$6 = `at-theme-option${themeMode() === option.value ? " active" : ""}`, _v$7 = themeMode() === option.value ? "true" : "false";
-                _v$6 !== _p$.e && className(_el$32, _p$.e = _v$6);
-                _v$7 !== _p$.t && setAttribute(_el$32, "aria-pressed", _p$.t = _v$7);
+                _v$6 !== _p$.e && className(_el$39, _p$.e = _v$6);
+                _v$7 !== _p$.t && setAttribute(_el$39, "aria-pressed", _p$.t = _v$7);
                 return _p$;
               }, {
                 e: void 0,
                 t: void 0
               });
-              return _el$32;
+              return _el$39;
             })()
           }));
-          insert(_el$16, createComponent(Show, {
+          insert(_el$21, createComponent(Show, {
             get when() {
               return memo(() => !!props.model.donationHref)() && showDonationNote();
             },
             get children() {
-              return [_tmpl$9(), (() => {
-                var _el$21 = _tmpl$0(), _el$22 = _el$21.firstChild, _el$24 = _el$22.nextSibling, _el$25 = _el$24.nextSibling, _el$27 = _el$25.nextSibling;
-                createRenderEffect(() => setAttribute(_el$27, "href", props.model.donationHref));
-                return _el$21;
+              return [_tmpl$12(), (() => {
+                var _el$26 = _tmpl$13(), _el$27 = _el$26.firstChild, _el$29 = _el$27.nextSibling, _el$30 = _el$29.nextSibling, _el$32 = _el$30.nextSibling;
+                createRenderEffect(() => setAttribute(_el$32, "href", props.model.donationHref));
+                return _el$26;
               })()];
             }
           }), null);
-          insert(_el$16, createComponent(Show, {
+          insert(_el$21, createComponent(Show, {
             get when() {
               return memo(() => !!props.model.logoutForm)() && showLogout();
             },
             get children() {
-              return [_tmpl$9(), (() => {
-                var _el$29 = _tmpl$1();
-                _el$29.$$click = logout;
-                return _el$29;
+              return [_tmpl$12(), (() => {
+                var _el$34 = _tmpl$14(), _el$35 = _el$34.firstChild;
+                _el$34.$$click = logout;
+                insert(_el$34, createComponent(LogoutIcon, {}), _el$35);
+                return _el$34;
               })()];
             }
           }), null);
-          return _el$16;
+          return _el$21;
         }
       }), null);
-      createRenderEffect(() => setAttribute(_el$10, "aria-expanded", open() ? "true" : "false"));
-      return _el$1;
+      createRenderEffect(() => setAttribute(_el$15, "aria-expanded", open() ? "true" : "false"));
+      return _el$14;
     })();
   }
   function Sidebar(props) {
@@ -1768,57 +1788,57 @@
     };
     const searchLabel = () => props.model.databases ? "Search databases" : "Search tables";
     const renderAction = (action) => (() => {
-      var _el$33 = _tmpl$14();
-      _el$33.$$click = () => setActionsOpen(false);
-      insert(_el$33, () => action.label);
+      var _el$41 = _tmpl$19();
+      _el$41.$$click = () => setActionsOpen(false);
+      insert(_el$41, () => action.label);
       createRenderEffect((_p$) => {
         var _v$8 = `at-action-link at-action-${action.kind}`, _v$9 = action.href;
-        _v$8 !== _p$.e && className(_el$33, _p$.e = _v$8);
-        _v$9 !== _p$.t && setAttribute(_el$33, "href", _p$.t = _v$9);
+        _v$8 !== _p$.e && className(_el$41, _p$.e = _v$8);
+        _v$9 !== _p$.t && setAttribute(_el$41, "href", _p$.t = _v$9);
         return _p$;
       }, {
         e: void 0,
         t: void 0
       });
-      return _el$33;
+      return _el$41;
     })();
     return (() => {
-      var _el$34 = _tmpl$25(), _el$35 = _el$34.firstChild, _el$36 = _el$35.firstChild;
-      insert(_el$36, createComponent(Show, {
+      var _el$42 = _tmpl$30(), _el$43 = _el$42.firstChild, _el$44 = _el$43.firstChild;
+      insert(_el$44, createComponent(Show, {
         get when() {
           return hasSearchableNav();
         },
         get children() {
           return [(() => {
-            var _el$37 = _tmpl$15();
-            insert(_el$37, createComponent(SearchIcon, {}));
-            return _el$37;
+            var _el$45 = _tmpl$20();
+            insert(_el$45, createComponent(SearchIcon, {}));
+            return _el$45;
           })(), (() => {
-            var _el$38 = _tmpl$16();
-            _el$38.$$input = (event) => filterTables(event.currentTarget.value);
+            var _el$46 = _tmpl$21();
+            _el$46.$$input = (event) => filterTables(event.currentTarget.value);
             createRenderEffect((_p$) => {
               var _v$0 = searchLabel(), _v$1 = searchLabel();
-              _v$0 !== _p$.e && setAttribute(_el$38, "placeholder", _p$.e = _v$0);
-              _v$1 !== _p$.t && setAttribute(_el$38, "aria-label", _p$.t = _v$1);
+              _v$0 !== _p$.e && setAttribute(_el$46, "placeholder", _p$.e = _v$0);
+              _v$1 !== _p$.t && setAttribute(_el$46, "aria-label", _p$.t = _v$1);
               return _p$;
             }, {
               e: void 0,
               t: void 0
             });
-            createRenderEffect(() => _el$38.value = query());
-            return _el$38;
+            createRenderEffect(() => _el$46.value = query());
+            return _el$46;
           })()];
         }
       }), null);
-      insert(_el$36, createComponent(Show, {
+      insert(_el$44, createComponent(Show, {
         get when() {
           return moreActions().length > 0;
         },
         get children() {
-          var _el$39 = _tmpl$19();
+          var _el$47 = _tmpl$24();
           var _ref$3 = actionsWrap;
-          typeof _ref$3 === "function" ? use(_ref$3, _el$39) : actionsWrap = _el$39;
-          insert(_el$39, createComponent(Button, {
+          typeof _ref$3 === "function" ? use(_ref$3, _el$47) : actionsWrap = _el$47;
+          insert(_el$47, createComponent(Button, {
             type: "button",
             variant: "ghost",
             size: "sm",
@@ -1834,174 +1854,174 @@
               setActionsOpen(!actionsOpen());
             },
             get children() {
-              return _tmpl$17();
+              return _tmpl$22();
             }
           }), null);
-          insert(_el$39, createComponent(Show, {
+          insert(_el$47, createComponent(Show, {
             get when() {
               return actionsOpen();
             },
             get children() {
-              var _el$41 = _tmpl$18();
-              insert(_el$41, createComponent(For, {
+              var _el$49 = _tmpl$23();
+              insert(_el$49, createComponent(For, {
                 get each() {
                   return moreActions();
                 },
                 children: (action) => renderAction(action)
               }));
-              return _el$41;
+              return _el$49;
             }
           }), null);
-          return _el$39;
+          return _el$47;
         }
       }), null);
-      insert(_el$34, createComponent(Show, {
+      insert(_el$42, createComponent(Show, {
         get when() {
           return props.model.databases;
         },
         get children() {
-          var _el$42 = _tmpl$21(), _el$43 = _el$42.firstChild, _el$44 = _el$43.firstChild, _el$45 = _el$44.firstChild, _el$47 = _el$45.nextSibling;
-          _el$47.nextSibling;
-          var _el$48 = _el$44.nextSibling, _el$49 = _el$43.nextSibling, _el$50 = _el$49.firstChild;
-          insert(_el$44, () => props.model.databases.length, _el$47);
-          insert(_el$48, createComponent(Show, {
+          var _el$50 = _tmpl$26(), _el$51 = _el$50.firstChild, _el$52 = _el$51.firstChild, _el$53 = _el$52.firstChild, _el$55 = _el$53.nextSibling;
+          _el$55.nextSibling;
+          var _el$56 = _el$52.nextSibling, _el$57 = _el$51.nextSibling, _el$58 = _el$57.firstChild;
+          insert(_el$52, () => props.model.databases.length, _el$55);
+          insert(_el$56, createComponent(Show, {
             get when() {
               return createDatabaseAction();
             },
             children: (action) => (() => {
-              var _el$65 = _tmpl$26();
+              var _el$73 = _tmpl$31();
               createRenderEffect((_p$) => {
                 var _v$12 = action().href, _v$13 = action().label || "Create database", _v$14 = action().label || "Create database";
-                _v$12 !== _p$.e && setAttribute(_el$65, "href", _p$.e = _v$12);
-                _v$13 !== _p$.t && setAttribute(_el$65, "title", _p$.t = _v$13);
-                _v$14 !== _p$.a && setAttribute(_el$65, "aria-label", _p$.a = _v$14);
+                _v$12 !== _p$.e && setAttribute(_el$73, "href", _p$.e = _v$12);
+                _v$13 !== _p$.t && setAttribute(_el$73, "title", _p$.t = _v$13);
+                _v$14 !== _p$.a && setAttribute(_el$73, "aria-label", _p$.a = _v$14);
                 return _p$;
               }, {
                 e: void 0,
                 t: void 0,
                 a: void 0
               });
-              return _el$65;
+              return _el$73;
             })()
           }));
-          insert(_el$50, createComponent(For, {
+          insert(_el$58, createComponent(For, {
             get each() {
               return visibleDatabases();
             },
             children: (db) => (() => {
-              var _el$66 = _tmpl$27(), _el$67 = _el$66.firstChild;
-              insert(_el$67, () => db.name);
+              var _el$74 = _tmpl$32(), _el$75 = _el$74.firstChild;
+              insert(_el$75, () => db.name);
               createRenderEffect((_p$) => {
                 var _v$15 = db.href, _v$16 = `Open database ${db.name}`, _v$17 = `Open database ${db.name}`;
-                _v$15 !== _p$.e && setAttribute(_el$67, "href", _p$.e = _v$15);
-                _v$16 !== _p$.t && setAttribute(_el$67, "title", _p$.t = _v$16);
-                _v$17 !== _p$.a && setAttribute(_el$67, "aria-label", _p$.a = _v$17);
+                _v$15 !== _p$.e && setAttribute(_el$75, "href", _p$.e = _v$15);
+                _v$16 !== _p$.t && setAttribute(_el$75, "title", _p$.t = _v$16);
+                _v$17 !== _p$.a && setAttribute(_el$75, "aria-label", _p$.a = _v$17);
                 return _p$;
               }, {
                 e: void 0,
                 t: void 0,
                 a: void 0
               });
-              return _el$66;
+              return _el$74;
             })()
           }));
-          insert(_el$49, createComponent(Show, {
+          insert(_el$57, createComponent(Show, {
             get when() {
               return visibleDatabases().length === 0;
             },
             get children() {
-              return _tmpl$20();
+              return _tmpl$25();
             }
           }), null);
-          return _el$42;
+          return _el$50;
         }
       }), null);
-      insert(_el$34, createComponent(Show, {
+      insert(_el$42, createComponent(Show, {
         get when() {
           return props.model.tables;
         },
         get children() {
-          var _el$52 = _tmpl$23(), _el$53 = _el$52.firstChild, _el$54 = _el$53.firstChild, _el$55 = _el$54.firstChild, _el$57 = _el$55.nextSibling;
-          _el$57.nextSibling;
-          var _el$58 = _el$54.nextSibling, _el$59 = _el$53.nextSibling, _el$60 = _el$59.firstChild;
-          insert(_el$54, () => props.model.tableCount, _el$57);
-          insert(_el$58, createComponent(Show, {
+          var _el$60 = _tmpl$28(), _el$61 = _el$60.firstChild, _el$62 = _el$61.firstChild, _el$63 = _el$62.firstChild, _el$65 = _el$63.nextSibling;
+          _el$65.nextSibling;
+          var _el$66 = _el$62.nextSibling, _el$67 = _el$61.nextSibling, _el$68 = _el$67.firstChild;
+          insert(_el$62, () => props.model.tableCount, _el$65);
+          insert(_el$66, createComponent(Show, {
             get when() {
               return newQueryAction();
             },
             children: (action) => (() => {
-              var _el$68 = _tmpl$28();
+              var _el$76 = _tmpl$33();
               createRenderEffect((_p$) => {
                 var _v$18 = action().href, _v$19 = action().label || "New query", _v$20 = action().label || "New query";
-                _v$18 !== _p$.e && setAttribute(_el$68, "href", _p$.e = _v$18);
-                _v$19 !== _p$.t && setAttribute(_el$68, "title", _p$.t = _v$19);
-                _v$20 !== _p$.a && setAttribute(_el$68, "aria-label", _p$.a = _v$20);
+                _v$18 !== _p$.e && setAttribute(_el$76, "href", _p$.e = _v$18);
+                _v$19 !== _p$.t && setAttribute(_el$76, "title", _p$.t = _v$19);
+                _v$20 !== _p$.a && setAttribute(_el$76, "aria-label", _p$.a = _v$20);
                 return _p$;
               }, {
                 e: void 0,
                 t: void 0,
                 a: void 0
               });
-              return _el$68;
+              return _el$76;
             })()
           }), null);
-          insert(_el$58, createComponent(Show, {
+          insert(_el$66, createComponent(Show, {
             get when() {
               return createAction();
             },
             children: (action) => (() => {
-              var _el$69 = _tmpl$29();
+              var _el$77 = _tmpl$34();
               createRenderEffect((_p$) => {
                 var _v$21 = action().href, _v$22 = action().label || "New table", _v$23 = action().label || "New table";
-                _v$21 !== _p$.e && setAttribute(_el$69, "href", _p$.e = _v$21);
-                _v$22 !== _p$.t && setAttribute(_el$69, "title", _p$.t = _v$22);
-                _v$23 !== _p$.a && setAttribute(_el$69, "aria-label", _p$.a = _v$23);
+                _v$21 !== _p$.e && setAttribute(_el$77, "href", _p$.e = _v$21);
+                _v$22 !== _p$.t && setAttribute(_el$77, "title", _p$.t = _v$22);
+                _v$23 !== _p$.a && setAttribute(_el$77, "aria-label", _p$.a = _v$23);
                 return _p$;
               }, {
                 e: void 0,
                 t: void 0,
                 a: void 0
               });
-              return _el$69;
+              return _el$77;
             })()
           }), null);
           var _ref$4 = tablesHost;
-          typeof _ref$4 === "function" ? use(_ref$4, _el$60) : tablesHost = _el$60;
-          insert(_el$59, createComponent(Show, {
+          typeof _ref$4 === "function" ? use(_ref$4, _el$68) : tablesHost = _el$68;
+          insert(_el$67, createComponent(Show, {
             get when() {
               return emptyText();
             },
             get children() {
-              var _el$61 = _tmpl$22();
-              insert(_el$61, emptyText);
-              return _el$61;
+              var _el$69 = _tmpl$27();
+              insert(_el$69, emptyText);
+              return _el$69;
             }
           }), null);
-          return _el$52;
+          return _el$60;
         }
       }), null);
-      insert(_el$34, createComponent(Show, {
+      insert(_el$42, createComponent(Show, {
         get when() {
           return props.model.logins;
         },
         get children() {
-          var _el$62 = _tmpl$24(), _el$63 = _el$62.firstChild, _el$64 = _el$63.nextSibling;
-          _el$63.$$click = () => setLoginsCollapsed(!loginsCollapsed());
+          var _el$70 = _tmpl$29(), _el$71 = _el$70.firstChild, _el$72 = _el$71.nextSibling;
+          _el$71.$$click = () => setLoginsCollapsed(!loginsCollapsed());
           var _ref$5 = loginsHost;
-          typeof _ref$5 === "function" ? use(_ref$5, _el$64) : loginsHost = _el$64;
+          typeof _ref$5 === "function" ? use(_ref$5, _el$72) : loginsHost = _el$72;
           createRenderEffect((_p$) => {
             var _v$10 = loginsCollapsed() ? "false" : "true", _v$11 = loginsCollapsed();
-            _v$10 !== _p$.e && setAttribute(_el$63, "aria-expanded", _p$.e = _v$10);
-            _v$11 !== _p$.t && (_el$64.hidden = _p$.t = _v$11);
+            _v$10 !== _p$.e && setAttribute(_el$71, "aria-expanded", _p$.e = _v$10);
+            _v$11 !== _p$.t && (_el$72.hidden = _p$.t = _v$11);
             return _p$;
           }, {
             e: void 0,
             t: void 0
           });
-          return _el$62;
+          return _el$70;
         }
       }), null);
-      return _el$34;
+      return _el$42;
     })();
   }
   function pageItems(pages, current) {
@@ -2046,13 +2066,13 @@
       return `Showing ${rangeStart() + 1}–${rangeEnd()} of ${total()} rows`;
     };
     return (() => {
-      var _el$70 = _tmpl$32(), _el$71 = _el$70.firstChild, _el$72 = _el$71.nextSibling, _el$73 = _el$72.firstChild, _el$74 = _el$73.firstChild, _el$75 = _el$74.nextSibling, _el$76 = _el$73.nextSibling, _el$78 = _el$76.firstChild;
-      insert(_el$71, info);
-      _el$75.addEventListener("change", (event) => {
+      var _el$78 = _tmpl$37(), _el$79 = _el$78.firstChild, _el$80 = _el$79.nextSibling, _el$81 = _el$80.firstChild, _el$82 = _el$81.firstChild, _el$83 = _el$82.nextSibling, _el$84 = _el$81.nextSibling, _el$86 = _el$84.firstChild;
+      insert(_el$79, info);
+      _el$83.addEventListener("change", (event) => {
         setPageSize(Number(event.currentTarget.value) || 25);
         setPage(0);
       });
-      insert(_el$76, createComponent(Button, {
+      insert(_el$84, createComponent(Button, {
         type: "button",
         variant: "secondary",
         size: "sm",
@@ -2064,14 +2084,14 @@
         },
         onClick: () => setPage(Math.max(0, safePage() - 1)),
         get children() {
-          return _tmpl$30();
+          return _tmpl$35();
         }
-      }), _el$78);
-      insert(_el$78, createComponent(For, {
+      }), _el$86);
+      insert(_el$86, createComponent(For, {
         get each() {
           return items();
         },
-        children: (item) => item === "ellipsis" ? _tmpl$33() : createComponent(Button, {
+        children: (item) => item === "ellipsis" ? _tmpl$38() : createComponent(Button, {
           type: "button",
           get variant() {
             return item === safePage() ? "primary" : "ghost";
@@ -2090,7 +2110,7 @@
           children: item + 1
         })
       }));
-      insert(_el$76, createComponent(Button, {
+      insert(_el$84, createComponent(Button, {
         type: "button",
         variant: "secondary",
         size: "sm",
@@ -2102,20 +2122,20 @@
         },
         onClick: () => setPage(Math.min(pages() - 1, safePage() + 1)),
         get children() {
-          return _tmpl$31();
+          return _tmpl$36();
         }
       }), null);
       createRenderEffect((_p$) => {
         var _v$24 = loading() ? "true" : "false", _v$25 = loading();
-        _v$24 !== _p$.e && setAttribute(_el$70, "aria-busy", _p$.e = _v$24);
-        _v$25 !== _p$.t && (_el$75.disabled = _p$.t = _v$25);
+        _v$24 !== _p$.e && setAttribute(_el$78, "aria-busy", _p$.e = _v$24);
+        _v$25 !== _p$.t && (_el$83.disabled = _p$.t = _v$25);
         return _p$;
       }, {
         e: void 0,
         t: void 0
       });
-      createRenderEffect(() => _el$75.value = String(pageSize()));
-      return _el$70;
+      createRenderEffect(() => _el$83.value = String(pageSize()));
+      return _el$78;
     })();
   }
   function StructureTabs(props) {
@@ -2133,8 +2153,8 @@
       badge: section.count
     }));
     return (() => {
-      var _el$81 = _tmpl$34();
-      insert(_el$81, createComponent(TabBar, {
+      var _el$89 = _tmpl$39();
+      insert(_el$89, createComponent(TabBar, {
         get tabs() {
           return tabs();
         },
@@ -2143,7 +2163,7 @@
         },
         onSelect: (id) => setActive(id)
       }));
-      return _el$81;
+      return _el$89;
     })();
   }
   function GlobalSearch(props) {
@@ -2329,24 +2349,24 @@
     });
     if (!props.element || !props.breadcrumb) return null;
     return (() => {
-      var _el$82 = _tmpl$35();
+      var _el$90 = _tmpl$40();
       var _ref$6 = host;
-      typeof _ref$6 === "function" ? use(_ref$6, _el$82) : host = _el$82;
-      return _el$82;
+      typeof _ref$6 === "function" ? use(_ref$6, _el$90) : host = _el$90;
+      return _el$90;
     })();
   }
   function Header(props) {
     return (() => {
-      var _el$83 = _tmpl$36(), _el$84 = _el$83.firstChild, _el$85 = _el$84.firstChild, _el$86 = _el$85.firstChild, _el$87 = _el$86.firstChild, _el$88 = _el$85.nextSibling;
-      insert(_el$87, createComponent(BrandMark, {}));
-      insert(_el$85, createComponent(Show, {
+      var _el$91 = _tmpl$41(), _el$92 = _el$91.firstChild, _el$93 = _el$92.firstChild, _el$94 = _el$93.firstChild, _el$95 = _el$94.firstChild, _el$96 = _el$93.nextSibling;
+      insert(_el$95, createComponent(BrandMark, {}));
+      insert(_el$93, createComponent(Show, {
         get when() {
           return props.model.dbSelect;
         },
         children: (select) => (() => {
-          var _el$89 = _tmpl$37();
-          _el$89.firstChild;
-          insert(_el$89, createComponent(NativeSelectPicker, {
+          var _el$97 = _tmpl$42();
+          _el$97.firstChild;
+          insert(_el$97, createComponent(NativeSelectPicker, {
             get select() {
               return select();
             },
@@ -2355,10 +2375,10 @@
             skipEmpty: true,
             "class": "at-db-picker-select"
           }), null);
-          return _el$89;
+          return _el$97;
         })()
       }), null);
-      insert(_el$88, createComponent(GlobalSearch, {
+      insert(_el$96, createComponent(GlobalSearch, {
         get element() {
           return props.model.jumpSearch;
         },
@@ -2369,7 +2389,7 @@
           return props.model.actions;
         }
       }), null);
-      insert(_el$88, createComponent(Show, {
+      insert(_el$96, createComponent(Show, {
         get when() {
           return props.model.username;
         },
@@ -2395,8 +2415,8 @@
           });
         }
       }), null);
-      createRenderEffect(() => setAttribute(_el$86, "aria-label", themeBrand().title));
-      return _el$83;
+      createRenderEffect(() => setAttribute(_el$94, "aria-label", themeBrand().title));
+      return _el$91;
     })();
   }
   function AdminerApp(props) {
@@ -2441,23 +2461,23 @@
     });
     if (model.loginPage) {
       return (() => {
-        var _el$91 = _tmpl$38(), _el$92 = _el$91.firstChild, _el$93 = _el$92.firstChild, _el$94 = _el$93.firstChild, _el$95 = _el$94.nextSibling, _el$96 = _el$95.firstChild, _el$97 = _el$96.nextSibling, _el$98 = _el$93.nextSibling;
-        insert(_el$94, createComponent(BrandMark, {
+        var _el$99 = _tmpl$43(), _el$100 = _el$99.firstChild, _el$101 = _el$100.firstChild, _el$102 = _el$101.firstChild, _el$103 = _el$102.nextSibling, _el$104 = _el$103.firstChild, _el$105 = _el$104.nextSibling, _el$106 = _el$101.nextSibling;
+        insert(_el$102, createComponent(BrandMark, {
           "class": "login-logo"
         }));
-        insert(_el$96, () => themeBrand().title);
-        insert(_el$97, () => themeBrand().subtitle);
+        insert(_el$104, () => themeBrand().title);
+        insert(_el$105, () => themeBrand().subtitle);
         var _ref$7 = contentHost;
-        typeof _ref$7 === "function" ? use(_ref$7, _el$98) : contentHost = _el$98;
-        return _el$91;
+        typeof _ref$7 === "function" ? use(_ref$7, _el$106) : contentHost = _el$106;
+        return _el$99;
       })();
     }
     return (() => {
-      var _el$99 = _tmpl$39(), _el$100 = _el$99.firstChild, _el$101 = _el$100.firstChild, _el$102 = _el$101.nextSibling, _el$103 = _el$102.firstChild, _el$104 = _el$103.nextSibling, _el$105 = _el$100.nextSibling;
-      insert(_el$99, createComponent(Header, {
+      var _el$107 = _tmpl$44(), _el$108 = _el$107.firstChild, _el$109 = _el$108.firstChild, _el$110 = _el$109.nextSibling, _el$111 = _el$110.firstChild, _el$112 = _el$111.nextSibling, _el$113 = _el$108.nextSibling;
+      insert(_el$107, createComponent(Header, {
         model
-      }), _el$100);
-      insert(_el$99, createComponent(Show, {
+      }), _el$108);
+      insert(_el$107, createComponent(Show, {
         get when() {
           return model.breadcrumb;
         },
@@ -2483,18 +2503,18 @@
             });
           }
         })
-      }), _el$100);
-      insert(_el$100, createComponent(Sidebar, {
+      }), _el$108);
+      insert(_el$108, createComponent(Sidebar, {
         model
-      }), _el$101);
-      _el$101.$$click = () => setSidebarOpen(false);
+      }), _el$109);
+      _el$109.$$click = () => setSidebarOpen(false);
       var _ref$8 = breadcrumbHost;
-      typeof _ref$8 === "function" ? use(_ref$8, _el$103) : breadcrumbHost = _el$103;
+      typeof _ref$8 === "function" ? use(_ref$8, _el$111) : breadcrumbHost = _el$111;
       var _ref$9 = contentHost;
-      typeof _ref$9 === "function" ? use(_ref$9, _el$104) : contentHost = _el$104;
+      typeof _ref$9 === "function" ? use(_ref$9, _el$112) : contentHost = _el$112;
       var _ref$0 = hiddenFormsHost;
-      typeof _ref$0 === "function" ? use(_ref$0, _el$105) : hiddenFormsHost = _el$105;
-      insert(_el$99, createComponent(Show, {
+      typeof _ref$0 === "function" ? use(_ref$0, _el$113) : hiddenFormsHost = _el$113;
+      insert(_el$107, createComponent(Show, {
         get when() {
           return model.dataPage;
         },
@@ -2524,7 +2544,7 @@
           }
         })
       }), null);
-      insert(_el$99, createComponent(Show, {
+      insert(_el$107, createComponent(Show, {
         get when() {
           return model.structurePage;
         },
@@ -2541,7 +2561,7 @@
           }
         })
       }), null);
-      return _el$99;
+      return _el$107;
     })();
   }
   delegateEvents(["click", "input"]);
@@ -2898,76 +2918,249 @@
     if (!heading) return false;
     const section = heading.parentElement;
     if (!section || !content.contains(section)) return false;
+    const form = section.querySelector(":scope > form");
+    const table = form?.querySelector(".scrollable table, table");
+    if (!form || !table) return false;
+    const rows = Array.from(table.querySelectorAll("tbody tr"));
     const entries = [];
-    for (const link of Array.from(section.querySelectorAll("th.sticky a[href]"))) {
-      const href = link.getAttribute("href") || "";
-      if (!/[?&]table=/.test(href)) continue;
+    for (const row of rows) {
+      const checkbox = row.querySelector(
+        'input[type="checkbox"][name="tables[]"], input[type="checkbox"][name="views[]"]'
+      );
+      const link = row.querySelector("th.sticky a[href], th a[href]");
+      if (!checkbox || !link) continue;
       const name = (link.textContent || "").trim();
       if (!name) continue;
+      let dataHref = link.getAttribute("href") || "";
+      let editHref = dataHref;
       try {
-        const editUrl = new URL(href, location.href);
-        const dataUrl = new URL(editUrl.href);
+        const structureUrl = new URL(editHref, location.href);
+        const dataUrl = new URL(structureUrl.href);
         dataUrl.searchParams.delete("table");
         dataUrl.searchParams.set("select", name);
-        entries.push({
-          name,
-          dataHref: dataUrl.pathname + dataUrl.search,
-          editHref: editUrl.pathname + editUrl.search,
-          isView: Boolean(link.closest("tr")?.querySelector('input[name="views[]"], a[href*="view="]'))
-        });
+        dataHref = dataUrl.pathname + dataUrl.search;
+        editHref = structureUrl.pathname + structureUrl.search;
       } catch {
       }
+      const rowsCell = Array.from(row.children).find(
+        (cell) => cell instanceof HTMLTableCellElement && cell.id.startsWith("Rows-")
+      );
+      const engineCell = Array.from(row.children).find(
+        (cell) => cell instanceof HTMLTableCellElement && cell.id.startsWith("Engine-")
+      );
+      const collationCell = Array.from(row.children).find(
+        (cell) => cell instanceof HTMLTableCellElement && cell.id.startsWith("Collation-")
+      );
+      entries.push({
+        name,
+        dataHref,
+        editHref,
+        isView: checkbox.name === "views[]" || Boolean(row.querySelector('a[href*="view="]')),
+        checkbox,
+        initialRows: formatRowCount(rowsCell?.textContent),
+        engine: (engineCell?.textContent || "").trim(),
+        collation: (collationCell?.textContent || "").trim()
+      });
     }
-    const workspace = document.createElement("div");
-    workspace.className = "at-data-workspace at-database-workspace";
-    if (entries.length) {
-      const sizeTargets = [];
-      const list = document.createElement("ul");
-      list.className = "at-database-list";
-      for (const entry of entries) {
-        const item = document.createElement("li");
-        const dataLink = document.createElement("a");
-        dataLink.className = "at-table-link at-database-link";
-        dataLink.href = entry.dataHref;
-        dataLink.textContent = entry.name;
-        dataLink.title = `Browse ${entry.name}`;
-        dataLink.setAttribute("aria-label", `Browse table ${entry.name}`);
-        item.appendChild(dataLink);
-        const rows = document.createElement("span");
-        rows.className = "at-database-meta at-database-rows";
-        rows.setAttribute("aria-label", `${entry.name} row count`);
-        item.appendChild(rows);
-        sizeTargets.push({ name: entry.name, rowsEl: rows });
-        if (entry.isView) {
-          const kind = document.createElement("span");
-          kind.className = "at-database-kind";
-          kind.textContent = "View";
-          item.appendChild(kind);
-        }
-        const editLink = document.createElement("a");
-        editLink.className = "at-table-structure at-table-edit at-database-edit";
-        editLink.href = entry.editHref;
-        editLink.title = `Edit table ${entry.name}`;
-        editLink.setAttribute("aria-label", `Edit table ${entry.name}`);
-        item.appendChild(editLink);
-        list.appendChild(item);
+    const hiddenInputs = Array.from(form.querySelectorAll('input[type="hidden"]'));
+    const searchFieldset = form.querySelector(":scope > fieldset");
+    if (searchFieldset) {
+      searchFieldset.classList.add("at-database-search");
+      const legend = searchFieldset.querySelector(":scope > legend");
+      if (legend) legend.textContent = "Search table data";
+      for (const input of Array.from(
+        searchFieldset.querySelectorAll('input[type="search"], input[name="query"]')
+      )) {
+        input.placeholder = "Search across table data…";
+        input.setAttribute("aria-label", "Search table data");
       }
-      workspace.appendChild(list);
-      loadDatabaseTableSizes(sizeTargets);
-    } else {
+    }
+    const searchResults = form.querySelector(":scope > ul");
+    searchResults?.classList.add("at-database-search-results");
+    const footer = form.querySelector(":scope > .footer");
+    const footerFieldsets = footer ? Array.from(footer.querySelectorAll(":scope > div > fieldset")) : [];
+    for (const fieldset of footerFieldsets) {
+      for (const button of Array.from(fieldset.querySelectorAll('input[type="submit"]'))) {
+        button.disabled = true;
+      }
+    }
+    const list = document.createElement("ul");
+    list.className = "at-database-list at-database-bulk-list";
+    const rowTargets = [];
+    for (const entry of entries) {
+      const item = document.createElement("li");
+      const selectWrap = document.createElement("label");
+      selectWrap.className = "at-database-select-wrap";
+      selectWrap.title = `Select ${entry.name}`;
+      entry.checkbox.classList.add("at-database-select");
+      entry.checkbox.checked = false;
+      entry.checkbox.setAttribute("aria-label", `Select ${entry.name}`);
+      selectWrap.appendChild(entry.checkbox);
+      item.appendChild(selectWrap);
+      const dataLink = document.createElement("a");
+      dataLink.className = "at-table-link at-database-link";
+      dataLink.href = entry.dataHref;
+      dataLink.textContent = entry.name;
+      const meta = [entry.engine, entry.collation].filter(Boolean).join(" · ");
+      dataLink.title = meta ? `Browse ${entry.name} (${meta})` : `Browse ${entry.name}`;
+      dataLink.setAttribute("aria-label", `Browse ${entry.name}`);
+      item.appendChild(dataLink);
+      const count = document.createElement("span");
+      count.className = "at-database-meta at-database-rows";
+      count.setAttribute("aria-label", `${entry.name} row count`);
+      count.textContent = entry.initialRows;
+      count.title = "Row count";
+      item.appendChild(count);
+      rowTargets.push({ name: entry.name, rowsEl: count });
+      if (entry.isView) {
+        const kind = document.createElement("span");
+        kind.className = "at-database-kind";
+        kind.textContent = "View";
+        item.appendChild(kind);
+      }
+      const editLink = document.createElement("a");
+      editLink.className = "at-table-structure at-table-edit at-database-edit";
+      editLink.href = entry.editHref;
+      editLink.title = `Edit table ${entry.name}`;
+      editLink.setAttribute("aria-label", `Edit table ${entry.name}`);
+      item.appendChild(editLink);
+      list.appendChild(item);
+    }
+    if (!entries.length) {
       const empty = document.createElement("p");
       empty.className = "at-data-empty";
       empty.textContent = "No tables or views in this database.";
-      workspace.appendChild(empty);
+      list.appendChild(empty);
     }
+    const toolbar = document.createElement("div");
+    toolbar.className = "at-database-list-toolbar";
+    const selectAllLabel = document.createElement("label");
+    selectAllLabel.className = "at-database-select-all";
+    const selectAll = document.createElement("input");
+    selectAll.type = "checkbox";
+    selectAll.setAttribute("aria-label", "Select all tables");
+    selectAllLabel.append(selectAll, document.createTextNode("Select all"));
+    const selectionCount = document.createElement("span");
+    selectionCount.className = "at-database-selection-count";
+    selectionCount.textContent = "0 selected";
+    toolbar.append(selectAllLabel, selectionCount);
+    const bulk = document.createElement("div");
+    bulk.className = "at-database-bulk";
+    for (const fieldset of footerFieldsets) bulk.appendChild(fieldset);
+    form.classList.add("at-database-bulk-form");
+    const children = [...hiddenInputs];
+    if (searchFieldset) children.push(searchFieldset);
+    if (searchResults) children.push(searchResults);
+    children.push(toolbar, list, bulk);
+    form.replaceChildren(...children);
+    const boxes = entries.map((entry) => entry.checkbox);
+    const bulkButtons = Array.from(
+      bulk.querySelectorAll(
+        'input[type="submit"], button[type="submit"]'
+      )
+    );
+    const selectedSpans = Array.from(
+      form.querySelectorAll("#selected, #selected3, .at-database-selection-count")
+    );
+    const selectedLegendCounts = Array.from(
+      form.querySelectorAll("fieldset > legend")
+    ).filter((legend) => /selected|move to another database/i.test(legend.textContent || ""));
+    const updateSelection = () => {
+      const count = boxes.filter((box) => box.checked).length;
+      selectionCount.textContent = `${count} selected`;
+      for (const span of selectedSpans) {
+        if (span === selectionCount) continue;
+        span.textContent = `(${count})`;
+      }
+      for (const legend of selectedLegendCounts) {
+        const span = legend.querySelector("#selected, #selected3");
+        if (span) span.textContent = `(${count})`;
+      }
+      for (const button of bulkButtons) button.disabled = count === 0;
+      selectAll.checked = count > 0 && count === boxes.length;
+      selectAll.indeterminate = count > 0 && count < boxes.length;
+    };
+    selectAll.addEventListener("change", () => {
+      for (const box of boxes) box.checked = selectAll.checked;
+      updateSelection();
+    });
+    for (const box of boxes) box.addEventListener("change", updateSelection);
+    for (const item of Array.from(list.querySelectorAll(":scope > li"))) {
+      item.addEventListener("click", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target || target.closest("a, input, button, label")) return;
+        const box = item.querySelector(".at-database-select");
+        if (!box) return;
+        box.checked = !box.checked;
+        box.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    }
+    updateSelection();
+    const actionBar = document.createElement("div");
+    actionBar.className = "at-database-actions";
+    const actionDefs = [
+      ["Create table", "create"],
+      ["Create view", "view"],
+      ["Create procedure", "procedure"],
+      ["Create function", "function"],
+      ["Create event", "event"],
+      ["Database schema", "schema"]
+    ];
+    const actionParams = [
+      "select",
+      "table",
+      "create",
+      "view",
+      "procedure",
+      "function",
+      "event",
+      "edit",
+      "dump",
+      "import",
+      "sql",
+      "schema",
+      "database",
+      "indexes",
+      "foreign",
+      "check",
+      "trigger"
+    ];
+    for (const [label, param] of actionDefs) {
+      const url = new URL(location.href);
+      for (const key of actionParams) url.searchParams.delete(key);
+      url.searchParams.set(param, "");
+      const link = document.createElement("a");
+      link.className = "btn btn-sm at-database-action";
+      link.href = url.pathname + url.search;
+      link.textContent = label;
+      actionBar.appendChild(link);
+    }
+    const extras = [];
+    for (const div of directChildren(content, "div")) {
+      const extraHeading = div.querySelector(":scope > h3");
+      if (!extraHeading || !["routines", "events"].includes(extraHeading.id)) continue;
+      const hasEntries = Boolean(div.querySelector("table tr, ul li, ol li"));
+      if (!hasEntries) {
+        div.remove();
+        continue;
+      }
+      div.classList.add("at-database-section");
+      div.querySelector(":scope > p.links")?.remove();
+      extras.push(div);
+    }
+    const workspace = document.createElement("div");
+    workspace.className = "at-data-workspace at-database-workspace";
+    workspace.appendChild(actionBar);
+    workspace.appendChild(form);
+    for (const extra of extras) workspace.appendChild(extra);
     for (const h2 of directChildren(content, "h2")) h2.remove();
     for (const links of directChildren(content, "p.links")) links.remove();
-    section.replaceWith(workspace);
-    for (const div of directChildren(content, "div")) {
-      if (div === workspace || div.classList.contains("at-data-workspace")) continue;
-      if (div.querySelector(":scope > h3")) div.remove();
+    for (const plugins of Array.from(content.querySelectorAll(".plugins"))) {
+      plugins.remove();
     }
+    section.replaceWith(workspace);
     content.classList.add("at-database-page");
+    loadDatabaseTableSizes(rowTargets);
     return true;
   }
   function prepareDatabaseListPage(content) {
@@ -3464,6 +3657,7 @@
     }
     let footer = resultForm.querySelector(".footer");
     let parsedTotalRows = null;
+    let exportFieldset = null;
     if (footer) {
       const wholeResult = footer.querySelector('input[name="all"]')?.closest("label");
       const totalMatch = (wholeResult?.textContent || "").match(/([0-9][0-9,]*)\s+rows?/i);
@@ -3483,9 +3677,23 @@
         )) {
           kept++;
           keptFieldset = fieldset;
+        } else if (fieldset.querySelector('input[name="export"]')) {
+          exportFieldset = fieldset;
         } else {
           fieldset.remove();
         }
+      }
+      if (exportFieldset) {
+        exportFieldset.classList.add("at-data-export");
+        exportFieldset.querySelector("legend")?.classList.add("at-data-export-legend");
+        const exportControls = exportFieldset.querySelector(":scope > div");
+        if (exportControls) {
+          exportControls.classList.add("at-data-export-controls");
+          for (const input of Array.from(exportControls.querySelectorAll('input[type="submit"][name="export"]'))) {
+            input.title = "Export selected rows";
+          }
+        }
+        exportFieldset.remove();
       }
       if (kept) {
         footer.classList.add("at-result-footer");
@@ -3676,6 +3884,9 @@
       resultForm.insertBefore(paginationHost, footer);
     } else {
       resultForm.appendChild(paginationHost);
+    }
+    if (exportFieldset && !exportFieldset.isConnected) {
+      resultForm.insertBefore(exportFieldset, paginationHost);
     }
     return { resultForm, rows, totalRows, ensureRows, paginationHost };
   }
@@ -3895,13 +4106,34 @@
     }
     if (!form) return;
     form.classList.add("at-sql-form", "at-edit-form");
-    for (const fieldset of directChildren(form, "fieldset")) {
+    for (const fieldset of Array.from(directChildren(form, "fieldset"))) {
+      const legend = (fieldset.querySelector(":scope > legend")?.textContent || "").trim();
+      if (/^history$/i.test(legend)) {
+        fieldset.remove();
+        continue;
+      }
       fieldset.classList.add("at-form-section");
     }
     const editorRow = directChildren(form, "p").find(
       (child) => Boolean(child.querySelector(".sqlarea"))
     );
     editorRow?.classList.add("at-sql-editor");
+    const queryInput = form.querySelector('textarea[name="query"]');
+    if (queryInput) {
+      queryInput.classList.add("at-sql-input");
+      queryInput.placeholder = "Enter SQL command…";
+      queryInput.setAttribute("aria-label", "SQL command");
+      if (queryInput.dataset.atSqlInput !== "1") {
+        queryInput.dataset.atSqlInput = "1";
+        queryInput.addEventListener("keydown", (event) => {
+          if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+            event.preventDefault();
+            if (typeof form.requestSubmit === "function") form.requestSubmit();
+            else form.submit();
+          }
+        });
+      }
+    }
     const actionRow = directChildren(form, "p").find(
       (child) => Boolean(child.querySelector('input[type="submit"]'))
     );

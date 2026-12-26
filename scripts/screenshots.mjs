@@ -261,6 +261,18 @@ for (const colorScheme of ["dark", "light"]) {
     if (JSON.stringify(themeLabels) !== JSON.stringify(["System", "Light", "Dark"])) {
       errors.push(`${colorScheme}: account menu theme options are wrong: ${JSON.stringify(themeLabels)}`);
     }
+    const themeIcons = await themeOptions.evaluateAll((els) =>
+      els.map((el) => Boolean(el.querySelector("svg"))),
+    );
+    if (themeIcons.some((present) => !present)) {
+      errors.push(`${colorScheme}: account menu theme options are missing SVG icons`);
+    }
+    if ((await page.locator(".user-menu-logout svg").count()) !== 1) {
+      errors.push(`${colorScheme}: account menu logout button is missing its SVG icon`);
+    }
+    if ((await page.locator(".at-dropdown-row .user-menu-role-label svg").count()) < 1) {
+      errors.push(`${colorScheme}: account menu language row is missing its SVG icon`);
+    }
     const systemButton = themeOptions.filter({ hasText: /^System$/ }).first();
     const lightButton = themeOptions.filter({ hasText: /^Light$/ }).first();
     const darkButton = themeOptions.filter({ hasText: /^Dark$/ }).first();
@@ -866,6 +878,34 @@ for (const colorScheme of ["dark", "light"]) {
   if (await resultsFooter.isVisible()) {
     errors.push(`${colorScheme}: bulk action footer is visible with no rows selected`);
   }
+  const dataExport = page.locator(".at-data-export");
+  if ((await dataExport.count()) !== 1 || !(await dataExport.isVisible())) {
+    errors.push(`${colorScheme}: data export controls are missing`);
+  } else {
+    if (!(await dataExport.locator("legend").innerText()).toLowerCase().includes("export")) {
+      errors.push(`${colorScheme}: data export legend is missing`);
+    }
+    if (await page.locator("#fieldset-export").isVisible()) {
+      errors.push(`${colorScheme}: data export controls start expanded`);
+    }
+    await dataExport.locator("legend a").click();
+    await page.waitForTimeout(100);
+    if (!(await page.locator("#fieldset-export").isVisible())) {
+      errors.push(`${colorScheme}: data export controls did not expand`);
+    }
+    if (
+      (await page.locator('#fieldset-export select[name="output"]').count()) !== 1 ||
+      (await page.locator('#fieldset-export select[name="format"]').count()) !== 1 ||
+      (await page.locator('#fieldset-export input[name="export"]').count()) !== 1
+    ) {
+      errors.push(`${colorScheme}: data export controls are incomplete`);
+    }
+    await dataExport.locator("legend a").click();
+    await page.waitForTimeout(80);
+    if (await page.locator("#fieldset-export").isVisible()) {
+      errors.push(`${colorScheme}: data export controls did not collapse`);
+    }
+  }
   const firstRowCheckbox = page.locator("#table tbody tr input[type=checkbox]").first();
   await firstRowCheckbox.check();
   try {
@@ -1201,6 +1241,63 @@ for (const colorScheme of ["dark", "light"]) {
     if ((await page.locator(".at-database-workspace .at-database-size").count()) !== 0) {
       errors.push(`${colorScheme}: database view still renders table byte sizes`);
     }
+    const databaseActions = (await page.locator(".at-database-action").allInnerTexts()).map(
+      (text) => text.trim(),
+    );
+    for (const expected of [
+      "Create table",
+      "Create view",
+      "Create procedure",
+      "Create function",
+      "Create event",
+      "Database schema",
+    ]) {
+      if (!databaseActions.includes(expected)) {
+        errors.push(`${colorScheme}: database view is missing the ${expected} action`);
+      }
+    }
+    if ((await page.locator(".at-database-search").count()) !== 1 || !(await page.locator(".at-database-search").isVisible())) {
+      errors.push(`${colorScheme}: database table search form is missing`);
+    }
+    const databaseCheckboxes = page.locator(".at-database-bulk-list input.at-database-select");
+    const databaseCheckboxCount = await databaseCheckboxes.count();
+    if (
+      databaseCheckboxCount < 1 ||
+      databaseCheckboxCount !== (await page.locator(".at-database-list a.at-database-link").count())
+    ) {
+      errors.push(`${colorScheme}: database bulk table checkboxes are missing`);
+    } else {
+      const bulkButtons = page.locator(".at-database-bulk input[type='submit']");
+      const initialDisabled = await bulkButtons.evaluateAll((els) => els.map((el) => el.disabled));
+      if (!initialDisabled.length || initialDisabled.some((disabled) => !disabled)) {
+        errors.push(`${colorScheme}: database bulk actions should start disabled`);
+      }
+      await page.locator(".at-database-select-all input").check();
+      await page.waitForTimeout(80);
+      const enabledDisabled = await bulkButtons.evaluateAll((els) => els.map((el) => el.disabled));
+      if (enabledDisabled.length !== initialDisabled.length || enabledDisabled.some((disabled) => disabled)) {
+        errors.push(`${colorScheme}: selecting all database tables did not enable bulk actions`);
+      }
+      const selectedText = (await page.locator(".at-database-selection-count").innerText()) || "";
+      if (!selectedText.includes(`${databaseCheckboxCount} selected`)) {
+        errors.push(`${colorScheme}: database selection count is wrong: ${selectedText}`);
+      }
+      const bulkLegends = (await page.locator(".at-database-bulk legend").allInnerTexts()).map(
+        (text) => text.replace(/\s+/g, " ").trim().toLowerCase(),
+      );
+      if (
+        !bulkLegends.some((text) => text === `selected (${databaseCheckboxCount})`) ||
+        !bulkLegends.some((text) => text === `move to another database (${databaseCheckboxCount})`)
+      ) {
+        errors.push(`${colorScheme}: database bulk legend count is wrong: ${JSON.stringify(bulkLegends)}`);
+      }
+      await page.locator(".at-database-select-all input").uncheck();
+      await page.waitForTimeout(80);
+      const disabledAgain = await bulkButtons.evaluateAll((els) => els.map((el) => el.disabled));
+      if (disabledAgain.some((disabled) => !disabled)) {
+        errors.push(`${colorScheme}: database bulk actions stayed enabled after clearing selection`);
+      }
+    }
     try {
       await page.waitForFunction(
         () => {
@@ -1218,6 +1315,22 @@ for (const colorScheme of ["dark", "light"]) {
     }
     if ((await page.locator(".at-database-head").count()) !== 0) {
       errors.push(`${colorScheme}: database view still renders the database header block`);
+    }
+    try {
+      const search = page.locator(".at-database-search");
+      await search.locator('input[name="query"]').fill("pending");
+      await Promise.all([
+        page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 15000 }),
+        search.locator('input[name="search"]').click(),
+      ]);
+      await page.waitForSelector(".at-database-workspace", { timeout: 30000 });
+      await page.waitForSelector(".at-database-search-results a", { timeout: 15000 });
+      const resultHref = await page.locator(".at-database-search-results a").first().getAttribute("href");
+      if (!/[?&]select=orders/.test(resultHref || "") || !/where/.test(resultHref || "")) {
+        errors.push(`${colorScheme}: database table search did not return a filtered table link: ${resultHref}`);
+      }
+    } catch (error) {
+      errors.push(`${colorScheme}: database table search failed: ${error.message}`);
     }
     const databaseLinks = page.locator(".at-database-list a.at-database-link");
     if ((await databaseLinks.count()) < 1) {
@@ -1814,8 +1927,8 @@ for (const colorScheme of ["dark", "light"]) {
     errors.push(`${colorScheme}: import page theme test failed: ${error.message}`);
   }
 
-  // Verify SQL command and result pages use the unified card, editor, history
-  // section, and bottom-centered action row.
+  // Verify SQL command and result pages use the unified card, real command
+  // input, no History block, and bottom-centered action row.
   try {
     await page.goto(`${base}/?server=127.0.0.1&username=adminer_demo&db=adminer_demo&sql=`);
     await page.waitForSelector(".at-sql-form", { timeout: 30000 });
@@ -1833,7 +1946,20 @@ for (const colorScheme of ["dark", "light"]) {
     ) {
       errors.push(`${colorScheme}: SQL command is not a full-width themed card: ${JSON.stringify(sqlCard)}`);
     }
-    const sqlEditor = await page.locator(".at-sql-form .sqlarea[contenteditable]").evaluate((el) => {
+    const sqlInput = page.locator(".at-sql-form textarea.at-sql-input");
+    if ((await sqlInput.count()) !== 1 || !(await sqlInput.isVisible())) {
+      errors.push(`${colorScheme}: SQL command has no visible command input`);
+    }
+    if (!/SQL command/i.test((await sqlInput.getAttribute("placeholder")) || "")) {
+      errors.push(`${colorScheme}: SQL command input is missing its placeholder`);
+    }
+    if (await page.locator(".at-sql-form pre.sqlarea").isVisible()) {
+      errors.push(`${colorScheme}: SQL command still shows the old contenteditable editor`);
+    }
+    if ((await page.locator(".at-sql-form fieldset").count()) !== 0) {
+      errors.push(`${colorScheme}: SQL command still renders the History block`);
+    }
+    const sqlEditor = await sqlInput.evaluate((el) => {
       const rect = el.getBoundingClientRect();
       const form = el.closest("form")?.getBoundingClientRect();
       const style = getComputedStyle(el);
@@ -1886,7 +2012,7 @@ for (const colorScheme of ["dark", "light"]) {
       errors.push(`${colorScheme}: SQL option checkboxes are not aligned/sized: ${JSON.stringify(sqlCheckboxes)}`);
     }
 
-    await page.locator(".at-sql-form .sqlarea[contenteditable]").fill("SELECT 1 AS theme_check;");
+    await sqlInput.fill("SELECT 1 AS theme_check;");
     await Promise.all([
       page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 15000 }),
       page.locator('.at-sql-form input[value="Execute"]').click(),
@@ -1947,66 +2073,21 @@ for (const colorScheme of ["dark", "light"]) {
     await page.goto(`${base}/?server=127.0.0.1&username=adminer_demo&db=adminer_demo&sql=`);
     await page.waitForSelector(".at-sql-form", { timeout: 30000 });
     await page.waitForTimeout(150);
-    const sqlHistory = page.locator(".at-sql-form > fieldset.at-form-section");
-    if ((await sqlHistory.count()) !== 1) {
-      errors.push(`${colorScheme}: SQL history section is missing after running a query`);
-    } else {
-      const historyLegend = sqlHistory.locator("legend a");
-      if (!/history/i.test((await historyLegend.innerText()) || "")) {
-        errors.push(`${colorScheme}: SQL history section legend is wrong`);
-      }
-      if (await page.locator("#fieldset-history").isVisible()) {
-        errors.push(`${colorScheme}: SQL history starts expanded`);
-      }
-      const historyOrdered = await page.evaluate(() => {
-        const fieldset = document.querySelector(".at-sql-form > fieldset.at-form-section");
-        const actions = document.querySelector(".at-sql-actions");
-        return Boolean(
-          fieldset &&
-            actions &&
-            fieldset.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING,
-        );
-      });
-      if (!historyOrdered) {
-        errors.push(`${colorScheme}: SQL action row is not below the History section`);
-      }
-      const historyStyle = await sqlHistory.evaluate((el) => {
-        const style = getComputedStyle(el);
-        const rect = el.getBoundingClientRect();
-        const form = el.closest("form")?.getBoundingClientRect();
-        return {
-          width: rect.width,
-          formWidth: form?.width || 0,
-          border: parseFloat(style.borderTopWidth) || 0,
-          radius: parseFloat(style.borderTopLeftRadius) || 0,
-          background: style.backgroundColor,
-        };
-      });
-      if (
-        historyStyle.border <= 0 ||
-        historyStyle.radius <= 0 ||
-        historyStyle.background === "rgba(0, 0, 0, 0)" ||
-        historyStyle.width < historyStyle.formWidth - 44
-      ) {
-        errors.push(`${colorScheme}: SQL history section is not a styled panel: ${JSON.stringify(historyStyle)}`);
-      }
-      await historyLegend.click();
-      await page.waitForTimeout(100);
-      if (!(await page.locator("#fieldset-history").isVisible())) {
-        errors.push(`${colorScheme}: SQL history section did not expand`);
-      }
-      const historyActionCenter = await actionRowMetrics(page, ".at-sql-actions");
-      if (
-        !historyActionCenter ||
-        Math.abs(historyActionCenter.groupMid - historyActionCenter.formMid) > 2
-      ) {
-        errors.push(`${colorScheme}: SQL actions moved off center with History open`);
-      }
-      await historyLegend.click();
-      await page.waitForTimeout(100);
-      if (await page.locator("#fieldset-history").isVisible()) {
-        errors.push(`${colorScheme}: SQL history section did not collapse`);
-      }
+    if ((await page.locator(".at-sql-form fieldset").count()) !== 0) {
+      errors.push(`${colorScheme}: SQL command shows History after running a query`);
+    }
+    const refreshedInput = page.locator(".at-sql-form textarea.at-sql-input");
+    if ((await refreshedInput.count()) !== 1 || !(await refreshedInput.isVisible())) {
+      errors.push(`${colorScheme}: SQL command input disappeared after execution`);
+    }
+    const refreshedActions = await actionRowMetrics(page, ".at-sql-actions");
+    if (
+      !refreshedActions ||
+      refreshedActions.justify !== "center" ||
+      Math.abs(refreshedActions.groupMid - refreshedActions.formMid) > 2 ||
+      !refreshedActions.isLast
+    ) {
+      errors.push(`${colorScheme}: SQL actions are not bottom-centered after reload: ${JSON.stringify(refreshedActions)}`);
     }
   } catch (error) {
     errors.push(`${colorScheme}: SQL command theme test failed: ${error.message}`);
