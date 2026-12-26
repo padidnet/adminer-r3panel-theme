@@ -1366,7 +1366,7 @@
     })();
   }
   delegateEvents(["click"]);
-  var _tmpl$ = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><rect x=2 y=2.5 width=12 height=11 rx=2 stroke=currentColor stroke-width=1.6></rect><path d="M6 2.5v11"stroke=currentColor stroke-width=1.6>`), _tmpl$2 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><path d="m4 6 4 4 4-4"stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round>`), _tmpl$3 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=7 cy=7 r=4.2 stroke=currentColor stroke-width=1.6></circle><path d="m10.2 10.2 3.3 3.3"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$4 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><path d="M13 8a5 5 0 1 1-1.4-3.5M13 2.5V5h-2.5"stroke=currentColor stroke-width=1.6 stroke-linecap=round stroke-linejoin=round>`), _tmpl$5 = /* @__PURE__ */ template(`<div class="header-menu at-dropdown-menu"role=listbox>`), _tmpl$6 = /* @__PURE__ */ template(`<div><button type=button class="input at-dropdown-button"aria-haspopup=listbox><span class=at-dropdown-value></span><span class=at-dropdown-chevron>`), _tmpl$7 = /* @__PURE__ */ template(`<div class="user-menu-role-label at-dropdown-group">`), _tmpl$8 = /* @__PURE__ */ template(`<button type=button role=option>`), _tmpl$9 = /* @__PURE__ */ template(`<div class=user-menu-divider aria-hidden=true>`), _tmpl$0 = /* @__PURE__ */ template(`<p class=user-menu-note>Adminer is free and developed by <a href=https://www.vrana.cz/ target=_blank rel="noreferrer noopener">Jakub Vrana</a>. A donation helps support its development. <a target=_blank rel="noreferrer noopener">Donate`), _tmpl$1 = /* @__PURE__ */ template(`<div class="header-menu user-menu-panel"role=menu>`), _tmpl$10 = /* @__PURE__ */ template(`<div class="user-menu at-user-menu"><button type=button class=user-menu-trigger aria-haspopup=menu><span class=user-menu-copy><span class=user-menu-name></span></span><span class=user-menu-chevron>`), _tmpl$11 = /* @__PURE__ */ template(`<div class=at-dropdown-row><span class=user-menu-role-label>Language`), _tmpl$12 = /* @__PURE__ */ template(`<a>`), _tmpl$13 = /* @__PURE__ */ template(`<span class=at-new-ellipsis aria-hidden=true>…`), _tmpl$14 = /* @__PURE__ */ template(`<div class=at-new-menu-list role=menu>`), _tmpl$15 = /* @__PURE__ */ template(`<div class=at-new-menu>`), _tmpl$16 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>No matching databases.`), _tmpl$17 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-databases"><button type=button class=at-sidebar-section-toggle><span>Databases</span></button><div class=at-sidebar-section-body><ul class="at-database-list at-sidebar-database-list">`), _tmpl$18 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>`), _tmpl$19 = /* @__PURE__ */ template(`<div class=at-sidebar-section><button type=button class=at-sidebar-section-toggle><span>Tables</span></button><div class=at-sidebar-section-body><div>`), _tmpl$20 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-logins"><button type=button class=at-sidebar-section-toggle><span>Logins</span></button><div class=at-sidebar-section-body>`), _tmpl$21 = /* @__PURE__ */ template(`<aside id=at-sidebar class=at-sidebar aria-label="Database navigation"><div class=at-sidebar-tools><div class=at-sidebar-search><span class=at-sidebar-search-icon aria-hidden=true></span><input type=search>`), _tmpl$22 = /* @__PURE__ */ template(`<li><a class="at-table-link at-database-link at-database-open">`), _tmpl$23 = /* @__PURE__ */ template(`<span aria-hidden=true>‹`), _tmpl$24 = /* @__PURE__ */ template(`<span aria-hidden=true>›`), _tmpl$25 = /* @__PURE__ */ template(`<div class=at-data-pagination><span class=at-pagination-info></span><div class=at-pagination-controls><label class=at-page-size>Rows per page<select aria-label="Rows per page"><option value=25>25</option><option value=50>50</option><option value=100>100</option></select></label><span class=at-page-nav><span class=at-page-numbers>`), _tmpl$26 = /* @__PURE__ */ template(`<span class=at-page-ellipsis>…`), _tmpl$27 = /* @__PURE__ */ template(`<div class=at-section-tabs-host role=tablist aria-label="Table structure sections">`), _tmpl$28 = /* @__PURE__ */ template(`<div><button type=button class=at-global-search-toggle title="Search actions (Ctrl+K)"aria-label="Search actions"aria-haspopup=dialog></button><div class=at-global-search-panel>`), _tmpl$29 = /* @__PURE__ */ template(`<header class=at-adminer-header><div class=at-header-inner><div class=at-header-left><span class="header-brand at-brand"aria-label="Adminer theme"><span class=brand-mark></span><span class=brand-copy><strong class=brand-title></strong><span class=brand-description></span></span></span></div><div class=at-header-right>`), _tmpl$30 = /* @__PURE__ */ template(`<div class=at-db-picker><span class=at-db-label>Database:`), _tmpl$31 = /* @__PURE__ */ template(`<div class="login-screen at-login-shell"><div class=at-login-panel><div class=login-brand aria-label="Adminer theme"><span class="brand-mark login-brand-mark"></span><div><h1></h1><p></p></div></div><div class=at-login-content>`), _tmpl$32 = /* @__PURE__ */ template(`<div class=at-adminer><div class=at-adminer-body><div class=at-sidebar-backdrop></div><main class=at-adminer-main><div class=at-pagebar></div><div class=at-content-slot></div></main></div><div class=at-native-forms hidden>`);
+  var _tmpl$ = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><rect x=2 y=2.5 width=12 height=11 rx=2 stroke=currentColor stroke-width=1.6></rect><path d="M6 2.5v11"stroke=currentColor stroke-width=1.6>`), _tmpl$2 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><path d="m4 6 4 4 4-4"stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round>`), _tmpl$3 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=7 cy=7 r=4.2 stroke=currentColor stroke-width=1.6></circle><path d="m10.2 10.2 3.3 3.3"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$4 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><path d="M13 8a5 5 0 1 1-1.4-3.5M13 2.5V5h-2.5"stroke=currentColor stroke-width=1.6 stroke-linecap=round stroke-linejoin=round>`), _tmpl$5 = /* @__PURE__ */ template(`<div class="header-menu at-dropdown-menu"role=listbox>`), _tmpl$6 = /* @__PURE__ */ template(`<div><button type=button class="input at-dropdown-button"aria-haspopup=listbox><span class=at-dropdown-value></span><span class=at-dropdown-chevron>`), _tmpl$7 = /* @__PURE__ */ template(`<div class="user-menu-role-label at-dropdown-group">`), _tmpl$8 = /* @__PURE__ */ template(`<button type=button role=option>`), _tmpl$9 = /* @__PURE__ */ template(`<div class=user-menu-divider aria-hidden=true>`), _tmpl$0 = /* @__PURE__ */ template(`<p class=user-menu-note>Adminer is free and developed by <a href=https://www.vrana.cz/ target=_blank rel="noreferrer noopener">Jakub Vrana</a>. A donation helps support its development. <a target=_blank rel="noreferrer noopener">Donate`), _tmpl$1 = /* @__PURE__ */ template(`<div class="header-menu user-menu-panel"role=menu>`), _tmpl$10 = /* @__PURE__ */ template(`<div class="user-menu at-user-menu"><button type=button class=user-menu-trigger aria-haspopup=menu><span class=user-menu-copy><span class=user-menu-name></span></span><span class=user-menu-chevron>`), _tmpl$11 = /* @__PURE__ */ template(`<div class=at-dropdown-row><span class=user-menu-role-label>Language`), _tmpl$12 = /* @__PURE__ */ template(`<a>`), _tmpl$13 = /* @__PURE__ */ template(`<span class=at-new-ellipsis aria-hidden=true>…`), _tmpl$14 = /* @__PURE__ */ template(`<div class=at-new-menu-list role=menu>`), _tmpl$15 = /* @__PURE__ */ template(`<div class=at-new-menu>`), _tmpl$16 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>No matching databases.`), _tmpl$17 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-databases"><button type=button class=at-sidebar-section-toggle><span>Databases</span></button><div class=at-sidebar-section-body><ul class="at-database-list at-sidebar-database-list">`), _tmpl$18 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>`), _tmpl$19 = /* @__PURE__ */ template(`<div class=at-sidebar-section><div class=at-sidebar-section-heading><span>Tables</span></div><div class=at-sidebar-section-body><div>`), _tmpl$20 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-logins"><button type=button class=at-sidebar-section-toggle><span>Logins</span></button><div class=at-sidebar-section-body>`), _tmpl$21 = /* @__PURE__ */ template(`<aside id=at-sidebar class=at-sidebar aria-label="Database navigation"><div class=at-sidebar-tools><div class=at-sidebar-search><span class=at-sidebar-search-icon aria-hidden=true></span><input type=search>`), _tmpl$22 = /* @__PURE__ */ template(`<li><a class="at-table-link at-database-link at-database-open">`), _tmpl$23 = /* @__PURE__ */ template(`<span aria-hidden=true>‹`), _tmpl$24 = /* @__PURE__ */ template(`<span aria-hidden=true>›`), _tmpl$25 = /* @__PURE__ */ template(`<div class=at-data-pagination><span class=at-pagination-info></span><div class=at-pagination-controls><label class=at-page-size>Rows per page<select aria-label="Rows per page"><option value=25>25</option><option value=50>50</option><option value=100>100</option></select></label><span class=at-page-nav><span class=at-page-numbers>`), _tmpl$26 = /* @__PURE__ */ template(`<span class=at-page-ellipsis>…`), _tmpl$27 = /* @__PURE__ */ template(`<div class=at-section-tabs-host role=tablist aria-label="Table structure sections">`), _tmpl$28 = /* @__PURE__ */ template(`<div><button type=button class=at-global-search-toggle title="Search actions, tables and databases (Ctrl+K)"aria-label="Search actions, tables and databases"aria-haspopup=dialog></button><div class=at-global-search-host>`), _tmpl$29 = /* @__PURE__ */ template(`<header class=at-adminer-header><div class=at-header-inner><div class=at-header-left><span class="header-brand at-brand"aria-label="Adminer theme"><span class=brand-mark></span><span class=brand-copy><strong class=brand-title></strong><span class=brand-description></span></span></span></div><div class=at-header-right>`), _tmpl$30 = /* @__PURE__ */ template(`<div class=at-db-picker><span class=at-db-label>Database:`), _tmpl$31 = /* @__PURE__ */ template(`<div class="login-screen at-login-shell"><div class=at-login-panel><div class=login-brand aria-label="Adminer theme"><span class="brand-mark login-brand-mark"></span><div><h1></h1><p></p></div></div><div class=at-login-content>`), _tmpl$32 = /* @__PURE__ */ template(`<div class=at-adminer><div class=at-adminer-body><div class=at-sidebar-backdrop></div><main class=at-adminer-main><div class=at-pagebar></div><div class=at-content-slot></div></main></div><div class=at-native-forms hidden>`);
   function SidebarIcon() {
     return _tmpl$();
   }
@@ -1601,7 +1601,6 @@
   function Sidebar(props) {
     const [query, setQuery] = createSignal("");
     const [shown, setShown] = createSignal(props.model.tableCount);
-    const [tablesCollapsed, setTablesCollapsed] = createSignal(false);
     const [databasesCollapsed, setDatabasesCollapsed] = createSignal(false);
     const [loginsCollapsed, setLoginsCollapsed] = createSignal(false);
     const [actionsOpen, setActionsOpen] = createSignal(false);
@@ -1753,10 +1752,10 @@
               var _el$50 = _tmpl$22(), _el$51 = _el$50.firstChild;
               insert(_el$51, () => db.name);
               createRenderEffect((_p$) => {
-                var _v$14 = db.href, _v$15 = `Open database ${db.name}`, _v$16 = `Open database ${db.name}`;
-                _v$14 !== _p$.e && setAttribute(_el$51, "href", _p$.e = _v$14);
-                _v$15 !== _p$.t && setAttribute(_el$51, "title", _p$.t = _v$15);
-                _v$16 !== _p$.a && setAttribute(_el$51, "aria-label", _p$.a = _v$16);
+                var _v$12 = db.href, _v$13 = `Open database ${db.name}`, _v$14 = `Open database ${db.name}`;
+                _v$12 !== _p$.e && setAttribute(_el$51, "href", _p$.e = _v$12);
+                _v$13 !== _p$.t && setAttribute(_el$51, "title", _p$.t = _v$13);
+                _v$14 !== _p$.a && setAttribute(_el$51, "aria-label", _p$.a = _v$14);
                 return _p$;
               }, {
                 e: void 0,
@@ -1794,7 +1793,6 @@
           var _el$41 = _tmpl$19(), _el$42 = _el$41.firstChild;
           _el$42.firstChild;
           var _el$44 = _el$42.nextSibling, _el$45 = _el$44.firstChild;
-          _el$42.$$click = () => setTablesCollapsed(!tablesCollapsed());
           insert(_el$42, createComponent(Badge, {
             tone: "neutral",
             get children() {
@@ -1813,15 +1811,6 @@
               return _el$46;
             }
           }), null);
-          createRenderEffect((_p$) => {
-            var _v$0 = tablesCollapsed() ? "false" : "true", _v$1 = tablesCollapsed();
-            _v$0 !== _p$.e && setAttribute(_el$42, "aria-expanded", _p$.e = _v$0);
-            _v$1 !== _p$.t && (_el$44.hidden = _p$.t = _v$1);
-            return _p$;
-          }, {
-            e: void 0,
-            t: void 0
-          });
           return _el$41;
         }
       }), null);
@@ -1835,9 +1824,9 @@
           var _ref$5 = loginsHost;
           typeof _ref$5 === "function" ? use(_ref$5, _el$49) : loginsHost = _el$49;
           createRenderEffect((_p$) => {
-            var _v$10 = loginsCollapsed() ? "false" : "true", _v$11 = loginsCollapsed();
-            _v$10 !== _p$.e && setAttribute(_el$48, "aria-expanded", _p$.e = _v$10);
-            _v$11 !== _p$.t && (_el$49.hidden = _p$.t = _v$11);
+            var _v$0 = loginsCollapsed() ? "false" : "true", _v$1 = loginsCollapsed();
+            _v$0 !== _p$.e && setAttribute(_el$48, "aria-expanded", _p$.e = _v$0);
+            _v$1 !== _p$.t && (_el$49.hidden = _p$.t = _v$1);
             return _p$;
           }, {
             e: void 0,
@@ -1847,9 +1836,9 @@
         }
       }), null);
       createRenderEffect((_p$) => {
-        var _v$12 = searchLabel(), _v$13 = searchLabel();
-        _v$12 !== _p$.e && setAttribute(_el$31, "placeholder", _p$.e = _v$12);
-        _v$13 !== _p$.t && setAttribute(_el$31, "aria-label", _p$.t = _v$13);
+        var _v$10 = searchLabel(), _v$11 = searchLabel();
+        _v$10 !== _p$.e && setAttribute(_el$31, "placeholder", _p$.e = _v$10);
+        _v$11 !== _p$.t && setAttribute(_el$31, "aria-label", _p$.t = _v$11);
         return _p$;
       }, {
         e: void 0,
@@ -1985,32 +1974,172 @@
     const [open, setOpen] = createSignal(false);
     let wrap;
     let host;
+    let list = null;
+    let input = null;
+    let activeIndex = 0;
+    const closeSearch = () => {
+      if (props.element && host && props.element.parentNode !== host) {
+        host.appendChild(props.element);
+      }
+      props.breadcrumb?.classList.remove("at-action-search-open");
+      props.breadcrumb?.querySelector(".at-table-search-toggle")?.setAttribute("aria-expanded", "false");
+      setOpen(false);
+      if (input) input.value = "";
+      if (list) list.hidden = true;
+    };
+    const searchEntries = () => {
+      const entries = [];
+      const tables = Array.from(document.querySelectorAll("#tables li"));
+      for (const row of tables) {
+        const select = row.querySelector("a.select");
+        if (!select) continue;
+        const structure = row.querySelector("a.structure");
+        const name = (structure?.textContent || select.textContent || "").trim();
+        const href = select.getAttribute("href") || "";
+        if (name && href) entries.push({
+          name,
+          href,
+          kind: "Table"
+        });
+      }
+      for (const action of props.actions) {
+        if (action.label && action.href) entries.push({
+          name: action.label,
+          href: action.href,
+          kind: "Action"
+        });
+      }
+      const dbSelect = document.querySelector('select[name="db"]');
+      if (dbSelect) {
+        const form = document.querySelector("#jump-form");
+        for (const option of Array.from(dbSelect.options)) {
+          if (!option.value || option.selected) continue;
+          const params = new URLSearchParams();
+          if (form) {
+            for (const field of Array.from(form.querySelectorAll("input"))) {
+              if (field.name && field.name !== "db" && field.name !== "ns") {
+                params.set(field.name, field.value);
+              }
+            }
+          }
+          params.set("db", option.value);
+          const name = (option.textContent || option.value).trim();
+          entries.push({
+            name,
+            href: `${location.pathname}?${params.toString()}`,
+            kind: "Database"
+          });
+        }
+      }
+      return entries;
+    };
+    const highlight = () => {
+      if (!list) return;
+      const rows = Array.from(list.children);
+      rows.forEach((row, index) => {
+        row.setAttribute("aria-selected", index === activeIndex ? "true" : "false");
+        row.querySelector("a")?.classList.toggle("current", index === activeIndex);
+        if (index === activeIndex) row.scrollIntoView({
+          block: "nearest"
+        });
+      });
+    };
+    const renderList = () => {
+      if (!list || !input) return;
+      const listEl = list;
+      const query = input.value.trim().toLowerCase();
+      const all = searchEntries();
+      const matches = query ? all.filter((entry) => entry.name.toLowerCase().includes(query)) : all;
+      activeIndex = matches.length ? 0 : -1;
+      listEl.replaceChildren();
+      matches.forEach((entry, index) => {
+        const row = document.createElement("li");
+        row.id = `jump-${index}`;
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", index === activeIndex ? "true" : "false");
+        const link = document.createElement("a");
+        link.href = entry.href;
+        link.textContent = entry.name;
+        if (index === activeIndex) link.classList.add("current");
+        const kind = document.createElement("small");
+        kind.textContent = entry.kind;
+        row.append(link, kind);
+        listEl.appendChild(row);
+      });
+      listEl.hidden = matches.length === 0;
+      highlight();
+    };
     const focusInput = () => {
-      const input = props.element?.querySelector("input");
       input?.focus();
       input?.select();
     };
     const openSearch = () => {
+      if (!props.element || !props.breadcrumb) return;
+      props.breadcrumb.classList.remove("at-search-open");
+      props.breadcrumb.classList.add("at-action-search-open");
+      if (props.element.parentNode !== props.breadcrumb) props.breadcrumb.appendChild(props.element);
       setOpen(true);
+      renderList();
       requestAnimationFrame(focusInput);
       setTimeout(focusInput, 0);
     };
     onMount(() => {
-      if (props.element && host && props.element.parentNode !== host) {
+      if (props.element && host) {
         host.appendChild(props.element);
+        props.element.classList.add("at-global-jump");
+        input = props.element.querySelector("input");
+        if (input) {
+          input.onfocus = null;
+          input.onblur = null;
+          for (const attr of ["data-oninput", "data-onkeydown", "data-onsearch"]) {
+            input.removeAttribute(attr);
+          }
+          input.placeholder = "Search actions and tables…";
+          input.addEventListener("input", renderList);
+          input.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              closeSearch();
+              return;
+            }
+            const count = list?.children.length || 0;
+            if (!count) return;
+            if (event.key === "ArrowDown") {
+              event.preventDefault();
+              activeIndex = (activeIndex + 1) % count;
+              highlight();
+            } else if (event.key === "ArrowUp") {
+              event.preventDefault();
+              activeIndex = (activeIndex - 1 + count) % count;
+              highlight();
+            } else if (event.key === "Enter") {
+              event.preventDefault();
+              const link = list?.children[activeIndex]?.querySelector("a");
+              link?.click();
+            }
+          });
+        }
+        list = document.createElement("ul");
+        list.id = "jump-list";
+        list.setAttribute("role", "listbox");
+        list.hidden = true;
+        props.element.appendChild(list);
       }
       const onDocClick = (event) => {
-        if (!wrap || !wrap.contains(event.target)) setOpen(false);
+        const target = event.target;
+        if (!target) return;
+        if (wrap?.contains(target) || props.element?.contains(target)) return;
+        if (open()) closeSearch();
       };
       const onKey = (event) => {
         if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") {
-          if (!props.element) return;
+          if (!props.element || !props.breadcrumb) return;
           event.preventDefault();
           event.stopPropagation();
           if (open()) focusInput();
           else openSearch();
         } else if (event.key === "Escape" && open()) {
-          setOpen(false);
+          closeSearch();
         }
       };
       document.addEventListener("click", onDocClick);
@@ -2018,30 +2147,29 @@
       onCleanup(() => {
         document.removeEventListener("click", onDocClick);
         document.removeEventListener("keydown", onKey, true);
+        props.breadcrumb?.classList.remove("at-action-search-open");
       });
     });
-    if (!props.element) return null;
+    if (!props.element || !props.breadcrumb) return null;
     return (() => {
       var _el$64 = _tmpl$28(), _el$65 = _el$64.firstChild, _el$66 = _el$65.nextSibling;
       var _ref$6 = wrap;
       typeof _ref$6 === "function" ? use(_ref$6, _el$64) : wrap = _el$64;
       _el$65.$$click = (event) => {
         event.stopPropagation();
-        if (open()) setOpen(false);
+        if (open()) closeSearch();
         else openSearch();
       };
       var _ref$7 = host;
       typeof _ref$7 === "function" ? use(_ref$7, _el$66) : host = _el$66;
       createRenderEffect((_p$) => {
-        var _v$17 = `at-global-search${open() ? " open" : ""}`, _v$18 = open() ? "true" : "false", _v$19 = !open();
-        _v$17 !== _p$.e && className(_el$64, _p$.e = _v$17);
-        _v$18 !== _p$.t && setAttribute(_el$65, "aria-expanded", _p$.t = _v$18);
-        _v$19 !== _p$.a && (_el$66.hidden = _p$.a = _v$19);
+        var _v$15 = `at-global-search${open() ? " open" : ""}`, _v$16 = open() ? "true" : "false";
+        _v$15 !== _p$.e && className(_el$64, _p$.e = _v$15);
+        _v$16 !== _p$.t && setAttribute(_el$65, "aria-expanded", _p$.t = _v$16);
         return _p$;
       }, {
         e: void 0,
-        t: void 0,
-        a: void 0
+        t: void 0
       });
       return _el$64;
     })();
@@ -2074,6 +2202,12 @@
       insert(_el$75, createComponent(GlobalSearch, {
         get element() {
           return props.model.jumpSearch;
+        },
+        get breadcrumb() {
+          return props.model.breadcrumb;
+        },
+        get actions() {
+          return props.model.actions;
         }
       }), null);
       insert(_el$75, createComponent(Show, {
@@ -2413,13 +2547,12 @@
   }
   function formatRowCount(value) {
     if (value === null || value === void 0) return "";
-    const text = String(value).trim();
+    const text = String(value).trim().replace(/^~\s*/, "");
     if (!text) return "";
     if (/\brows?\b/i.test(text)) return text;
-    const count = text.replace(/^~\s*/, "");
-    return `${text} ${count === "1" ? "row" : "rows"}`;
+    return `${text} ${text === "1" ? "row" : "rows"}`;
   }
-  function loadDatabaseTableSizes(targets, totalEl) {
+  function loadDatabaseTableSizes(targets) {
     if (!targets.length) return;
     const url = new URL(location.href);
     url.searchParams.set("script", "db");
@@ -2433,14 +2566,12 @@
     }).then((payload) => {
       if (!payload || typeof payload !== "object") return;
       const stats = payload;
-      let totalBytes = 0;
-      let hasSize = false;
       for (const target of targets) {
         const rowsKey = `Rows-${target.name}`;
         const rowsText = formatRowCount(stats[rowsKey]);
         if (rowsText) {
           target.rowsEl.textContent = rowsText;
-          target.rowsEl.title = "Estimated row count";
+          target.rowsEl.title = "Row count";
         }
         const dataKey = `Data_length-${target.name}`;
         const indexKey = `Index_length-${target.name}`;
@@ -2448,18 +2579,13 @@
         const dataLength = parseByteNumber(stats[dataKey]);
         const indexLength = parseByteNumber(stats[indexKey]);
         const total = dataLength + indexLength;
-        totalBytes += total;
-        hasSize = true;
         target.sizeEl.textContent = formatByteSize(total);
         target.sizeEl.title = `Data ${formatByteSize(dataLength)} · Index ${formatByteSize(indexLength)}`;
-      }
-      if (totalEl && hasSize) {
-        totalEl.textContent = `Database size: ${formatByteSize(totalBytes)}`;
       }
     }).catch(() => {
     });
   }
-  function loadDatabaseListStats(targets, totalEl) {
+  function loadDatabaseListStats(targets) {
     if (!targets.length) return;
     const url = new URL(location.href);
     url.searchParams.set("script", "connect");
@@ -2473,7 +2599,6 @@
     }).then((payload) => {
       if (!payload || typeof payload !== "object") return;
       const stats = payload;
-      let totalTables = 0;
       for (const target of targets) {
         const tablesKey = `tables-${target.name}`;
         const sizeKey = `size-${target.name}`;
@@ -2481,7 +2606,6 @@
         if (tablesValue !== void 0 && tablesValue !== null) {
           const count = Number(parseByteNumber(tablesValue));
           if (Number.isFinite(count)) {
-            totalTables += count;
             target.tablesEl.textContent = `${count} ${count === 1 ? "table" : "tables"}`;
           }
         }
@@ -2489,9 +2613,6 @@
         if (sizeValue !== void 0 && sizeValue !== null && String(sizeValue).trim() !== "?") {
           target.sizeEl.textContent = formatByteSize(parseByteNumber(sizeValue));
         }
-      }
-      if (totalEl && totalTables > 0) {
-        totalEl.textContent = `${totalTables} ${totalTables === 1 ? "table" : "tables"}`;
       }
     }).catch(() => {
     });
@@ -2523,20 +2644,6 @@
     }
     const workspace = document.createElement("div");
     workspace.className = "at-data-workspace at-database-workspace";
-    const head = document.createElement("div");
-    head.className = "at-database-head";
-    const title = document.createElement("h3");
-    title.id = "tables-views";
-    title.className = "at-database-title";
-    title.textContent = "Tables and views";
-    const count = document.createElement("span");
-    count.className = "at-database-count";
-    count.textContent = String(entries.length);
-    const total = document.createElement("span");
-    total.className = "at-database-total";
-    total.setAttribute("aria-label", "Database size");
-    head.append(title, count, total);
-    workspace.appendChild(head);
     if (entries.length) {
       const sizeTargets = [];
       const list = document.createElement("ul");
@@ -2574,7 +2681,7 @@
         list.appendChild(item);
       }
       workspace.appendChild(list);
-      loadDatabaseTableSizes(sizeTargets, total);
+      loadDatabaseTableSizes(sizeTargets);
     } else {
       const empty = document.createElement("p");
       empty.className = "at-data-empty";
@@ -2606,19 +2713,6 @@
     }
     const workspace = document.createElement("div");
     workspace.className = "at-data-workspace at-database-workspace at-databases-workspace";
-    const head = document.createElement("div");
-    head.className = "at-database-head";
-    const title = document.createElement("h3");
-    title.id = "databases";
-    title.className = "at-database-title";
-    title.textContent = "Databases";
-    const count = document.createElement("span");
-    count.className = "at-database-count";
-    count.textContent = String(entries.length);
-    const total = document.createElement("span");
-    total.className = "at-database-total";
-    head.append(title, count, total);
-    workspace.appendChild(head);
     const list = document.createElement("ul");
     list.className = "at-database-list";
     const listTargets = [];
@@ -2644,7 +2738,7 @@
     }
     if (entries.length) {
       workspace.appendChild(list);
-      loadDatabaseListStats(listTargets, total);
+      loadDatabaseListStats(listTargets);
     } else {
       const empty = document.createElement("p");
       empty.className = "at-data-empty";
@@ -2724,14 +2818,14 @@
       const save = document.createElement("button");
       save.type = "button";
       save.className = "at-inline-save";
-      save.textContent = "Save";
-      save.title = "Save this cell";
-      save.setAttribute("aria-label", "Save this cell");
+      save.textContent = "✓";
+      save.dataset.actionLabel = "Save";
+      save.setAttribute("aria-label", "Save changes");
       const cancel = document.createElement("button");
       cancel.type = "button";
       cancel.className = "at-inline-cancel";
-      cancel.textContent = "Cancel";
-      cancel.title = "Discard changes in this cell";
+      cancel.textContent = "✕";
+      cancel.dataset.actionLabel = "Cancel";
       cancel.setAttribute("aria-label", "Cancel editing this cell");
       actions.append(save, cancel);
       cell.appendChild(actions);

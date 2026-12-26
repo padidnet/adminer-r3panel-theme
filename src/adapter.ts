@@ -205,17 +205,13 @@ interface DatabaseListTarget {
 
 function formatRowCount(value: unknown): string {
   if (value === null || value === undefined) return "";
-  const text = String(value).trim();
+  const text = String(value).trim().replace(/^~\s*/, "");
   if (!text) return "";
   if (/\brows?\b/i.test(text)) return text;
-  const count = text.replace(/^~\s*/, "");
-  return `${text} ${count === "1" ? "row" : "rows"}`;
+  return `${text} ${text === "1" ? "row" : "rows"}`;
 }
 
-function loadDatabaseTableSizes(
-  targets: DatabaseTableTarget[],
-  totalEl: HTMLElement | null,
-): void {
+function loadDatabaseTableSizes(targets: DatabaseTableTarget[]): void {
   if (!targets.length) return;
   const url = new URL(location.href);
   url.searchParams.set("script", "db");
@@ -231,14 +227,12 @@ function loadDatabaseTableSizes(
     .then((payload) => {
       if (!payload || typeof payload !== "object") return;
       const stats = payload as Record<string, unknown>;
-      let totalBytes = 0;
-      let hasSize = false;
       for (const target of targets) {
         const rowsKey = `Rows-${target.name}`;
         const rowsText = formatRowCount(stats[rowsKey]);
         if (rowsText) {
           target.rowsEl.textContent = rowsText;
-          target.rowsEl.title = "Estimated row count";
+          target.rowsEl.title = "Row count";
         }
         const dataKey = `Data_length-${target.name}`;
         const indexKey = `Index_length-${target.name}`;
@@ -246,13 +240,8 @@ function loadDatabaseTableSizes(
         const dataLength = parseByteNumber(stats[dataKey]);
         const indexLength = parseByteNumber(stats[indexKey]);
         const total = dataLength + indexLength;
-        totalBytes += total;
-        hasSize = true;
         target.sizeEl.textContent = formatByteSize(total);
         target.sizeEl.title = `Data ${formatByteSize(dataLength)} · Index ${formatByteSize(indexLength)}`;
-      }
-      if (totalEl && hasSize) {
-        totalEl.textContent = `Database size: ${formatByteSize(totalBytes)}`;
       }
     })
     .catch(() => {
@@ -260,10 +249,7 @@ function loadDatabaseTableSizes(
     });
 }
 
-function loadDatabaseListStats(
-  targets: DatabaseListTarget[],
-  totalEl: HTMLElement | null,
-): void {
+function loadDatabaseListStats(targets: DatabaseListTarget[]): void {
   if (!targets.length) return;
   const url = new URL(location.href);
   url.searchParams.set("script", "connect");
@@ -279,7 +265,6 @@ function loadDatabaseListStats(
     .then((payload) => {
       if (!payload || typeof payload !== "object") return;
       const stats = payload as Record<string, unknown>;
-      let totalTables = 0;
       for (const target of targets) {
         const tablesKey = `tables-${target.name}`;
         const sizeKey = `size-${target.name}`;
@@ -287,7 +272,6 @@ function loadDatabaseListStats(
         if (tablesValue !== undefined && tablesValue !== null) {
           const count = Number(parseByteNumber(tablesValue));
           if (Number.isFinite(count)) {
-            totalTables += count;
             target.tablesEl.textContent = `${count} ${count === 1 ? "table" : "tables"}`;
           }
         }
@@ -295,9 +279,6 @@ function loadDatabaseListStats(
         if (sizeValue !== undefined && sizeValue !== null && String(sizeValue).trim() !== "?") {
           target.sizeEl.textContent = formatByteSize(parseByteNumber(sizeValue));
         }
-      }
-      if (totalEl && totalTables > 0) {
-        totalEl.textContent = `${totalTables} ${totalTables === 1 ? "table" : "tables"}`;
       }
     })
     .catch(() => {
@@ -340,20 +321,6 @@ function prepareDatabasePage(content: HTMLElement): boolean {
 
   const workspace = document.createElement("div");
   workspace.className = "at-data-workspace at-database-workspace";
-  const head = document.createElement("div");
-  head.className = "at-database-head";
-  const title = document.createElement("h3");
-  title.id = "tables-views";
-  title.className = "at-database-title";
-  title.textContent = "Tables and views";
-  const count = document.createElement("span");
-  count.className = "at-database-count";
-  count.textContent = String(entries.length);
-  const total = document.createElement("span");
-  total.className = "at-database-total";
-  total.setAttribute("aria-label", "Database size");
-  head.append(title, count, total);
-  workspace.appendChild(head);
 
   if (entries.length) {
     const sizeTargets: DatabaseTableTarget[] = [];
@@ -392,7 +359,7 @@ function prepareDatabasePage(content: HTMLElement): boolean {
       list.appendChild(item);
     }
     workspace.appendChild(list);
-    loadDatabaseTableSizes(sizeTargets, total);
+    loadDatabaseTableSizes(sizeTargets);
   } else {
     const empty = document.createElement("p");
     empty.className = "at-data-empty";
@@ -428,19 +395,6 @@ function prepareDatabaseListPage(content: HTMLElement): DatabaseLink[] | null {
 
   const workspace = document.createElement("div");
   workspace.className = "at-data-workspace at-database-workspace at-databases-workspace";
-  const head = document.createElement("div");
-  head.className = "at-database-head";
-  const title = document.createElement("h3");
-  title.id = "databases";
-  title.className = "at-database-title";
-  title.textContent = "Databases";
-  const count = document.createElement("span");
-  count.className = "at-database-count";
-  count.textContent = String(entries.length);
-  const total = document.createElement("span");
-  total.className = "at-database-total";
-  head.append(title, count, total);
-  workspace.appendChild(head);
 
   const list = document.createElement("ul");
   list.className = "at-database-list";
@@ -467,7 +421,7 @@ function prepareDatabaseListPage(content: HTMLElement): DatabaseLink[] | null {
   }
   if (entries.length) {
     workspace.appendChild(list);
-    loadDatabaseListStats(listTargets, total);
+    loadDatabaseListStats(listTargets);
   } else {
     const empty = document.createElement("p");
     empty.className = "at-data-empty";
@@ -584,14 +538,14 @@ function setupDataCellNavigation(
     const save = document.createElement("button");
     save.type = "button";
     save.className = "at-inline-save";
-    save.textContent = "Save";
-    save.title = "Save this cell";
-    save.setAttribute("aria-label", "Save this cell");
+    save.textContent = "\u2713";
+    save.dataset.actionLabel = "Save";
+    save.setAttribute("aria-label", "Save changes");
     const cancel = document.createElement("button");
     cancel.type = "button";
     cancel.className = "at-inline-cancel";
-    cancel.textContent = "Cancel";
-    cancel.title = "Discard changes in this cell";
+    cancel.textContent = "\u2715";
+    cancel.dataset.actionLabel = "Cancel";
     cancel.setAttribute("aria-label", "Cancel editing this cell");
     actions.append(save, cancel);
     cell.appendChild(actions);

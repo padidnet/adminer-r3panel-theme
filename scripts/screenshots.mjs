@@ -122,23 +122,50 @@ for (const colorScheme of ["dark", "light"]) {
       errors.push(`${colorScheme}: action search is still inside the sidebar menu`);
     }
     await page.keyboard.press("Control+K");
-    await page.waitForSelector(".at-global-search-panel:not([hidden]) #jump input", {
+    await page.waitForSelector("#breadcrumb.at-action-search-open #jump input", {
       timeout: 5000,
     });
+    await page.waitForSelector("#jump-list li", { timeout: 5000 });
     try {
       await page.waitForFunction(
         () =>
           document.activeElement ===
-          document.querySelector(".at-global-search-panel #jump input"),
+          document.querySelector("#breadcrumb.at-action-search-open #jump input"),
         null,
         { timeout: 2500 },
       );
     } catch {
       errors.push(`${colorScheme}: Ctrl+K did not focus the global search`);
     }
+    if (await page.locator(".at-breadcrumb-trail").isVisible()) {
+      errors.push(`${colorScheme}: breadcrumb trail stayed visible in actions search`);
+    }
+    const allOptions = await page.locator("#jump-list li a").allInnerTexts();
+    if (allOptions.length < 2) {
+      errors.push(`${colorScheme}: global search did not show all options by default`);
+    }
+    const jumpInput = page.locator("#breadcrumb.at-action-search-open #jump input");
+    await jumpInput.fill("orders");
+    await page.waitForTimeout(50);
+    const filteredOptions = await page.locator("#jump-list li a").allInnerTexts();
+    if (
+      !filteredOptions.length ||
+      filteredOptions.some((name) => !name.toLowerCase().includes("orders")) ||
+      filteredOptions.length >= allOptions.length
+    ) {
+      errors.push(`${colorScheme}: global search did not filter options as expected`);
+    }
+    await jumpInput.fill("");
+    await page.waitForTimeout(50);
+    if ((await page.locator("#jump-list li").count()) !== allOptions.length) {
+      errors.push(`${colorScheme}: clearing global search did not restore all options`);
+    }
     await globalSearchToggle.click();
-    if (await page.locator(".at-global-search-panel").isVisible()) {
-      errors.push(`${colorScheme}: global search panel did not close`);
+    if ((await page.locator("#breadcrumb.at-action-search-open").count()) !== 0) {
+      errors.push(`${colorScheme}: global search did not close from the header button`);
+    }
+    if ((await page.locator("#breadcrumb #jump").count()) !== 0) {
+      errors.push(`${colorScheme}: global jump input did not move back out of the breadcrumb`);
     }
   } catch (error) {
     errors.push(`${colorScheme}: global search test failed: ${error.message}`);
@@ -476,6 +503,26 @@ for (const colorScheme of ["dark", "light"]) {
       if (toolsBorder <= 0) {
         errors.push(`${colorScheme}: sidebar tools are not visually separated from table items`);
       }
+      const tablesHeading = page.locator(".at-sidebar-section-heading");
+      if ((await tablesHeading.count()) !== 1) {
+        errors.push(`${colorScheme}: sidebar Tables heading is missing`);
+      } else {
+        if (!(await tablesHeading.innerText()).includes("Tables")) {
+          errors.push(`${colorScheme}: sidebar Tables heading text is wrong`);
+        }
+        const tablesCollapsible = await tablesHeading.evaluate((el) =>
+          Boolean(el.closest(".at-sidebar-section")?.querySelector("button")),
+        );
+        if (tablesCollapsible) {
+          errors.push(`${colorScheme}: sidebar Tables section is still collapsible`);
+        }
+        const badgeBorder = await tablesHeading.locator(".badge").evaluate((el) => {
+          return parseFloat(getComputedStyle(el).borderTopWidth) || 0;
+        });
+        if (badgeBorder <= 0) {
+          errors.push(`${colorScheme}: sidebar table count badge has no border`);
+        }
+      }
       if (
         sidebarSearchBox &&
         sidebarTableBox &&
@@ -756,20 +803,21 @@ for (const colorScheme of ["dark", "light"]) {
         () => {
           const sizes = [...document.querySelectorAll(".at-database-workspace .at-database-size")];
           const rows = [...document.querySelectorAll(".at-database-workspace .at-database-rows")];
-          const total = document.querySelector(".at-database-workspace .at-database-total");
           return (
             sizes.length > 0 &&
             rows.length === sizes.length &&
             sizes.every((el) => (el.textContent || "").trim().length > 0) &&
-            rows.every((el) => (el.textContent || "").trim().length > 0) &&
-            (total?.textContent || "").includes("Database size")
+            rows.every((el) => /^\d+ rows?$/.test((el.textContent || "").trim()))
           );
         },
         null,
         { timeout: 10000 },
       );
     } catch {
-      errors.push(`${colorScheme}: database view did not show table sizes, row counts, and database size`);
+      errors.push(`${colorScheme}: database view did not show table sizes and plain row counts`);
+    }
+    if ((await page.locator(".at-database-head").count()) !== 0) {
+      errors.push(`${colorScheme}: database view still renders the database header block`);
     }
     const databaseLinks = page.locator(".at-database-list a.at-database-link");
     if ((await databaseLinks.count()) < 1) {
@@ -804,6 +852,9 @@ for (const colorScheme of ["dark", "light"]) {
     }
     if ((await page.locator("#content > p.links, #content > h2, #content .plugins").count()) !== 0) {
       errors.push(`${colorScheme}: database list still renders raw server/status clutter`);
+    }
+    if ((await page.locator(".at-database-head").count()) !== 0) {
+      errors.push(`${colorScheme}: database list still renders the database header block`);
     }
     const dbNames = await page
       .locator(".at-databases-workspace a.at-database-open")

@@ -1863,6 +1863,7 @@ body.at-sidebar-collapsed .at-sidebar {
 }
 
 .at-global-search-toggle {
+  position: relative;
   display: inline-flex;
   width: 32px;
   height: 32px;
@@ -1893,6 +1894,18 @@ body.at-sidebar-collapsed .at-sidebar {
   mask-size: contain;
 }
 
+.at-global-search-toggle::after {
+  content: "";
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 2px var(--surface-muted);
+}
+
 .at-global-search-toggle:hover,
 .at-global-search.open .at-global-search-toggle {
   border-color: var(--primary);
@@ -1900,59 +1913,88 @@ body.at-sidebar-collapsed .at-sidebar {
   color: var(--primary-hover);
 }
 
-.at-global-search-panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 120;
-  width: min(320px, calc(100vw - 24px));
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+.at-global-search-toggle:hover::after,
+.at-global-search.open .at-global-search-toggle::after {
+  box-shadow: 0 0 0 2px var(--primary-soft);
 }
 
-.at-global-search-panel[hidden] {
+.at-global-search-host {
   display: none;
 }
 
-.at-global-search-panel #jump {
-  position: relative;
-  order: initial;
+#breadcrumb.at-action-search-open .at-breadcrumb-trail,
+#breadcrumb.at-action-search-open .at-data-filter-form,
+#breadcrumb.at-action-search-open .at-table-search-toggle,
+#breadcrumb.at-action-search-open .at-add-row-button {
+  display: none;
+}
+
+#breadcrumb > #jump.at-global-jump {
+  order: 2;
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
-  width: 100%;
   align-items: center;
+  position: relative;
   margin: 0;
   padding: 0;
 }
 
-.at-global-search-panel #jump::before {
+#breadcrumb .at-global-jump::before {
   left: 10px;
   width: 14px;
   height: 14px;
 }
 
-.at-global-search-panel #jump input[type="search"] {
+#breadcrumb .at-global-jump input[type="search"] {
   width: 100%;
-  height: 34px;
-  padding: 5px 8px 5px 30px;
+  height: 32px;
+  padding: 5px 10px 5px 30px;
   border: 1px solid var(--at-border-strong);
   border-radius: 7px;
   background: var(--input-bg);
   color: var(--text);
+  font: inherit;
   font-size: 13px;
 }
 
-.at-global-search-panel #jump-list {
+#breadcrumb .at-global-jump #jump-list {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   right: 0;
   left: 0;
-  z-index: 130;
-  max-height: min(320px, 60vh);
+  z-index: 120;
+  max-height: min(360px, 60vh);
   margin: 0;
   overflow: auto;
+}
+
+#breadcrumb .at-global-jump #jump-list[hidden] {
+  display: none;
+}
+
+#jump-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 4px;
+}
+
+#jump-list li a {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#jump-list li small {
+  flex: 0 0 auto;
+  color: var(--at-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
 }
 
 .at-action-link {
@@ -2006,8 +2048,23 @@ body.at-sidebar-collapsed .at-sidebar {
   border-top: 1px solid var(--border);
 }
 
-.at-sidebar-section-toggle .badge {
+.at-sidebar-section-toggle .badge,
+.at-sidebar-section-heading .badge {
   margin-inline-start: auto;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.at-sidebar-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px;
+  color: var(--text-muted);
+  font: 700 11px/1.2 var(--font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .at-sidebar .at-sidebar-section-toggle {
@@ -2942,39 +2999,67 @@ body.at-sidebar-collapsed .at-sidebar {
 }
 
 #table.at-data-grid tbody td.at-inline-editing {
+  position: relative;
   padding: 5px 6px;
-  vertical-align: top;
-  white-space: normal;
+  vertical-align: middle;
+  white-space: nowrap;
 }
 
 #table.at-data-grid tbody td.at-inline-editing input,
 #table.at-data-grid tbody td.at-inline-editing textarea {
   min-width: 76px;
+  padding-inline-end: 62px;
 }
 
 .at-inline-actions {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  z-index: 4;
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 4px;
+  gap: 3px;
+  margin: 0;
+  transform: translateY(-50%);
 }
 
 .at-inline-actions button {
+  position: relative;
   display: inline-flex;
+  width: 24px;
   height: 24px;
   align-items: center;
   justify-content: center;
-  padding: 0 8px;
+  padding: 0;
   border: 1px solid var(--at-border-strong);
   border-radius: 6px;
   background: var(--at-surface);
   color: var(--at-text);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
+  font: 700 12px/1 var(--at-font);
   cursor: pointer;
+}
+
+.at-inline-actions button::after {
+  content: attr(data-action-label);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 20;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--at-text);
+  color: var(--at-surface);
+  font: 700 10px/1.2 var(--at-font);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.12s ease;
+}
+
+.at-inline-actions button:hover::after,
+.at-inline-actions button:focus-visible::after {
+  opacity: 1;
 }
 
 .at-inline-actions button.at-inline-save {
@@ -3264,10 +3349,20 @@ body.at-sidebar-collapsed .at-sidebar {
   border-left: 1px solid var(--at-border);
 }
 
-#table.at-data-grid thead th.number,
-#table.at-data-grid thead th.date,
-#table.at-data-grid thead th.datetime {
+#table.at-data-grid thead th,
+#table.at-data-grid tbody td {
+  direction: ltr;
+  text-align: left;
+}
+
+#table.at-data-grid td.at-row-number,
+#table.at-data-grid th.at-row-number {
   text-align: right;
+}
+
+#table.at-data-grid td.at-check-cell,
+#table.at-data-grid thead td.check {
+  text-align: center;
 }
 
 #table.at-data-grid thead th a {
@@ -3361,7 +3456,7 @@ body.at-sidebar-collapsed .at-sidebar {
 #table.at-data-grid tbody td.number,
 #table.at-data-grid tbody td.date,
 #table.at-data-grid tbody td.datetime {
-  text-align: right;
+  text-align: left;
   font-variant-numeric: tabular-nums;
 }
 
