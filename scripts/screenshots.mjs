@@ -1670,9 +1670,8 @@ for (const colorScheme of ["dark", "light"]) {
       }),
     );
     if (
-      importSections.length !== 2 ||
+      importSections.length !== 1 ||
       importSections[0]?.legend !== "file upload" ||
-      importSections[1]?.legend !== "from server" ||
       importSections.some(
         (section) =>
           section.borderTop !== 0 ||
@@ -1689,20 +1688,69 @@ for (const colorScheme of ["dark", "light"]) {
     if (!(await page.locator('.at-import-form input[value="Execute"]').isVisible())) {
       errors.push(`${colorScheme}: import Execute button is missing`);
     }
-    if (!(await page.locator('.at-import-form input[name="webfile"]').isVisible())) {
-      errors.push(`${colorScheme}: import Run file button is missing`);
+    if ((await page.locator('.at-import-form input[name="webfile"]').count()) !== 0) {
+      errors.push(`${colorScheme}: import From server action is still rendered`);
     }
     if ((await page.locator('.at-import-form input[type="checkbox"]').count()) !== 2) {
       errors.push(`${colorScheme}: import options are missing`);
     }
+
+    const failingImport = `CREATE DATABASE \`adminer_demo\`;\n`;
+    await page.locator('.at-import-form input[type="file"]').setInputFiles({
+      name: "ok.sql",
+      mimeType: "application/sql",
+      buffer: Buffer.from(failingImport),
+    });
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 15000 }),
+      page.locator('.at-import-form input[value="Execute"]').click(),
+    ]);
+    await page.waitForSelector(".at-import-form", { timeout: 30000 });
+    await page.waitForTimeout(150);
+    if ((await page.locator("#content > .error").count()) !== 1) {
+      errors.push(`${colorScheme}: failed import did not show its error alert`);
+    }
+    if ((await page.locator("#content > .message").count()) !== 0) {
+      errors.push(`${colorScheme}: failed import still shows a green success message`);
+    }
+    const queryBlock = page.locator(".at-query-block");
+    const expandQuery = page.locator(".at-query-expand");
+    if ((await queryBlock.count()) !== 1 || (await expandQuery.count()) !== 1) {
+      errors.push(`${colorScheme}: failed import query has no expand control`);
+    } else {
+      if ((await expandQuery.getAttribute("aria-expanded")) !== "false") {
+        errors.push(`${colorScheme}: imported query starts expanded`);
+      }
+      await expandQuery.click();
+      await page.waitForTimeout(60);
+      if (
+        !(await queryBlock.evaluate((el) => el.classList.contains("expanded"))) ||
+        (await expandQuery.getAttribute("aria-expanded")) !== "true"
+      ) {
+        errors.push(`${colorScheme}: imported query did not expand`);
+      }
+      await expandQuery.click();
+      await page.waitForTimeout(60);
+      if (await queryBlock.evaluate((el) => el.classList.contains("expanded"))) {
+        errors.push(`${colorScheme}: imported query did not collapse`);
+      }
+    }
+
     await page.goto(`${base}/?server=127.0.0.1&username=adminer_demo&import=`);
     await page.waitForSelector(".at-import-form", { timeout: 30000 });
     await page.waitForTimeout(120);
-    if ((await page.locator("#at-sidebar input[type='search']").count()) !== 0) {
-      errors.push(`${colorScheme}: server-level import shows an unusable sidebar search`);
-    }
     if ((await page.locator(".at-sidebar-query-add").count()) !== 0) {
       errors.push(`${colorScheme}: server-level import shows a query button without a database`);
+    }
+    const importSidebarSearch = page.locator("#at-sidebar input[type='search']");
+    if (
+      (await importSidebarSearch.count()) !== 1 ||
+      (await importSidebarSearch.getAttribute("placeholder")) !== "Search databases"
+    ) {
+      errors.push(`${colorScheme}: server-level import sidebar search is not set to databases`);
+    }
+    if ((await page.locator(".at-sidebar-database-list a").count()) < 1) {
+      errors.push(`${colorScheme}: server-level import sidebar is blank instead of listing databases`);
     }
   } catch (error) {
     errors.push(`${colorScheme}: import page theme test failed: ${error.message}`);

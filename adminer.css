@@ -3997,6 +3997,63 @@ table.layout tr:last-child td {
 
 
 
+/* Imported SQL query blocks */
+.at-query-block {
+  margin: 14px 0 0;
+}
+
+.at-query-block pre {
+  margin: 0;
+  padding: 10px 12px;
+  overflow: hidden;
+  border: 1px solid var(--at-border);
+  border-radius: 8px;
+  background: var(--at-surface-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.at-query-block pre code {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.at-query-block.expanded pre {
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.at-query-block.expanded pre code {
+  overflow: visible;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+
+.at-query-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.at-query-expand {
+  padding: 4px 9px;
+  border: 1px solid var(--at-border);
+  border-radius: 6px;
+  background: var(--at-surface);
+  color: var(--at-primary);
+  font: 600 11.5px/1.2 var(--font);
+  cursor: pointer;
+}
+
+.at-query-expand:hover {
+  border-color: var(--at-primary);
+  background: var(--at-primary-soft);
+  color: var(--primary-hover);
+}
+
 /* Import form */
 #content > form.at-import-form {
   width: 100%;

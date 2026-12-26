@@ -3832,6 +3832,41 @@
     if (!(form instanceof HTMLFormElement)) return;
     form.classList.add("at-import-form");
     for (const h2 of directChildren(content, "h2")) h2.remove();
+    for (const fieldset of Array.from(form.querySelectorAll(":scope > fieldset"))) {
+      if (fieldset.querySelector('input[name="webfile"]')) fieldset.remove();
+    }
+    const children = Array.from(content.children).filter(
+      (child) => child instanceof HTMLElement
+    );
+    if (children.some((child) => child.classList.contains("error"))) {
+      for (const message of children) {
+        if (message.classList.contains("message")) message.remove();
+      }
+    }
+    for (const pre of children) {
+      if (pre.tagName !== "PRE" || !pre.id.startsWith("sql-") || pre.dataset.atQueryReady === "1") {
+        continue;
+      }
+      pre.dataset.atQueryReady = "1";
+      const wrapper = document.createElement("div");
+      wrapper.className = "at-query-block";
+      pre.parentNode?.insertBefore(wrapper, pre);
+      wrapper.appendChild(pre);
+      const toolbar = document.createElement("div");
+      toolbar.className = "at-query-toolbar";
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "at-query-expand";
+      toggle.textContent = "Expand full query";
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.addEventListener("click", () => {
+        const expanded = wrapper.classList.toggle("expanded");
+        toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+        toggle.textContent = expanded ? "Collapse query" : "Expand full query";
+      });
+      toolbar.appendChild(toggle);
+      wrapper.appendChild(toolbar);
+    }
   }
   function prepareModel(navigate) {
     const content = document.getElementById("content");
@@ -3868,9 +3903,23 @@
     const tablePage = loginPage ? null : prepareTablePage(content, breadcrumb, navigate);
     const databasePage = !loginPage && (!tablePage || tablePage.kind === "generic") ? prepareDatabasePage(content) : false;
     const databaseList = !loginPage && !databasePage && (!tablePage || tablePage.kind === "generic") ? prepareDatabaseListPage(content) : null;
-    const databases = databaseList ? databaseList.links : null;
+    let databases = databaseList ? databaseList.links : null;
     const databaseCreate = databaseList ? databaseList.databaseCreate : null;
     const databaseListPage = databaseList !== null;
+    if (!loginPage && !databases && !tables && dbSelect) {
+      const links = [];
+      for (const option of Array.from(dbSelect.options)) {
+        const value = option.value;
+        if (!value) continue;
+        const name = (option.textContent || value).trim() || value;
+        const url = new URL(location.href);
+        url.searchParams.set("db", value);
+        url.searchParams.delete("import");
+        url.searchParams.delete("sql");
+        links.push({ name, href: url.pathname + url.search });
+      }
+      if (links.length) databases = links;
+    }
     if (!databasePage && !databaseListPage && (!tablePage || tablePage.kind === "generic")) {
       prepareCreateTable(content);
       prepareEditFormPage(content);
