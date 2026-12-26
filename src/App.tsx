@@ -347,10 +347,15 @@ function Sidebar(props: { model: AdminerModel }) {
   const [shown, setShown] = createSignal(props.model.tableCount);
   const [loginsCollapsed, setLoginsCollapsed] = createSignal(false);
   const [actionsOpen, setActionsOpen] = createSignal(false);
+  const [createOpen, setCreateOpen] = createSignal(false);
   let actionsWrap!: HTMLDivElement;
+  let createWrap!: HTMLDivElement;
   let tablesHost!: HTMLDivElement;
   let loginsHost!: HTMLDivElement;
-  const createAction = () => props.model.actions.find((action) => action.kind === "create") || null;
+  const createActions = () => props.model.createActions;
+  const singleCreateAction = () =>
+    createActions().length === 1 ? createActions()[0] : null;
+  const hasCreateMenu = () => createActions().length > 1;
   const newQueryAction = () =>
     props.model.actions.find((action) => action.kind === "query") || null;
   const createDatabaseAction = () =>
@@ -369,10 +374,15 @@ function Sidebar(props: { model: AdminerModel }) {
     }
     if (props.model.logins) loginsHost.appendChild(props.model.logins);
     const onDocClick = (event: MouseEvent) => {
-      if (!actionsWrap.contains(event.target as Node)) setActionsOpen(false);
+      const target = event.target as Node;
+      if (!actionsWrap.contains(target)) setActionsOpen(false);
+      if (createWrap && !createWrap.contains(target)) setCreateOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setActionsOpen(false);
+      if (event.key === "Escape") {
+        setActionsOpen(false);
+        setCreateOpen(false);
+      }
     };
     document.addEventListener("click", onDocClick);
     document.addEventListener("keydown", onKey);
@@ -413,7 +423,10 @@ function Sidebar(props: { model: AdminerModel }) {
     <a
       class={`at-action-link at-action-${action.kind}`}
       href={action.href}
-      onClick={() => setActionsOpen(false)}
+      onClick={() => {
+        setActionsOpen(false);
+        setCreateOpen(false);
+      }}
     >
       {action.label}
     </a>
@@ -521,7 +534,7 @@ function Sidebar(props: { model: AdminerModel }) {
                   </a>
                 )}
               </Show>
-              <Show when={createAction()}>
+              <Show when={singleCreateAction()}>
                 {(action) => (
                   <a
                     class="at-sidebar-section-action at-sidebar-table-add"
@@ -532,6 +545,31 @@ function Sidebar(props: { model: AdminerModel }) {
                     <span aria-hidden="true">+</span>
                   </a>
                 )}
+              </Show>
+              <Show when={hasCreateMenu()}>
+                <div class="at-new-menu at-sidebar-create-menu" ref={createWrap}>
+                  <button
+                    type="button"
+                    class="at-sidebar-section-action at-sidebar-table-add at-sidebar-create-button"
+                    aria-haspopup="menu"
+                    aria-expanded={createOpen() ? "true" : "false"}
+                    aria-label="New database item"
+                    title="New database item"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setActionsOpen(false);
+                      setCreateOpen(!createOpen());
+                    }}
+                  >
+                    <span aria-hidden="true">+</span>
+                  </button>
+                  <Show when={createOpen()}>
+                    <div class="at-new-menu-list at-create-menu-list" role="menu">
+                      <For each={createActions()}>{(action) => renderAction(action)}</For>
+                    </div>
+                  </Show>
+                </div>
               </Show>
             </div>
           </div>

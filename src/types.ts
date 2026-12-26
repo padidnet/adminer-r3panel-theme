@@ -1,7 +1,7 @@
 export interface ActionLink {
   href: string;
   label: string;
-  kind: "create" | "database" | "query" | "import" | "export" | "other";
+  kind: "create" | "database" | "query" | "import" | "export" | "schema" | "other";
 }
 
 export interface DatabaseLink {
@@ -43,6 +43,7 @@ export interface AdminerModel {
   tableCount: number;
   databases: DatabaseLink[] | null;
   databaseCreate: ActionLink | null;
+  createActions: ActionLink[];
   jumpSearch: HTMLElement | null;
   logins: HTMLElement | null;
   actions: ActionLink[];

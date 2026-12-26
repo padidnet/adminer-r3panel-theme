@@ -253,14 +253,14 @@ function loadDatabaseListStats(targets: DatabaseListTarget[]): void {
     });
 }
 
-function prepareDatabasePage(content: HTMLElement): boolean {
+function prepareDatabasePage(content: HTMLElement): ActionLink[] | null {
   const heading = content.querySelector<HTMLElement>("#tables-views");
-  if (!heading) return false;
+  if (!heading) return null;
   const section = heading.parentElement;
-  if (!section || !content.contains(section)) return false;
+  if (!section || !content.contains(section)) return null;
   const form = section.querySelector<HTMLFormElement>(":scope > form");
   const table = form?.querySelector<HTMLTableElement>(".scrollable table, table");
-  if (!form || !table) return false;
+  if (!form || !table) return null;
 
   const rows = Array.from(table.querySelectorAll<HTMLTableRowElement>("tbody tr"));
   const entries: Array<{
@@ -319,19 +319,85 @@ function prepareDatabasePage(content: HTMLElement): boolean {
 
   const hiddenInputs = Array.from(form.querySelectorAll<HTMLInputElement>('input[type="hidden"]'));
   const searchFieldset = form.querySelector<HTMLFieldSetElement>(":scope > fieldset");
-  if (searchFieldset) {
-    searchFieldset.classList.add("at-database-search");
-    const legend = searchFieldset.querySelector<HTMLElement>(":scope > legend");
-    if (legend) legend.textContent = "Search table data";
-    for (const input of Array.from(
-      searchFieldset.querySelectorAll<HTMLInputElement>('input[type="search"], input[name="query"]'),
-    )) {
-      input.placeholder = "Search across table data\u2026";
-      input.setAttribute("aria-label", "Search table data");
-    }
-  }
+  const searchOp = searchFieldset?.querySelector<HTMLSelectElement>('select[name="op"]') || null;
+  const searchQuery =
+    searchFieldset?.querySelector<HTMLInputElement>('input[name="query"]') || null;
+  const searchSubmit =
+    searchFieldset?.querySelector<HTMLInputElement>('input[type="submit"][name="search"]') || null;
   const searchResults = form.querySelector<HTMLUListElement>(":scope > ul");
   searchResults?.classList.add("at-database-search-results");
+
+  const breadcrumb = content.querySelector<HTMLElement>("#breadcrumb");
+  if (breadcrumb && searchQuery && !breadcrumb.querySelector(".at-database-search-form")) {
+    const searchForm = document.createElement("form");
+    searchForm.method = "post";
+    searchForm.action = location.pathname + location.search;
+    searchForm.className = "at-data-filter-form at-database-search-form";
+    for (const hidden of hiddenInputs) {
+      const clone = hidden.cloneNode(true) as HTMLInputElement;
+      stripAdminerEvents(clone);
+      searchForm.appendChild(clone);
+    }
+    if (searchOp) {
+      searchOp.classList.add("at-database-search-op");
+      searchOp.setAttribute("aria-label", "Search operator");
+      searchOp.title = "Search operator";
+      stripAdminerEvents(searchOp);
+      searchForm.appendChild(searchOp);
+    }
+    searchQuery.classList.add("at-search-input");
+    searchQuery.placeholder = "Search across table data\u2026";
+    searchQuery.setAttribute("aria-label", "Search table data");
+    stripAdminerEvents(searchQuery);
+    searchForm.appendChild(searchQuery);
+    if (searchSubmit) {
+      searchSubmit.classList.add("at-search-submit");
+      searchSubmit.value = "Search";
+      searchSubmit.setAttribute("aria-label", "Search table data");
+      stripAdminerEvents(searchSubmit);
+      searchForm.appendChild(searchSubmit);
+    } else {
+      const fallback = document.createElement("input");
+      fallback.type = "submit";
+      fallback.className = "at-search-submit";
+      fallback.value = "Search";
+      fallback.setAttribute("aria-label", "Search table data");
+      searchForm.appendChild(fallback);
+    }
+    const trail = document.createElement("span");
+    trail.className = "at-breadcrumb-trail";
+    while (breadcrumb.firstChild) trail.appendChild(breadcrumb.firstChild);
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "at-table-search-toggle at-database-search-toggle";
+    toggle.title = "Search table data";
+    toggle.setAttribute("aria-label", "Search table data");
+    const searchOpen = Boolean(searchResults);
+    toggle.setAttribute("aria-expanded", searchOpen ? "true" : "false");
+    if (searchOpen) breadcrumb.classList.add("at-search-open");
+    toggle.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const open = !breadcrumb.classList.contains("at-search-open");
+      breadcrumb.classList.toggle("at-search-open", open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) {
+        requestAnimationFrame(() => {
+          searchQuery.focus();
+          searchQuery.select();
+        });
+      }
+    });
+    searchQuery.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        breadcrumb.classList.remove("at-search-open");
+        toggle.setAttribute("aria-expanded", "false");
+      }
+    });
+    breadcrumb.appendChild(trail);
+    breadcrumb.appendChild(searchForm);
+    breadcrumb.appendChild(toggle);
+  }
   const footer = form.querySelector<HTMLElement>(":scope > .footer");
   const footerFieldsets = footer
     ? Array.from(footer.querySelectorAll<HTMLFieldSetElement>(":scope > div > fieldset"))
@@ -411,7 +477,6 @@ function prepareDatabasePage(content: HTMLElement): boolean {
 
   form.classList.add("at-database-bulk-form");
   const children: Node[] = [...hiddenInputs];
-  if (searchFieldset) children.push(searchFieldset);
   if (searchResults) children.push(searchResults);
   children.push(toolbar, list, bulk);
   form.replaceChildren(...children);
@@ -461,8 +526,7 @@ function prepareDatabasePage(content: HTMLElement): boolean {
   }
   updateSelection();
 
-  const actionBar = document.createElement("div");
-  actionBar.className = "at-database-actions";
+  const databaseActions: ActionLink[] = [];
   const actionDefs: Array<[string, string]> = [
     ["New table", "create"],
     ["New view", "view"],
@@ -494,12 +558,11 @@ function prepareDatabasePage(content: HTMLElement): boolean {
     const url = new URL(location.href);
     for (const key of actionParams) url.searchParams.delete(key);
     url.searchParams.set(param, "");
-    const link = document.createElement("a");
-    link.className = "btn btn-sm at-database-action";
-    link.dataset.action = param;
-    link.href = url.pathname + url.search;
-    link.textContent = label;
-    actionBar.appendChild(link);
+    databaseActions.push({
+      href: url.pathname + url.search,
+      label,
+      kind: param === "schema" ? "schema" : "create",
+    });
   }
 
   const extras: HTMLElement[] = [];
@@ -518,7 +581,6 @@ function prepareDatabasePage(content: HTMLElement): boolean {
 
   const workspace = document.createElement("div");
   workspace.className = "at-data-workspace at-database-workspace";
-  workspace.appendChild(actionBar);
   workspace.appendChild(form);
   for (const extra of extras) workspace.appendChild(extra);
 
@@ -530,7 +592,7 @@ function prepareDatabasePage(content: HTMLElement): boolean {
   section.replaceWith(workspace);
   content.classList.add("at-database-page");
   loadDatabaseTableSizes(rowTargets);
-  return true;
+  return databaseActions;
 }
 
 interface DatabaseListModel {
@@ -1881,10 +1943,11 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
 
   const breadcrumb = content.querySelector<HTMLElement>("#breadcrumb");
   const tablePage = loginPage ? null : prepareTablePage(content, breadcrumb, navigate);
-  const databasePage =
+  const databaseActions =
     !loginPage && (!tablePage || tablePage.kind === "generic")
       ? prepareDatabasePage(content)
-      : false;
+      : null;
+  const databasePage = databaseActions !== null;
   const databaseList =
     !loginPage && !databasePage && (!tablePage || tablePage.kind === "generic")
       ? prepareDatabaseListPage(content)
@@ -1953,6 +2016,11 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
     tableCount,
     databases,
     databaseCreate,
+    createActions:
+      databaseActions ||
+      (actions.find((action) => action.kind === "create") ? [
+        actions.find((action) => action.kind === "create") as ActionLink,
+      ] : []),
     jumpSearch,
     logins: logins && logins.querySelector("a") ? logins : null,
     actions,

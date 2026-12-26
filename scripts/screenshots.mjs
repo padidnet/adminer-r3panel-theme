@@ -1241,23 +1241,53 @@ for (const colorScheme of ["dark", "light"]) {
     if ((await page.locator(".at-database-workspace .at-database-size").count()) !== 0) {
       errors.push(`${colorScheme}: database view still renders table byte sizes`);
     }
-    const databaseActions = (await page.locator(".at-database-action").allInnerTexts()).map(
-      (text) => text.trim(),
-    );
-    for (const expected of [
-      "New table",
-      "New view",
-      "New procedure",
-      "New function",
-      "New event",
-      "Database schema",
-    ]) {
-      if (!databaseActions.includes(expected)) {
-        errors.push(`${colorScheme}: database view is missing the ${expected} action`);
+    if ((await page.locator(".at-database-actions, .at-database-search").count()) !== 0) {
+      errors.push(`${colorScheme}: database view still renders the old inline action/search bars`);
+    }
+    if ((await page.locator(".at-sidebar-create-button").count()) !== 1) {
+      errors.push(`${colorScheme}: sidebar New item plus menu is missing on the database view`);
+    } else {
+      await page.locator(".at-sidebar-create-button").click();
+      await page.waitForSelector(".at-create-menu-list", { timeout: 5000 });
+      const createEntries = await page.locator(".at-create-menu-list .at-action-link").evaluateAll(
+        (els) => els.map((el) => ({ label: (el.textContent || "").trim(), href: el.getAttribute("href") || "" })),
+      );
+      const expectedActions = [
+        ["New table", "create="],
+        ["New view", "view="],
+        ["New procedure", "procedure="],
+        ["New function", "function="],
+        ["New event", "event="],
+        ["Database schema", "schema="],
+      ];
+      for (const [label, param] of expectedActions) {
+        const entry = createEntries.find((item) => item.label === label);
+        if (!entry || !entry.href.includes(param)) {
+          errors.push(`${colorScheme}: sidebar plus menu is missing ${label}: ${JSON.stringify(createEntries)}`);
+        }
+      }
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(80);
+      if ((await page.locator(".at-create-menu-list").count()) !== 0) {
+        errors.push(`${colorScheme}: sidebar plus menu did not close with Escape`);
       }
     }
-    if ((await page.locator(".at-database-search").count()) !== 1 || !(await page.locator(".at-database-search").isVisible())) {
-      errors.push(`${colorScheme}: database table search form is missing`);
+    if ((await page.locator(".at-database-search-toggle").count()) !== 1) {
+      errors.push(`${colorScheme}: database breadcrumb search toggle is missing`);
+    } else if (await page.locator(".at-database-search-form").isVisible()) {
+      errors.push(`${colorScheme}: database search should start collapsed`);
+    } else {
+      await page.locator(".at-database-search-toggle").click();
+      await page.waitForTimeout(80);
+      if (!(await page.locator(".at-database-search-form").isVisible())) {
+        errors.push(`${colorScheme}: database breadcrumb search did not open`);
+      }
+      if ((await page.locator(".at-database-search-form input[name='query']").count()) !== 1) {
+        errors.push(`${colorScheme}: database breadcrumb search input is missing`);
+      }
+      if ((await page.locator(".at-database-search-form select[name='op']").count()) !== 1) {
+        errors.push(`${colorScheme}: database breadcrumb search operator is missing`);
+      }
     }
     const databaseCheckboxes = page.locator(".at-database-bulk-list input.at-database-select");
     const databaseCheckboxCount = await databaseCheckboxes.count();
@@ -1328,17 +1358,24 @@ for (const colorScheme of ["dark", "light"]) {
       errors.push(`${colorScheme}: database view still renders the database header block`);
     }
     try {
-      const search = page.locator(".at-database-search");
+      const search = page.locator(".at-database-search-form");
+      if (!(await search.isVisible())) {
+        await page.locator(".at-database-search-toggle").click();
+        await page.waitForTimeout(80);
+      }
       await search.locator('input[name="query"]').fill("pending");
       await Promise.all([
         page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 15000 }),
-        search.locator('input[name="search"]').click(),
+        search.locator('input[type="submit"]').click(),
       ]);
       await page.waitForSelector(".at-database-workspace", { timeout: 30000 });
       await page.waitForSelector(".at-database-search-results a", { timeout: 15000 });
       const resultHref = await page.locator(".at-database-search-results a").first().getAttribute("href");
       if (!/[?&]select=orders/.test(resultHref || "") || !/where/.test(resultHref || "")) {
         errors.push(`${colorScheme}: database table search did not return a filtered table link: ${resultHref}`);
+      }
+      if (!(await page.locator("#breadcrumb").evaluate((el) => el.classList.contains("at-search-open")))) {
+        errors.push(`${colorScheme}: database search did not stay open on results`);
       }
     } catch (error) {
       errors.push(`${colorScheme}: database table search failed: ${error.message}`);
