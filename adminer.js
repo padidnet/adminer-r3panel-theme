@@ -1991,9 +1991,9 @@
       const entries = [];
       const tables = Array.from(document.querySelectorAll("#tables li"));
       for (const row of tables) {
-        const select = row.querySelector("a.select");
+        const select = row.querySelector("a.at-table-link, a.select");
         if (!select) continue;
-        const structure = row.querySelector("a.structure");
+        const structure = row.querySelector("a.at-table-structure, a.structure, a.view");
         const name = (structure?.textContent || select.textContent || "").trim();
         const href = select.getAttribute("href") || "";
         if (name && href) entries.push({

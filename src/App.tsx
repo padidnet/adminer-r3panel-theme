@@ -595,9 +595,11 @@ function GlobalSearch(props: {
     const entries: SearchEntry[] = [];
     const tables = Array.from(document.querySelectorAll<HTMLLIElement>("#tables li"));
     for (const row of tables) {
-      const select = row.querySelector<HTMLAnchorElement>("a.select");
+      const select = row.querySelector<HTMLAnchorElement>("a.at-table-link, a.select");
       if (!select) continue;
-      const structure = row.querySelector<HTMLAnchorElement>("a.structure");
+      const structure = row.querySelector<HTMLAnchorElement>(
+        "a.at-table-structure, a.structure, a.view",
+      );
       const name = (structure?.textContent || select.textContent || "").trim();
       const href = select.getAttribute("href") || "";
       if (name && href) entries.push({ name, href, kind: "Table" });
