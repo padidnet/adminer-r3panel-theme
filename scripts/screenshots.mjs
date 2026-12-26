@@ -153,7 +153,7 @@ for (const colorScheme of ["dark", "light"]) {
       filteredOptions.some((name) => !name.toLowerCase().includes("orders")) ||
       filteredOptions.length >= allOptions.length
     ) {
-      errors.push(`${colorScheme}: global search did not filter options as expected`);
+      errors.push(`${colorScheme}: global search did not filter options as expected all=${JSON.stringify(allOptions)} filtered=${JSON.stringify(filteredOptions)}`);
     }
     await jumpInput.fill("");
     await page.waitForTimeout(50);
