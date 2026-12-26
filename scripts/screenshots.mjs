@@ -87,6 +87,15 @@ for (const colorScheme of ["dark", "light"]) {
       throw error;
     }
     await page.waitForTimeout(300);
+    const viewToolsBox = await page.locator(".at-sidebar-tools").boundingBox();
+    const viewCrumbBox = await page.locator("#breadcrumb").boundingBox();
+    if (
+      !viewToolsBox ||
+      !viewCrumbBox ||
+      Math.abs(viewToolsBox.y + viewToolsBox.height - (viewCrumbBox.y + viewCrumbBox.height)) > 1
+    ) {
+      errors.push(`${colorScheme}: ${view.name} sidebar separator does not align with breadcrumb separator`);
+    }
     await page.screenshot({
       path: join(outDir, `${view.name}-${colorScheme}.png`),
       type: "png",
@@ -167,8 +176,15 @@ for (const colorScheme of ["dark", "light"]) {
     errors.push(`${colorScheme}: global search test failed: ${error.message}`);
   }
 
-  // Account dropdown: fixed chevron placement and compact donation note.
+  // Account dropdown: favicon, version, theme selector, donation note, logout.
   try {
+    const favicon = await page.evaluate(() => {
+      const links = [...document.querySelectorAll('link[rel~="icon"]')];
+      return { count: links.length, href: links[0]?.getAttribute("href") || "" };
+    });
+    if (!favicon.href.startsWith("data:image/svg+xml") || favicon.href.includes("data:image/gif")) {
+      errors.push(`${colorScheme}: favicon is not the database brand SVG icon`);
+    }
     const versionText = ((await page.locator(".user-menu-trigger .user-menu-version").innerText()) || "").trim();
     if (!/^Adminer \d+\.\d+\.\d+$/.test(versionText)) {
       errors.push(`${colorScheme}: user menu trigger does not show the Adminer version: ${versionText}`);
@@ -182,12 +198,62 @@ for (const colorScheme of ["dark", "light"]) {
     if (!(await page.locator(".user-menu-chevron").isVisible())) {
       errors.push(`${colorScheme}: account menu chevron is not visible`);
     }
+    const themeOptions = page.locator(".at-theme-option");
+    const themeLabels = await themeOptions.allInnerTexts();
+    if (JSON.stringify(themeLabels) !== JSON.stringify(["System", "Light", "Dark"])) {
+      errors.push(`${colorScheme}: account menu theme options are wrong: ${JSON.stringify(themeLabels)}`);
+    }
+    const systemButton = themeOptions.filter({ hasText: /^System$/ }).first();
+    const lightButton = themeOptions.filter({ hasText: /^Light$/ }).first();
+    const darkButton = themeOptions.filter({ hasText: /^Dark$/ }).first();
+    if ((await systemButton.getAttribute("aria-pressed")) !== "true") {
+      errors.push(`${colorScheme}: System theme is not selected by default`);
+    }
+    const themeState = () =>
+      page.evaluate(() => ({
+        attr: document.documentElement.getAttribute("data-theme"),
+        bg: getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(),
+        scheme: getComputedStyle(document.documentElement).colorScheme,
+      }));
+    await lightButton.click();
+    await page.waitForTimeout(80);
+    const lightState = await themeState();
+    if (lightState.attr !== "light" || lightState.bg !== "#dde5ec" || lightState.scheme !== "light") {
+      errors.push(`${colorScheme}: Light theme selection did not apply: ${JSON.stringify(lightState)}`);
+    }
+    if ((await lightButton.getAttribute("aria-pressed")) !== "true") {
+      errors.push(`${colorScheme}: Light theme option is not marked selected`);
+    }
+    await darkButton.click();
+    await page.waitForTimeout(80);
+    const darkState = await themeState();
+    if (darkState.attr !== "dark" || darkState.bg !== "#151b22" || darkState.scheme !== "dark") {
+      errors.push(`${colorScheme}: Dark theme selection did not apply: ${JSON.stringify(darkState)}`);
+    }
+    await systemButton.click();
+    await page.waitForTimeout(80);
+    const systemState = await themeState();
+    if (
+      systemState.attr !== null ||
+      systemState.scheme !== colorScheme ||
+      systemState.bg !== (colorScheme === "dark" ? "#151b22" : "#dde5ec")
+    ) {
+      errors.push(`${colorScheme}: System theme selection did not restore OS theme: ${JSON.stringify(systemState)}`);
+    }
+    const logoutButton = page.locator(".user-menu-logout");
+    if (
+      (await logoutButton.count()) !== 1 ||
+      !(await logoutButton.isVisible()) ||
+      !((await logoutButton.innerText()) || "").toLowerCase().includes("log out")
+    ) {
+      errors.push(`${colorScheme}: account menu logout button is missing`);
+    }
     await page.locator(".user-menu-trigger").click();
   } catch (error) {
     errors.push(`${colorScheme}: account dropdown test failed: ${error.message}`);
   }
 
-  // Narrow headers hide the brand and shrink the database picker.
+  // Narrow headers keep the brand icon and shrink the database picker.
   try {
     if ((await page.locator(".header-brand .brand-copy").count()) !== 0) {
       errors.push(`${colorScheme}: header still renders brand copy text`);
@@ -197,8 +263,8 @@ for (const colorScheme of ["dark", "light"]) {
     }
     await page.setViewportSize({ width: 720, height: 900 });
     await page.waitForTimeout(100);
-    if (await page.locator(".header-brand").isVisible()) {
-      errors.push(`${colorScheme}: brand stayed visible in a narrow header`);
+    if (!(await page.locator(".header-brand").isVisible())) {
+      errors.push(`${colorScheme}: brand icon is hidden in a narrow header`);
     }
     const narrowDbBox = await page.locator(".at-db-picker .at-dropdown").boundingBox();
     if (narrowDbBox && narrowDbBox.width > 150) {
@@ -217,13 +283,20 @@ for (const colorScheme of ["dark", "light"]) {
   try {
     const quiet = await newContext(colorScheme);
     await quiet.context.addInitScript(() => {
-      window.AdminerThemeConfig = { showDonationNote: false, showCreateDatabase: false };
+      window.AdminerThemeConfig = {
+        showDonationNote: false,
+        showCreateDatabase: false,
+        showLogout: false,
+      };
     });
     await login(quiet.page);
     await quiet.page.locator(".user-menu-trigger").click();
     await quiet.page.waitForSelector(".user-menu-panel", { timeout: 5000 });
     if ((await quiet.page.locator(".user-menu-note").count()) !== 0) {
       errors.push(`${colorScheme}: donation note stayed visible with showDonationNote=false`);
+    }
+    if ((await quiet.page.locator(".user-menu-logout").count()) !== 0) {
+      errors.push(`${colorScheme}: logout stayed visible with showLogout=false`);
     }
     await quiet.page.goto(`${base}/${databasesPath}`);
     await quiet.page.waitForSelector(".at-databases-workspace", { timeout: 30000 });
@@ -233,6 +306,19 @@ for (const colorScheme of ["dark", "light"]) {
     await quiet.context.close();
   } catch (error) {
     errors.push(`${colorScheme}: config opt-out test failed: ${error.message}`);
+  }
+
+  // Verify the generic theme logout button submits Adminer's logout form.
+  try {
+    const logoutContext = await newContext(colorScheme);
+    await login(logoutContext.page);
+    await logoutContext.page.locator(".user-menu-trigger").click();
+    await logoutContext.page.waitForSelector(".user-menu-panel", { timeout: 5000 });
+    await logoutContext.page.locator(".user-menu-logout").click();
+    await logoutContext.page.waitForSelector(".at-login-shell", { timeout: 15000 });
+    await logoutContext.context.close();
+  } catch (error) {
+    errors.push(`${colorScheme}: logout action test failed: ${error.message}`);
   }
 
   // Verify row selection updates Selected (N), bulk actions, and footer visibility.
@@ -253,11 +339,37 @@ for (const colorScheme of ["dark", "light"]) {
         `${colorScheme}: mobile page overflows horizontally (${metrics.docWidth}/${metrics.bodyWidth} vs ${metrics.viewport})`,
       );
     }
-    if (await page.locator(".header-brand").isVisible()) {
-      errors.push(`${colorScheme}: brand is visible in the mobile header`);
+    if (!(await page.locator(".header-brand").isVisible())) {
+      errors.push(`${colorScheme}: brand database icon is hidden in the mobile header`);
     }
     if (await page.locator(".at-db-label").isVisible()) {
       errors.push(`${colorScheme}: database label is visible in the mobile header`);
+    }
+    const mobileContentAlignment = await page.evaluate(() => {
+      const content = document.querySelector(".at-content-slot")?.getBoundingClientRect();
+      const main = document.querySelector(".at-adminer-main")?.getBoundingClientRect();
+      const inner = document.querySelector("#content")?.getBoundingClientRect();
+      const style = document.querySelector("#content")
+        ? getComputedStyle(document.querySelector("#content"))
+        : null;
+      return {
+        contentLeft: content?.left,
+        mainLeft: main?.left,
+        innerLeft: inner?.left,
+        marginLeft: style?.marginLeft,
+      };
+    });
+    if (
+      mobileContentAlignment.contentLeft === undefined ||
+      mobileContentAlignment.mainLeft === undefined ||
+      mobileContentAlignment.innerLeft === undefined ||
+      Math.abs(mobileContentAlignment.contentLeft - mobileContentAlignment.mainLeft) > 1 ||
+      Math.abs(mobileContentAlignment.innerLeft - mobileContentAlignment.contentLeft) > 1 ||
+      mobileContentAlignment.marginLeft !== "0px"
+    ) {
+      errors.push(
+        `${colorScheme}: mobile content is shifted by Adminer's 10px margin: ${JSON.stringify(mobileContentAlignment)}`,
+      );
     }
     const pickerOptions = await page
       .locator('select[name="db"] option')
@@ -557,6 +669,7 @@ for (const colorScheme of ["dark", "light"]) {
           linkPadding: linkStyle.padding,
           linkFontSize: linkStyle.fontSize,
           linkFontWeight: linkStyle.fontWeight,
+          linkBackground: linkStyle.backgroundColor,
         };
       });
       const tablesHeading = page.locator(".at-sidebar-section-heading");
@@ -974,6 +1087,28 @@ for (const colorScheme of ["dark", "light"]) {
   try {
     await page.goto(`${base}/${databasePath}`);
     await page.waitForSelector(".at-database-workspace", { timeout: 30000 });
+    const overviewBackgrounds = await page.evaluate(() => {
+      const style = (sel) => {
+        const el = document.querySelector(sel);
+        return el ? getComputedStyle(el).backgroundColor : null;
+      };
+      return {
+        sidebarRow: style(".at-sidebar-list li"),
+        sidebarLink: style(".at-sidebar-list .at-table-link"),
+        mainRow: style(".at-database-list li"),
+        mainLink: style(".at-database-list .at-database-link"),
+      };
+    });
+    if (
+      !overviewBackgrounds.sidebarRow ||
+      overviewBackgrounds.sidebarRow !== overviewBackgrounds.mainRow ||
+      overviewBackgrounds.sidebarLink !== "rgba(0, 0, 0, 0)" ||
+      overviewBackgrounds.mainLink !== "rgba(0, 0, 0, 0)"
+    ) {
+      errors.push(
+        `${colorScheme}: sidebar and database-view list backgrounds differ: ${JSON.stringify(overviewBackgrounds)}`,
+      );
+    }
     if ((await page.locator(".at-database-workspace table").count()) !== 0) {
       errors.push(`${colorScheme}: database view still renders Adminer's raw stats table`);
     }
@@ -1108,10 +1243,14 @@ for (const colorScheme of ["dark", "light"]) {
           linkPadding: linkStyle.padding,
           linkFontSize: linkStyle.fontSize,
           linkFontWeight: linkStyle.fontWeight,
+          linkBackground: linkStyle.backgroundColor,
         };
       });
       if (dataSidebarRowStyle && JSON.stringify(dbRowStyle) !== JSON.stringify(dataSidebarRowStyle)) {
         errors.push(`${colorScheme}: sidebar Databases rows do not match Tables row styling`);
+      }
+      if (dbRowStyle.linkBackground !== "rgba(0, 0, 0, 0)") {
+        errors.push(`${colorScheme}: sidebar row link has an extra background: ${dbRowStyle.linkBackground}`);
       }
     }
     try {
@@ -1398,6 +1537,36 @@ for (const colorScheme of ["dark", "light"]) {
       .evaluateAll((els) => els.filter((el) => getComputedStyle(el).display === "none").length);
     if (hiddenIconSpans > 0) {
       errors.push(`${colorScheme}: create table field action icons are hidden`);
+    }
+    const partitionSection = await page.locator(".at-create-form > fieldset").evaluate((el) => {
+      const style = getComputedStyle(el);
+      const link = el.querySelector("legend a");
+      const linkStyle = link ? getComputedStyle(link) : null;
+      return {
+        border: parseFloat(style.borderTopWidth) || 0,
+        radius: parseFloat(style.borderTopLeftRadius) || 0,
+        background: style.backgroundColor,
+        linkVisible: Boolean(link && link.getClientRects().length),
+        linkColor: linkStyle?.color || "",
+      };
+    });
+    if (
+      partitionSection.border <= 0 ||
+      partitionSection.radius <= 0 ||
+      partitionSection.background === "rgba(0, 0, 0, 0)" ||
+      !partitionSection.linkVisible
+    ) {
+      errors.push(`${colorScheme}: Partition By does not render as a distinct section: ${JSON.stringify(partitionSection)}`);
+    }
+    await page.locator(".at-create-form > fieldset legend a").click();
+    await page.waitForTimeout(80);
+    if (!(await page.locator("#fieldset-partition").isVisible())) {
+      errors.push(`${colorScheme}: Partition By section did not expand`);
+    }
+    await page.locator(".at-create-form > fieldset legend a").click();
+    await page.waitForTimeout(80);
+    if (await page.locator("#fieldset-partition").isVisible()) {
+      errors.push(`${colorScheme}: Partition By section did not collapse`);
     }
 
     await page.goto(`${base}/?server=127.0.0.1&username=adminer_demo&db=adminer_demo&create=orders`);

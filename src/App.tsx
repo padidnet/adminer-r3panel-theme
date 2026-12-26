@@ -13,7 +13,15 @@ import { Avatar } from "./ui/Avatar";
 import { BrandMark } from "./ui/Brand";
 import { Button } from "./ui/Button";
 import { TabBar } from "./ui/Feedback";
-import { showCreateDatabase, showDonationNote, themeBrand } from "./config";
+import {
+  setThemeMode,
+  showCreateDatabase,
+  showDonationNote,
+  showLogout,
+  themeBrand,
+  themeMode,
+  type ThemeMode,
+} from "./config";
 import type { ActionLink, AdminerModel, StructureSection } from "./types";
 
 function SidebarIcon() {
@@ -198,6 +206,20 @@ function UserMenu(props: { model: AdminerModel }) {
     });
   });
   const username = () => props.model.username || "Account";
+  const themeOptions: Array<{ value: ThemeMode; label: string }> = [
+    { value: "system", label: "System" },
+    { value: "light", label: "Light" },
+    { value: "dark", label: "Dark" },
+  ];
+  const logout = () => {
+    const form = props.model.logoutForm;
+    if (!form) return;
+    const submit = form.querySelector<HTMLInputElement>('input[name="logout"]');
+    setOpen(false);
+    if (submit && typeof form.requestSubmit === "function") form.requestSubmit(submit);
+    else if (submit) submit.click();
+    else form.submit();
+  };
   return (
     <div class="user-menu at-user-menu" ref={wrap}>
       <button
@@ -229,6 +251,26 @@ function UserMenu(props: { model: AdminerModel }) {
               </div>
             )}
           </Show>
+          <div class="at-dropdown-row at-theme-row">
+            <span class="user-menu-role-label">Theme</span>
+            <div class="at-theme-options" role="group" aria-label="Theme">
+              <For each={themeOptions}>
+                {(option) => (
+                  <button
+                    type="button"
+                    class={`at-theme-option${themeMode() === option.value ? " active" : ""}`}
+                    aria-pressed={themeMode() === option.value ? "true" : "false"}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setThemeMode(option.value);
+                    }}
+                  >
+                    {option.label}
+                  </button>
+                )}
+              </For>
+            </div>
+          </div>
           <Show when={props.model.donationHref && showDonationNote()}>
             <div class="user-menu-divider" aria-hidden="true" />
             <p class="user-menu-note">
@@ -241,6 +283,12 @@ function UserMenu(props: { model: AdminerModel }) {
                 Donate
               </a>
             </p>
+          </Show>
+          <Show when={props.model.logoutForm && showLogout()}>
+            <div class="user-menu-divider" aria-hidden="true" />
+            <button type="button" class="user-menu-logout" role="menuitem" onClick={logout}>
+              <span>Log out</span>
+            </button>
           </Show>
         </div>
       </Show>

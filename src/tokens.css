@@ -47,7 +47,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme]) {
     color-scheme: dark;
     --logo-light: #86aac7;
     --logo-dark: #597a97;
@@ -92,3 +92,48 @@
     --code-text: #d6e1ea;
   }
 }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --logo-light: #86aac7;
+    --logo-dark: #597a97;
+    --bg: #151b22;
+    --surface: #1c242d;
+    --surface-muted: #232d37;
+    --sidebar: #10151b;
+    --sidebar-muted: #93a2b3;
+    --text: #e5ecf3;
+    --text-muted: #97a8b9;
+    --border: #303c48;
+    --border-strong: #435363;
+    --primary: #7399b8;
+    --primary-hover: #91b2ce;
+    --primary-contrast: #0e141a;
+    --primary-soft: #263746;
+    --danger: #e07474;
+    --danger-soft: #351f23;
+    --danger-border: #582f35;
+    --danger-hover: #ec9191;
+    --on-danger: #180a0a;
+    --good: #62c490;
+    --good-soft: #1c352a;
+    --warn: #d8a866;
+    --warn-soft: #352b1d;
+    --info: #73bfd2;
+    --info-soft: #1c3037;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    --login-bg: linear-gradient(145deg, #10151b 0%, #19222b 55%, #10151b 100%);
+    --brand-mark-bg: #202b36;
+    --brand-mark-ring: rgba(115, 153, 184, 0.22);
+    --focus-ring: rgba(115, 153, 184, 0.42);
+    --input-bg: #1a222b;
+    --field-label: #c3cfdb;
+    --badge-bg: #2d3a47;
+    --badge-text: #d3dfeb;
+    --notice-bg: #192c34;
+    --notice-border: #2c4b57;
+    --notice-text: #c8e0e8;
+    --backdrop: rgba(0, 0, 0, 0.68);
+    --code-bg: #0c1116;
+    --code-text: #d6e1ea;
+  }

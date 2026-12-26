@@ -1,7 +1,7 @@
 import { render } from "solid-js/web";
 import "./tokens.css";
 import "./adminer.css";
-import { initThemeConfig } from "./config";
+import { brandFavicon, initThemeConfig } from "./config";
 import { AdminerApp } from "./App";
 import { prepareModel } from "./adapter";
 import {
@@ -154,7 +154,23 @@ function installNavigation(): void {
   });
 }
 
+function installFavicon(): void {
+  const href = brandFavicon();
+  const links = Array.from(document.head.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]'));
+  let icon = links.shift();
+  if (!icon) {
+    icon = document.createElement("link");
+    icon.rel = "icon";
+    document.head.appendChild(icon);
+  }
+  for (const extra of links) extra.remove();
+  icon.removeAttribute("type");
+  icon.removeAttribute("sizes");
+  icon.href = href;
+}
+
 function boot(): void {
+  installFavicon();
   markBaseGlobalsReady();
   mountShell();
 }
