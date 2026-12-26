@@ -133,6 +133,7 @@ const views = [
 for (const colorScheme of ["dark", "light"]) {
   const { context, page } = await newContext(colorScheme);
   let dataSidebarRowStyle = null;
+  let newRowButtonColors = null;
   await login(page);
   for (const view of views) {
     const target = `${base}/${view.path}`;
@@ -145,6 +146,12 @@ for (const colorScheme of ["dark", "light"]) {
       throw error;
     }
     await page.waitForTimeout(300);
+    if (
+      ["adminer-structure", "adminer-create-table"].includes(view.name) &&
+      (await page.locator("#breadcrumb .at-breadcrumb-actions").count()) !== 0
+    ) {
+      errors.push(`${colorScheme}: ${view.name} still shows breadcrumb database actions`);
+    }
     const viewToolsBox = await page.locator(".at-sidebar-tools").boundingBox();
     const viewCrumbBox = await page.locator("#breadcrumb").boundingBox();
     if (
@@ -454,25 +461,24 @@ for (const colorScheme of ["dark", "light"]) {
       errors.push(`${colorScheme}: in-table search toggle is missing`);
     }
     const mobileTableSearchBox = await page.locator(".at-table-search-toggle").boundingBox();
-    const mobileQueryBox = await page.locator("#breadcrumb .at-breadcrumb-query").boundingBox();
-    const mobileCreateBox = await page.locator("#breadcrumb .at-breadcrumb-create-button").boundingBox();
     const mobileAddRowBox = await page.locator(".at-add-row-button").boundingBox();
     if (
       !mobileTableSearchBox ||
-      !mobileQueryBox ||
-      !mobileCreateBox ||
       !mobileAddRowBox ||
-      mobileQueryBox.x < mobileTableSearchBox.x + mobileTableSearchBox.width - 1 ||
-      mobileCreateBox.x < mobileQueryBox.x + mobileQueryBox.width - 1 ||
-      mobileAddRowBox.x < mobileCreateBox.x + mobileCreateBox.width - 1 ||
-      Math.max(mobileTableSearchBox.y, mobileQueryBox.y, mobileCreateBox.y, mobileAddRowBox.y) -
-        Math.min(mobileTableSearchBox.y, mobileQueryBox.y, mobileCreateBox.y, mobileAddRowBox.y) >
-        3
+      mobileAddRowBox.x < mobileTableSearchBox.x ||
+      Math.abs(mobileTableSearchBox.y - mobileAddRowBox.y) > 3 ||
+      mobileAddRowBox.x - (mobileTableSearchBox.x + mobileTableSearchBox.width) > 20
     ) {
-      errors.push(`${colorScheme}: in-table search, database actions, and Add row are not aligned in order`);
+      errors.push(`${colorScheme}: in-table search button is not next to New Row`);
     }
     if (!(await page.locator(".at-add-row-button").isVisible())) {
-      errors.push(`${colorScheme}: Add row is missing on the editable mobile table`);
+      errors.push(`${colorScheme}: New Row is missing on the editable mobile table`);
+    }
+    if (((await page.locator(".at-add-row-button").innerText()) || "").trim() !== "New Row") {
+      errors.push(`${colorScheme}: Add row button is not labeled New Row on mobile`);
+    }
+    if ((await page.locator("#breadcrumb .at-breadcrumb-actions").count()) !== 0) {
+      errors.push(`${colorScheme}: table view shows database actions on mobile`);
     }
     if (await page.locator('.at-data-filter-form input[name="where[0][val]"]').isVisible()) {
       errors.push(`${colorScheme}: search input should be hidden until search icon is clicked`);
@@ -594,10 +600,7 @@ for (const colorScheme of ["dark", "light"]) {
         Math.min(...mobileButtons.map((box) => box.top)) >
         3
     ) {
-      errors.push(`${colorScheme}: mobile Search/Advanced/Add row are not compact in one row`);
-    }
-    if (await page.locator("#breadcrumb .at-breadcrumb-actions").isVisible()) {
-      errors.push(`${colorScheme}: mobile search mode should hide database actions`);
+      errors.push(`${colorScheme}: mobile Search/Advanced/New Row are not compact in one row`);
     }
 
     if ((await page.locator(".at-filter-more-toggle").innerText()).trim() !== "Advanced") {
@@ -659,9 +662,6 @@ for (const colorScheme of ["dark", "light"]) {
     if (!(await page.locator(".at-breadcrumb-trail").isVisible())) {
       errors.push(`${colorScheme}: closing search did not restore the mobile breadcrumbs`);
     }
-    if (!(await page.locator("#breadcrumb .at-breadcrumb-actions").isVisible())) {
-      errors.push(`${colorScheme}: closing search did not restore the mobile database actions`);
-    }
   } catch (error) {
     errors.push(`${colorScheme}: mobile layout test failed: ${error.message}`);
   }
@@ -687,7 +687,10 @@ for (const colorScheme of ["dark", "light"]) {
       crumbBox &&
       Math.abs(addRowBox.x + addRowBox.width - (crumbBox.x + crumbBox.width)) > 2
     ) {
-      errors.push(`${colorScheme}: Add row is not at the end of the breadcrumbs`);
+      errors.push(`${colorScheme}: New Row is not at the end of the breadcrumbs`);
+    }
+    if (sidebarBox && sidebarBox.height > 761) {
+      errors.push(`${colorScheme}: sidebar pane exceeds its maximum height: ${sidebarBox.height}`);
     }
     if (sidebarBox && headerLeftBox && Math.abs(sidebarBox.x - headerLeftBox.x) > 1) {
       errors.push(`${colorScheme}: floating sidebar is not aligned with the header content`);
@@ -787,54 +790,38 @@ for (const colorScheme of ["dark", "light"]) {
         if ((await page.locator(".at-sidebar-refresh").count()) !== 0) {
           errors.push(`${colorScheme}: sidebar refresh button is still present`);
         }
-        const crumbActions = page.locator("#breadcrumb .at-breadcrumb-actions");
-        const queryAdd = crumbActions.locator(".at-breadcrumb-query");
-        if ((await crumbActions.count()) !== 1 || !(await crumbActions.isVisible())) {
-          errors.push(`${colorScheme}: breadcrumb database actions are missing on the data view`);
-        }
-        if ((await queryAdd.count()) !== 1 || !(await queryAdd.isVisible())) {
-          errors.push(`${colorScheme}: breadcrumb >_ query button is missing on the data view`);
-        } else {
-          if (((await queryAdd.innerText()) || "").trim() !== ">_") {
-            errors.push(`${colorScheme}: breadcrumb query button is not a >_ glyph`);
-          }
-          const queryHref = await queryAdd.getAttribute("href");
-          if (!/[?&]sql=/.test(queryHref || "")) {
-            errors.push(`${colorScheme}: breadcrumb query button does not target sql: ${queryHref}`);
-          }
-        }
-        const addTable = crumbActions.locator(".at-breadcrumb-create-button");
-        if ((await addTable.count()) !== 1 || !(await addTable.isVisible())) {
-          errors.push(`${colorScheme}: breadcrumb New table plus button is missing on the data view`);
-        } else {
-          if (((await addTable.innerText()) || "").trim() !== "+") {
-            errors.push(`${colorScheme}: breadcrumb New table button is not a plus icon`);
-          }
-          const addHref = await addTable.getAttribute("href");
-          if (!/[?&]create=/.test(addHref || "")) {
-            errors.push(`${colorScheme}: breadcrumb New table button does not target create: ${addHref}`);
-          }
-        }
-        const searchToggle = page.locator("#breadcrumb .at-table-search-toggle");
-        const searchBox = await searchToggle.boundingBox();
-        const queryBox = await queryAdd.boundingBox();
-        const plusBox = await addTable.boundingBox();
-        const rowAddBox = await page.locator("#breadcrumb .at-add-row-button").boundingBox();
         if (
-          !searchBox ||
-          !queryBox ||
-          !plusBox ||
-          !rowAddBox ||
-          queryBox.x < searchBox.x + searchBox.width - 1 ||
-          plusBox.x < queryBox.x + queryBox.width - 1 ||
-          rowAddBox.x < plusBox.x + plusBox.width - 1 ||
-          Math.max(searchBox.y, queryBox.y, plusBox.y, rowAddBox.y) -
-            Math.min(searchBox.y, queryBox.y, plusBox.y, rowAddBox.y) >
-            2
+          (await page.locator(
+            "#breadcrumb .at-breadcrumb-actions, #breadcrumb .at-breadcrumb-query, #breadcrumb .at-breadcrumb-create-button",
+          ).count()) !== 0
         ) {
-          errors.push(
-            `${colorScheme}: breadcrumb database actions are not ordered after search and before Add row`,
-          );
+          errors.push(`${colorScheme}: table data view still shows breadcrumb database actions`);
+        }
+        const newRowButton = page.locator("#breadcrumb .at-add-row-button");
+        if ((await newRowButton.count()) !== 1 || !(await newRowButton.isVisible())) {
+          errors.push(`${colorScheme}: New Row button is missing on the data view`);
+        } else {
+          if (((await newRowButton.innerText()) || "").trim() !== "New Row") {
+            errors.push(`${colorScheme}: Add row button is not renamed New Row`);
+          }
+          newRowButtonColors = await newRowButton.evaluate((el) => {
+            const style = getComputedStyle(el);
+            return {
+              background: style.backgroundColor,
+              border: style.borderTopColor,
+              color: style.color,
+            };
+          });
+          const searchBox = await page.locator("#breadcrumb .at-table-search-toggle").boundingBox();
+          const newRowBox = await newRowButton.boundingBox();
+          if (
+            !searchBox ||
+            !newRowBox ||
+            Math.abs(searchBox.y - newRowBox.y) > 2 ||
+            newRowBox.x < searchBox.x + searchBox.width - 1
+          ) {
+            errors.push(`${colorScheme}: New Row is not aligned after the search button`);
+          }
         }
       }
       const ellipsis = page.locator(".at-new-ellipsis");
@@ -925,7 +912,9 @@ for (const colorScheme of ["dark", "light"]) {
   await firstRowCheckbox.check();
   try {
     await page.waitForFunction(
-      () => (document.querySelector("#selected")?.textContent || "").trim() === "(1)",
+      () =>
+        (document.querySelector("#selected")?.textContent || "").trim() === "(1)" &&
+        (document.querySelector("#selected2")?.textContent || "").trim() === "(1)",
       null,
       { timeout: 5000 },
     );
@@ -933,18 +922,51 @@ for (const colorScheme of ["dark", "light"]) {
       errors.push(`${colorScheme}: bulk action footer stayed hidden after selecting a row`);
     }
     if (!(await dataExport.isVisible())) {
-      errors.push(`${colorScheme}: data export controls did not appear after row selection`);
+      errors.push(`${colorScheme}: data export section did not appear after row selection`);
     } else {
-      if (!(await dataExport.locator("legend").innerText()).toLowerCase().includes("export")) {
-        errors.push(`${colorScheme}: data export legend is missing`);
+      const exportLegend = dataExport.locator("legend");
+      const exportLegendText = ((await exportLegend.innerText()) || "").replace(/\s+/g, " ").trim();
+      if (!/export/i.test(exportLegendText) || !/\(1\)/.test(exportLegendText)) {
+        errors.push(`${colorScheme}: data export legend is missing its title/count: ${exportLegendText}`);
       }
-      if (await page.locator("#fieldset-export").isVisible()) {
-        errors.push(`${colorScheme}: data export controls start expanded`);
+      if ((await exportLegend.locator("a").count()) !== 0) {
+        errors.push(`${colorScheme}: data export legend is still an expand/collapse toggle`);
       }
-      await dataExport.locator("legend a").click();
-      await page.waitForTimeout(100);
-      if (!(await page.locator("#fieldset-export").isVisible())) {
-        errors.push(`${colorScheme}: data export controls did not expand`);
+      const exportLegendStyle = await exportLegend.evaluate((el) => {
+        const style = getComputedStyle(el);
+        const other = el
+          .closest(".at-result-footer")
+          ?.querySelector("fieldset:not(.at-data-export) > legend");
+        const otherStyle = other ? getComputedStyle(other) : null;
+        const controls = el
+          .closest("fieldset")
+          ?.querySelector("#fieldset-export");
+        return {
+          fontSize: style.fontSize,
+          fontWeight: style.fontWeight,
+          letterSpacing: style.letterSpacing,
+          textTransform: style.textTransform,
+          color: style.color,
+          matchesOther:
+            Boolean(otherStyle) &&
+            otherStyle.fontSize === style.fontSize &&
+            otherStyle.fontWeight === style.fontWeight &&
+            otherStyle.letterSpacing === style.letterSpacing &&
+            otherStyle.textTransform === style.textTransform &&
+            otherStyle.color === style.color,
+          controlsHidden: controls?.classList.contains("hidden") ?? true,
+          controlsDisplay: controls ? getComputedStyle(controls).display : "none",
+        };
+      });
+      if (!exportLegendStyle.matchesOther) {
+        errors.push(`${colorScheme}: data export title style does not match the other footer section title`);
+      }
+      if (
+        exportLegendStyle.controlsHidden ||
+        exportLegendStyle.controlsDisplay === "none" ||
+        !(await page.locator("#fieldset-export").isVisible())
+      ) {
+        errors.push(`${colorScheme}: data export controls are not always visible with selection`);
       }
       if (
         (await page.locator('#fieldset-export select[name="output"]').count()) !== 1 ||
@@ -952,11 +974,6 @@ for (const colorScheme of ["dark", "light"]) {
         (await page.locator('#fieldset-export input[name="export"]').count()) !== 1
       ) {
         errors.push(`${colorScheme}: data export controls are incomplete`);
-      }
-      await dataExport.locator("legend a").click();
-      await page.waitForTimeout(80);
-      if (await page.locator("#fieldset-export").isVisible()) {
-        errors.push(`${colorScheme}: data export controls did not collapse`);
       }
     }
   } catch (error) {
@@ -1119,7 +1136,7 @@ for (const colorScheme of ["dark", "light"]) {
         Math.min(...desktopButtons.map((box) => box.top)) >
         3
     ) {
-      errors.push(`${colorScheme}: desktop Search/Advanced/Add row are not in one compact row`);
+      errors.push(`${colorScheme}: desktop Search/Advanced/New Row are not in one compact row`);
     }
     if (await page.locator(".at-filter-more").isVisible()) {
       errors.push(`${colorScheme}: advanced filter panel should start collapsed`);
@@ -1247,6 +1264,47 @@ for (const colorScheme of ["dark", "light"]) {
     errors.push(`${colorScheme}: read-only table and lazy pagination test failed: ${error.message}`);
   }
 
+  // Verify the data pagination footer only shows when more than one page exists.
+  try {
+    await page.goto(`${base}/${dataPath}`);
+    await page.waitForSelector(".at-data-workspace", { timeout: 30000 });
+    const dataPagination = page.locator(".at-data-pagination");
+    if (!(await dataPagination.isVisible())) {
+      errors.push(`${colorScheme}: multi-page table pagination footer is hidden`);
+    }
+    const pagedRowCount = await page.locator("#table tbody tr").count();
+    await page.locator(".at-page-size select").selectOption("50");
+    await page.waitForTimeout(100);
+    if (
+      (await dataPagination.isVisible()) ||
+      !(await dataPagination.evaluate((el) => el.hidden)) ||
+      (await page.locator("#table tbody tr:visible").count()) !== pagedRowCount
+    ) {
+      errors.push(`${colorScheme}: pagination footer stayed visible when only one page remained`);
+    }
+    await page.locator(".at-page-size select").evaluate((select) => {
+      select.value = "25";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await page.waitForTimeout(100);
+    if (!(await dataPagination.isVisible())) {
+      errors.push(`${colorScheme}: pagination footer did not return when multiple pages existed again`);
+    }
+    await page.goto(`${base}/?server=127.0.0.1&username=adminer_demo&db=adminer_demo&select=products`);
+    await page.waitForSelector(".at-data-workspace", { timeout: 30000 });
+    const singlePageRows = await page.locator("#table tbody tr").count();
+    if (
+      singlePageRows < 1 ||
+      (await page.locator(".at-data-pagination").isVisible()) ||
+      !(await page.locator(".at-data-pagination").evaluate((el) => el.hidden)) ||
+      (await page.locator("#table tbody tr:visible").count()) !== singlePageRows
+    ) {
+      errors.push(`${colorScheme}: single-page table still shows the pagination footer`);
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: single-page pagination test failed: ${error.message}`);
+  }
+
   // Verify the simplified database overview links to table data and hides the
   // raw Adminer search/stats/bulk action clutter.
   try {
@@ -1303,6 +1361,12 @@ for (const colorScheme of ["dark", "light"]) {
       if (((await overviewQuery.innerText()) || "").trim() !== ">_") {
         errors.push(`${colorScheme}: database breadcrumb query button is not a >_ glyph`);
       }
+      if (
+        (await overviewQuery.getAttribute("title")) !== "Query" ||
+        (await overviewQuery.getAttribute("aria-label")) !== "Query"
+      ) {
+        errors.push(`${colorScheme}: database breadcrumb query button is not titled Query`);
+      }
       const queryHref = await overviewQuery.getAttribute("href");
       if (!/[?&]sql=/.test(queryHref || "")) {
         errors.push(`${colorScheme}: database breadcrumb query button does not target sql: ${queryHref}`);
@@ -1310,8 +1374,43 @@ for (const colorScheme of ["dark", "light"]) {
     }
     const overviewCreate = page.locator("#breadcrumb .at-breadcrumb-create-button");
     if ((await overviewCreate.count()) !== 1 || !(await overviewCreate.isVisible())) {
-      errors.push(`${colorScheme}: breadcrumb New item plus menu is missing on the database view`);
+      errors.push(`${colorScheme}: breadcrumb New item menu is missing on the database view`);
     } else {
+      const createGlyph = (await overviewCreate.locator(".at-breadcrumb-action-glyph").innerText()).trim();
+      const createLabel = (await overviewCreate.locator(".at-breadcrumb-action-label").innerText())
+        .replace(/\s+/g, " ")
+        .trim();
+      if (createGlyph !== "+" || createLabel !== "New ...") {
+        errors.push(
+          `${colorScheme}: breadcrumb create menu is not labeled '+ New ...': ${createGlyph} / ${createLabel}`,
+        );
+      }
+      if (newRowButtonColors) {
+        const actionColors = await page.evaluate(() => {
+          const colors = (selector) => {
+            const el = document.querySelector(selector);
+            if (!el) return null;
+            const style = getComputedStyle(el);
+            return {
+              background: style.backgroundColor,
+              border: style.borderTopColor,
+              color: style.color,
+            };
+          };
+          return {
+            query: colors("#breadcrumb .at-breadcrumb-query"),
+            create: colors("#breadcrumb .at-breadcrumb-create-button"),
+          };
+        });
+        if (
+          JSON.stringify(actionColors.query) !== JSON.stringify(newRowButtonColors) ||
+          JSON.stringify(actionColors.create) !== JSON.stringify(newRowButtonColors)
+        ) {
+          errors.push(
+            `${colorScheme}: database breadcrumb actions do not match New Row colors: ${JSON.stringify(actionColors)} vs ${JSON.stringify(newRowButtonColors)}`,
+          );
+        }
+      }
       const searchBox = await page.locator("#breadcrumb .at-database-search-toggle").boundingBox();
       const queryBox = await overviewQuery.boundingBox();
       const createBox = await overviewCreate.boundingBox();
@@ -1900,6 +1999,9 @@ for (const colorScheme of ["dark", "light"]) {
     if ((await page.locator("#content > h2").count()) !== 0) {
       errors.push(`${colorScheme}: edit form still renders a duplicate page heading`);
     }
+    if ((await page.locator("#breadcrumb .at-breadcrumb-actions").count()) !== 0) {
+      errors.push(`${colorScheme}: edit form page shows database breadcrumb actions`);
+    }
     const layoutStyle = await page.locator(".at-edit-form table.layout").evaluate((el) => {
       const style = getComputedStyle(el);
       return {
@@ -2015,6 +2117,9 @@ for (const colorScheme of ["dark", "light"]) {
     await page.waitForSelector(".at-create-form", { timeout: 30000 });
     if ((await page.locator("#content > h2").count()) !== 0) {
       errors.push(`${colorScheme}: create table form still renders a duplicate page heading`);
+    }
+    if ((await page.locator("#breadcrumb .at-breadcrumb-actions").count()) !== 0) {
+      errors.push(`${colorScheme}: create table page shows database breadcrumb actions`);
     }
     const createFormBox = await page.locator(".at-create-form").boundingBox();
     const createContentBox = await page.locator("#content").boundingBox();
@@ -2340,6 +2445,9 @@ for (const colorScheme of ["dark", "light"]) {
     await page.waitForTimeout(150);
     if ((await page.locator("#content > h2").count()) !== 0) {
       errors.push(`${colorScheme}: SQL command still renders a duplicate heading`);
+    }
+    if ((await page.locator("#breadcrumb .at-breadcrumb-actions").count()) !== 0) {
+      errors.push(`${colorScheme}: SQL command page shows database breadcrumb actions`);
     }
     const sqlCard = await formCardMetrics(page, ".at-sql-form");
     if (

@@ -374,8 +374,8 @@ function BreadcrumbActions(props: { model: AdminerModel }) {
           <a
             class="at-breadcrumb-action at-breadcrumb-query"
             href={action().href}
-            title={action().label || "New query"}
-            aria-label={action().label || "New query"}
+            title="Query"
+            aria-label="Query"
           >
             <span class="at-query-glyph" aria-hidden="true">&gt;_</span>
           </a>
@@ -386,10 +386,11 @@ function BreadcrumbActions(props: { model: AdminerModel }) {
           <a
             class="at-breadcrumb-action at-breadcrumb-create-button"
             href={action().href}
-            title={action().label || "New table"}
-            aria-label={action().label || "New table"}
+            title={action().label || "New ..."}
+            aria-label={action().label || "New ..."}
           >
-            <span aria-hidden="true">+</span>
+            <span class="at-breadcrumb-action-glyph" aria-hidden="true">+</span>
+            <span class="at-breadcrumb-action-label">New ...</span>
           </a>
         )}
       </Show>
@@ -400,15 +401,16 @@ function BreadcrumbActions(props: { model: AdminerModel }) {
             class="at-breadcrumb-action at-breadcrumb-create-button"
             aria-haspopup="menu"
             aria-expanded={createOpen() ? "true" : "false"}
-            aria-label="New database item"
-            title="New database item"
+            aria-label="New ..."
+            title="New ..."
             onClick={(event) => {
               event.preventDefault();
               event.stopPropagation();
               setCreateOpen(!createOpen());
             }}
           >
-            <span aria-hidden="true">+</span>
+            <span class="at-breadcrumb-action-glyph" aria-hidden="true">+</span>
+            <span class="at-breadcrumb-action-label">New ...</span>
           </button>
           <Show when={createOpen()}>
             <div class="at-new-menu-list at-create-menu-list" role="menu">
@@ -676,7 +678,11 @@ function Pagination(props: {
   };
 
   return (
-    <div class="at-data-pagination" aria-busy={loading() ? "true" : "false"}>
+    <div
+      class="at-data-pagination"
+      hidden={pages() <= 1}
+      aria-busy={loading() ? "true" : "false"}
+    >
       <span class="at-pagination-info">{info()}</span>
       <div class="at-pagination-controls">
         <label class="at-page-size">

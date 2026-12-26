@@ -1416,7 +1416,7 @@
     })();
   }
   delegateEvents(["click"]);
-  var _tmpl$ = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><rect x=2 y=2.5 width=12 height=11 rx=2 stroke=currentColor stroke-width=1.6></rect><path d="M6 2.5v11"stroke=currentColor stroke-width=1.6>`), _tmpl$2 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><path d="m4 6 4 4 4-4"stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round>`), _tmpl$3 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=7 cy=7 r=4.2 stroke=currentColor stroke-width=1.6></circle><path d="m10.2 10.2 3.3 3.3"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$4 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><rect x=1.8 y=2.5 width=12.4 height=8.8 rx=1.5 stroke=currentColor stroke-width=1.6></rect><path d="M5.5 14h5M8 11.3V14"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$5 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=8 cy=8 r=2.8 stroke=currentColor stroke-width=1.6></circle><path d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$6 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><path d="M13.2 9.9A5.6 5.6 0 0 1 6.1 2.8a5.7 5.7 0 1 0 7.1 7.1z"stroke=currentColor stroke-width=1.6 stroke-linejoin=round>`), _tmpl$7 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><path d="M6 2.5H3.2v11H6M9 5l3 3-3 3M12 8H6"stroke=currentColor stroke-width=1.6 stroke-linecap=round stroke-linejoin=round>`), _tmpl$8 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=8 cy=8 r=6 stroke=currentColor stroke-width=1.6></circle><path d="M2 8h12M8 2c2 1.8 3 3.8 3 6s-1 4.2-3 6c-2-1.8-3-3.8-3-6s1-4.2 3-6z"stroke=currentColor stroke-width=1.6>`), _tmpl$9 = /* @__PURE__ */ template(`<div class="header-menu at-dropdown-menu"role=listbox>`), _tmpl$0 = /* @__PURE__ */ template(`<div><button type=button class="input at-dropdown-button"aria-haspopup=listbox><span class=at-dropdown-value></span><span class=at-dropdown-chevron>`), _tmpl$1 = /* @__PURE__ */ template(`<div class="user-menu-role-label at-dropdown-group">`), _tmpl$10 = /* @__PURE__ */ template(`<button type=button role=option>`), _tmpl$11 = /* @__PURE__ */ template(`<span class=user-menu-version>Adminer `), _tmpl$12 = /* @__PURE__ */ template(`<div class=user-menu-divider aria-hidden=true>`), _tmpl$13 = /* @__PURE__ */ template(`<p class=user-menu-note>Adminer is free and developed by <a href=https://www.vrana.cz/ target=_blank rel="noreferrer noopener">Jakub Vrana</a>. A donation helps support its development. <a target=_blank rel="noreferrer noopener">Donate`), _tmpl$14 = /* @__PURE__ */ template(`<button type=button class=user-menu-logout role=menuitem><span>Log out`), _tmpl$15 = /* @__PURE__ */ template(`<div class="header-menu user-menu-panel"role=menu><div class="at-dropdown-row at-theme-row"><span class=user-menu-role-label>Theme</span><div class=at-theme-options role=group aria-label=Theme>`), _tmpl$16 = /* @__PURE__ */ template(`<div class="user-menu at-user-menu"><button type=button class=user-menu-trigger aria-haspopup=menu><span class=user-menu-copy><span class=user-menu-name></span></span><span class=user-menu-chevron>`), _tmpl$17 = /* @__PURE__ */ template(`<div class=at-dropdown-row><span class="user-menu-role-label at-menu-label">Language`), _tmpl$18 = /* @__PURE__ */ template(`<button type=button><span>`), _tmpl$19 = /* @__PURE__ */ template(`<div class="at-new-menu-list at-create-menu-list"role=menu>`), _tmpl$20 = /* @__PURE__ */ template(`<div class="at-new-menu at-breadcrumb-create-menu"><button type=button class="at-breadcrumb-action at-breadcrumb-create-button"aria-haspopup=menu aria-label="New database item"title="New database item"><span aria-hidden=true>+`), _tmpl$21 = /* @__PURE__ */ template(`<div class=at-breadcrumb-database-actions>`), _tmpl$22 = /* @__PURE__ */ template(`<a class="at-breadcrumb-action at-breadcrumb-query"><span class=at-query-glyph aria-hidden=true>&gt;_`), _tmpl$23 = /* @__PURE__ */ template(`<a class="at-breadcrumb-action at-breadcrumb-create-button"><span aria-hidden=true>+`), _tmpl$24 = /* @__PURE__ */ template(`<a>`), _tmpl$25 = /* @__PURE__ */ template(`<span class=at-sidebar-search-icon aria-hidden=true>`), _tmpl$26 = /* @__PURE__ */ template(`<input type=search>`), _tmpl$27 = /* @__PURE__ */ template(`<span class=at-new-ellipsis aria-hidden=true>⋮`), _tmpl$28 = /* @__PURE__ */ template(`<div class=at-new-menu-list role=menu>`), _tmpl$29 = /* @__PURE__ */ template(`<div class=at-new-menu>`), _tmpl$30 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>No matching databases.`), _tmpl$31 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-databases"><div class=at-sidebar-section-heading><span>Databases (<!>)</span><div class=at-sidebar-section-actions></div></div><div class=at-sidebar-section-body><ul class="at-sidebar-list at-sidebar-database-list">`), _tmpl$32 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>`), _tmpl$33 = /* @__PURE__ */ template(`<div class=at-sidebar-section><div class=at-sidebar-section-heading><span>Tables (<!>)</span></div><div class=at-sidebar-section-body><div>`), _tmpl$34 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-logins"><button type=button class=at-sidebar-section-toggle><span>Logins</span></button><div class=at-sidebar-section-body>`), _tmpl$35 = /* @__PURE__ */ template(`<aside id=at-sidebar class=at-sidebar aria-label="Database navigation"><div class=at-sidebar-tools><div class=at-sidebar-search>`), _tmpl$36 = /* @__PURE__ */ template(`<a class="at-sidebar-section-action at-sidebar-database-add"><span aria-hidden=true>+`), _tmpl$37 = /* @__PURE__ */ template(`<li><a class="at-table-link at-database-link at-database-open">`), _tmpl$38 = /* @__PURE__ */ template(`<span aria-hidden=true>‹`), _tmpl$39 = /* @__PURE__ */ template(`<span aria-hidden=true>›`), _tmpl$40 = /* @__PURE__ */ template(`<div class=at-data-pagination><span class=at-pagination-info></span><div class=at-pagination-controls><label class=at-page-size>Rows per page<select aria-label="Rows per page"><option value=25>25</option><option value=50>50</option><option value=100>100</option></select></label><span class=at-page-nav><span class=at-page-numbers>`), _tmpl$41 = /* @__PURE__ */ template(`<span class=at-page-ellipsis>…`), _tmpl$42 = /* @__PURE__ */ template(`<div class=at-section-tabs-host role=tablist aria-label="Table structure sections">`), _tmpl$43 = /* @__PURE__ */ template(`<div class=at-global-search-host>`), _tmpl$44 = /* @__PURE__ */ template(`<header class=at-adminer-header><div class=at-header-inner><div class=at-header-left><span class="header-brand at-brand"><span class=brand-mark></span></span></div><div class=at-header-right>`), _tmpl$45 = /* @__PURE__ */ template(`<div class=at-db-picker><span class=at-db-label>Database:`), _tmpl$46 = /* @__PURE__ */ template(`<div class="login-screen at-login-shell"><div class=at-login-panel><div class=login-brand aria-label="Adminer theme"><span class="brand-mark login-brand-mark"></span><div><h1></h1><p></p></div></div><div class=at-login-content>`), _tmpl$47 = /* @__PURE__ */ template(`<div class=at-adminer><div class=at-adminer-body><div class=at-sidebar-backdrop></div><main class=at-adminer-main><div class=at-pagebar></div><div class=at-content-slot></div></main></div><div class=at-native-forms hidden>`);
+  var _tmpl$ = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><rect x=2 y=2.5 width=12 height=11 rx=2 stroke=currentColor stroke-width=1.6></rect><path d="M6 2.5v11"stroke=currentColor stroke-width=1.6>`), _tmpl$2 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><path d="m4 6 4 4 4-4"stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round>`), _tmpl$3 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=7 cy=7 r=4.2 stroke=currentColor stroke-width=1.6></circle><path d="m10.2 10.2 3.3 3.3"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$4 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><rect x=1.8 y=2.5 width=12.4 height=8.8 rx=1.5 stroke=currentColor stroke-width=1.6></rect><path d="M5.5 14h5M8 11.3V14"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$5 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=8 cy=8 r=2.8 stroke=currentColor stroke-width=1.6></circle><path d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$6 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><path d="M13.2 9.9A5.6 5.6 0 0 1 6.1 2.8a5.7 5.7 0 1 0 7.1 7.1z"stroke=currentColor stroke-width=1.6 stroke-linejoin=round>`), _tmpl$7 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><path d="M6 2.5H3.2v11H6M9 5l3 3-3 3M12 8H6"stroke=currentColor stroke-width=1.6 stroke-linecap=round stroke-linejoin=round>`), _tmpl$8 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=8 cy=8 r=6 stroke=currentColor stroke-width=1.6></circle><path d="M2 8h12M8 2c2 1.8 3 3.8 3 6s-1 4.2-3 6c-2-1.8-3-3.8-3-6s1-4.2 3-6z"stroke=currentColor stroke-width=1.6>`), _tmpl$9 = /* @__PURE__ */ template(`<div class="header-menu at-dropdown-menu"role=listbox>`), _tmpl$0 = /* @__PURE__ */ template(`<div><button type=button class="input at-dropdown-button"aria-haspopup=listbox><span class=at-dropdown-value></span><span class=at-dropdown-chevron>`), _tmpl$1 = /* @__PURE__ */ template(`<div class="user-menu-role-label at-dropdown-group">`), _tmpl$10 = /* @__PURE__ */ template(`<button type=button role=option>`), _tmpl$11 = /* @__PURE__ */ template(`<span class=user-menu-version>Adminer `), _tmpl$12 = /* @__PURE__ */ template(`<div class=user-menu-divider aria-hidden=true>`), _tmpl$13 = /* @__PURE__ */ template(`<p class=user-menu-note>Adminer is free and developed by <a href=https://www.vrana.cz/ target=_blank rel="noreferrer noopener">Jakub Vrana</a>. A donation helps support its development. <a target=_blank rel="noreferrer noopener">Donate`), _tmpl$14 = /* @__PURE__ */ template(`<button type=button class=user-menu-logout role=menuitem><span>Log out`), _tmpl$15 = /* @__PURE__ */ template(`<div class="header-menu user-menu-panel"role=menu><div class="at-dropdown-row at-theme-row"><span class=user-menu-role-label>Theme</span><div class=at-theme-options role=group aria-label=Theme>`), _tmpl$16 = /* @__PURE__ */ template(`<div class="user-menu at-user-menu"><button type=button class=user-menu-trigger aria-haspopup=menu><span class=user-menu-copy><span class=user-menu-name></span></span><span class=user-menu-chevron>`), _tmpl$17 = /* @__PURE__ */ template(`<div class=at-dropdown-row><span class="user-menu-role-label at-menu-label">Language`), _tmpl$18 = /* @__PURE__ */ template(`<button type=button><span>`), _tmpl$19 = /* @__PURE__ */ template(`<div class="at-new-menu-list at-create-menu-list"role=menu>`), _tmpl$20 = /* @__PURE__ */ template(`<div class="at-new-menu at-breadcrumb-create-menu"><button type=button class="at-breadcrumb-action at-breadcrumb-create-button"aria-haspopup=menu aria-label="New ..."title="New ..."><span class=at-breadcrumb-action-glyph aria-hidden=true>+</span><span class=at-breadcrumb-action-label>New ...`), _tmpl$21 = /* @__PURE__ */ template(`<div class=at-breadcrumb-database-actions>`), _tmpl$22 = /* @__PURE__ */ template(`<a class="at-breadcrumb-action at-breadcrumb-query"title=Query aria-label=Query><span class=at-query-glyph aria-hidden=true>&gt;_`), _tmpl$23 = /* @__PURE__ */ template(`<a class="at-breadcrumb-action at-breadcrumb-create-button"><span class=at-breadcrumb-action-glyph aria-hidden=true>+</span><span class=at-breadcrumb-action-label>New ...`), _tmpl$24 = /* @__PURE__ */ template(`<a>`), _tmpl$25 = /* @__PURE__ */ template(`<span class=at-sidebar-search-icon aria-hidden=true>`), _tmpl$26 = /* @__PURE__ */ template(`<input type=search>`), _tmpl$27 = /* @__PURE__ */ template(`<span class=at-new-ellipsis aria-hidden=true>⋮`), _tmpl$28 = /* @__PURE__ */ template(`<div class=at-new-menu-list role=menu>`), _tmpl$29 = /* @__PURE__ */ template(`<div class=at-new-menu>`), _tmpl$30 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>No matching databases.`), _tmpl$31 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-databases"><div class=at-sidebar-section-heading><span>Databases (<!>)</span><div class=at-sidebar-section-actions></div></div><div class=at-sidebar-section-body><ul class="at-sidebar-list at-sidebar-database-list">`), _tmpl$32 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>`), _tmpl$33 = /* @__PURE__ */ template(`<div class=at-sidebar-section><div class=at-sidebar-section-heading><span>Tables (<!>)</span></div><div class=at-sidebar-section-body><div>`), _tmpl$34 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-logins"><button type=button class=at-sidebar-section-toggle><span>Logins</span></button><div class=at-sidebar-section-body>`), _tmpl$35 = /* @__PURE__ */ template(`<aside id=at-sidebar class=at-sidebar aria-label="Database navigation"><div class=at-sidebar-tools><div class=at-sidebar-search>`), _tmpl$36 = /* @__PURE__ */ template(`<a class="at-sidebar-section-action at-sidebar-database-add"><span aria-hidden=true>+`), _tmpl$37 = /* @__PURE__ */ template(`<li><a class="at-table-link at-database-link at-database-open">`), _tmpl$38 = /* @__PURE__ */ template(`<span aria-hidden=true>‹`), _tmpl$39 = /* @__PURE__ */ template(`<span aria-hidden=true>›`), _tmpl$40 = /* @__PURE__ */ template(`<div class=at-data-pagination><span class=at-pagination-info></span><div class=at-pagination-controls><label class=at-page-size>Rows per page<select aria-label="Rows per page"><option value=25>25</option><option value=50>50</option><option value=100>100</option></select></label><span class=at-page-nav><span class=at-page-numbers>`), _tmpl$41 = /* @__PURE__ */ template(`<span class=at-page-ellipsis>…`), _tmpl$42 = /* @__PURE__ */ template(`<div class=at-section-tabs-host role=tablist aria-label="Table structure sections">`), _tmpl$43 = /* @__PURE__ */ template(`<div class=at-global-search-host>`), _tmpl$44 = /* @__PURE__ */ template(`<header class=at-adminer-header><div class=at-header-inner><div class=at-header-left><span class="header-brand at-brand"><span class=brand-mark></span></span></div><div class=at-header-right>`), _tmpl$45 = /* @__PURE__ */ template(`<div class=at-db-picker><span class=at-db-label>Database:`), _tmpl$46 = /* @__PURE__ */ template(`<div class="login-screen at-login-shell"><div class=at-login-panel><div class=login-brand aria-label="Adminer theme"><span class="brand-mark login-brand-mark"></span><div><h1></h1><p></p></div></div><div class=at-login-content>`), _tmpl$47 = /* @__PURE__ */ template(`<div class=at-adminer><div class=at-adminer-body><div class=at-sidebar-backdrop></div><main class=at-adminer-main><div class=at-pagebar></div><div class=at-content-slot></div></main></div><div class=at-native-forms hidden>`);
   function SidebarIcon() {
     return _tmpl$();
   }
@@ -1757,17 +1757,7 @@
         },
         children: (action) => (() => {
           var _el$45 = _tmpl$22();
-          createRenderEffect((_p$) => {
-            var _v$8 = action().href, _v$9 = action().label || "New query", _v$0 = action().label || "New query";
-            _v$8 !== _p$.e && setAttribute(_el$45, "href", _p$.e = _v$8);
-            _v$9 !== _p$.t && setAttribute(_el$45, "title", _p$.t = _v$9);
-            _v$0 !== _p$.a && setAttribute(_el$45, "aria-label", _p$.a = _v$0);
-            return _p$;
-          }, {
-            e: void 0,
-            t: void 0,
-            a: void 0
-          });
+          createRenderEffect(() => setAttribute(_el$45, "href", action().href));
           return _el$45;
         })()
       }), null);
@@ -1778,10 +1768,10 @@
         children: (action) => (() => {
           var _el$46 = _tmpl$23();
           createRenderEffect((_p$) => {
-            var _v$1 = action().href, _v$10 = action().label || "New table", _v$11 = action().label || "New table";
-            _v$1 !== _p$.e && setAttribute(_el$46, "href", _p$.e = _v$1);
-            _v$10 !== _p$.t && setAttribute(_el$46, "title", _p$.t = _v$10);
-            _v$11 !== _p$.a && setAttribute(_el$46, "aria-label", _p$.a = _v$11);
+            var _v$8 = action().href, _v$9 = action().label || "New ...", _v$0 = action().label || "New ...";
+            _v$8 !== _p$.e && setAttribute(_el$46, "href", _p$.e = _v$8);
+            _v$9 !== _p$.t && setAttribute(_el$46, "title", _p$.t = _v$9);
+            _v$0 !== _p$.a && setAttribute(_el$46, "aria-label", _p$.a = _v$0);
             return _p$;
           }, {
             e: void 0,
@@ -1819,9 +1809,9 @@
                   _el$47.$$click = () => setCreateOpen(false);
                   insert(_el$47, () => action.label);
                   createRenderEffect((_p$) => {
-                    var _v$12 = `at-action-link at-action-${action.kind}`, _v$13 = action.href;
-                    _v$12 !== _p$.e && className(_el$47, _p$.e = _v$12);
-                    _v$13 !== _p$.t && setAttribute(_el$47, "href", _p$.t = _v$13);
+                    var _v$1 = `at-action-link at-action-${action.kind}`, _v$10 = action.href;
+                    _v$1 !== _p$.e && className(_el$47, _p$.e = _v$1);
+                    _v$10 !== _p$.t && setAttribute(_el$47, "href", _p$.t = _v$10);
                     return _p$;
                   }, {
                     e: void 0,
@@ -1905,9 +1895,9 @@
       };
       insert(_el$48, () => action.label);
       createRenderEffect((_p$) => {
-        var _v$14 = `at-action-link at-action-${action.kind}`, _v$15 = action.href;
-        _v$14 !== _p$.e && className(_el$48, _p$.e = _v$14);
-        _v$15 !== _p$.t && setAttribute(_el$48, "href", _p$.t = _v$15);
+        var _v$11 = `at-action-link at-action-${action.kind}`, _v$12 = action.href;
+        _v$11 !== _p$.e && className(_el$48, _p$.e = _v$11);
+        _v$12 !== _p$.t && setAttribute(_el$48, "href", _p$.t = _v$12);
         return _p$;
       }, {
         e: void 0,
@@ -1930,9 +1920,9 @@
             var _el$53 = _tmpl$26();
             _el$53.$$input = (event) => filterTables(event.currentTarget.value);
             createRenderEffect((_p$) => {
-              var _v$16 = searchLabel(), _v$17 = searchLabel();
-              _v$16 !== _p$.e && setAttribute(_el$53, "placeholder", _p$.e = _v$16);
-              _v$17 !== _p$.t && setAttribute(_el$53, "aria-label", _p$.t = _v$17);
+              var _v$13 = searchLabel(), _v$14 = searchLabel();
+              _v$13 !== _p$.e && setAttribute(_el$53, "placeholder", _p$.e = _v$13);
+              _v$14 !== _p$.t && setAttribute(_el$53, "aria-label", _p$.t = _v$14);
               return _p$;
             }, {
               e: void 0,
@@ -2004,10 +1994,10 @@
             children: (action) => (() => {
               var _el$79 = _tmpl$36();
               createRenderEffect((_p$) => {
-                var _v$20 = action().href, _v$21 = action().label || "Create database", _v$22 = action().label || "Create database";
-                _v$20 !== _p$.e && setAttribute(_el$79, "href", _p$.e = _v$20);
-                _v$21 !== _p$.t && setAttribute(_el$79, "title", _p$.t = _v$21);
-                _v$22 !== _p$.a && setAttribute(_el$79, "aria-label", _p$.a = _v$22);
+                var _v$17 = action().href, _v$18 = action().label || "Create database", _v$19 = action().label || "Create database";
+                _v$17 !== _p$.e && setAttribute(_el$79, "href", _p$.e = _v$17);
+                _v$18 !== _p$.t && setAttribute(_el$79, "title", _p$.t = _v$18);
+                _v$19 !== _p$.a && setAttribute(_el$79, "aria-label", _p$.a = _v$19);
                 return _p$;
               }, {
                 e: void 0,
@@ -2025,10 +2015,10 @@
               var _el$80 = _tmpl$37(), _el$81 = _el$80.firstChild;
               insert(_el$81, () => db.name);
               createRenderEffect((_p$) => {
-                var _v$23 = db.href, _v$24 = `Open database ${db.name}`, _v$25 = `Open database ${db.name}`;
-                _v$23 !== _p$.e && setAttribute(_el$81, "href", _p$.e = _v$23);
-                _v$24 !== _p$.t && setAttribute(_el$81, "title", _p$.t = _v$24);
-                _v$25 !== _p$.a && setAttribute(_el$81, "aria-label", _p$.a = _v$25);
+                var _v$20 = db.href, _v$21 = `Open database ${db.name}`, _v$22 = `Open database ${db.name}`;
+                _v$20 !== _p$.e && setAttribute(_el$81, "href", _p$.e = _v$20);
+                _v$21 !== _p$.t && setAttribute(_el$81, "title", _p$.t = _v$21);
+                _v$22 !== _p$.a && setAttribute(_el$81, "aria-label", _p$.a = _v$22);
                 return _p$;
               }, {
                 e: void 0,
@@ -2083,9 +2073,9 @@
           var _ref$6 = loginsHost;
           typeof _ref$6 === "function" ? use(_ref$6, _el$78) : loginsHost = _el$78;
           createRenderEffect((_p$) => {
-            var _v$18 = loginsCollapsed() ? "false" : "true", _v$19 = loginsCollapsed();
-            _v$18 !== _p$.e && setAttribute(_el$77, "aria-expanded", _p$.e = _v$18);
-            _v$19 !== _p$.t && (_el$78.hidden = _p$.t = _v$19);
+            var _v$15 = loginsCollapsed() ? "false" : "true", _v$16 = loginsCollapsed();
+            _v$15 !== _p$.e && setAttribute(_el$77, "aria-expanded", _p$.e = _v$15);
+            _v$16 !== _p$.t && (_el$78.hidden = _p$.t = _v$16);
             return _p$;
           }, {
             e: void 0,
@@ -2199,13 +2189,15 @@
         }
       }), null);
       createRenderEffect((_p$) => {
-        var _v$26 = loading() ? "true" : "false", _v$27 = loading();
-        _v$26 !== _p$.e && setAttribute(_el$82, "aria-busy", _p$.e = _v$26);
-        _v$27 !== _p$.t && (_el$87.disabled = _p$.t = _v$27);
+        var _v$23 = pages() <= 1, _v$24 = loading() ? "true" : "false", _v$25 = loading();
+        _v$23 !== _p$.e && (_el$82.hidden = _p$.e = _v$23);
+        _v$24 !== _p$.t && setAttribute(_el$82, "aria-busy", _p$.t = _v$24);
+        _v$25 !== _p$.a && (_el$87.disabled = _p$.a = _v$25);
         return _p$;
       }, {
         e: void 0,
-        t: void 0
+        t: void 0,
+        a: void 0
       });
       createRenderEffect(() => _el$87.value = String(pageSize()));
       return _el$82;
@@ -2864,7 +2856,7 @@
     const button = document.createElement("a");
     button.className = "btn btn-primary btn-sm at-add-row-button at-breadcrumb-add-row";
     button.href = href;
-    button.textContent = "Add row";
+    button.textContent = "New Row";
     button.title = "Insert a new row";
     return button;
   }
@@ -4030,10 +4022,24 @@
       }
       if (exportFieldset) {
         exportFieldset.classList.add("at-data-export");
-        exportFieldset.querySelector("legend")?.classList.add("at-data-export-legend");
+        const legend = exportFieldset.querySelector("legend");
+        const exportCount = legend?.querySelector("#selected2") || null;
+        if (legend) {
+          legend.classList.add("at-data-export-legend");
+          const title = document.createElement("span");
+          title.className = "at-data-export-title";
+          title.textContent = "Export";
+          legend.replaceChildren(title);
+          if (exportCount) {
+            legend.append(document.createTextNode(" "));
+            legend.appendChild(exportCount);
+          }
+        }
         const exportControls = exportFieldset.querySelector(":scope > div");
         if (exportControls) {
           exportControls.classList.add("at-data-export-controls");
+          exportControls.classList.remove("hidden");
+          exportControls.hidden = false;
           for (const input of Array.from(exportControls.querySelectorAll('input[type="submit"][name="export"]'))) {
             input.title = "Export selected rows";
           }
@@ -4065,11 +4071,15 @@
           const selectedCount = keptFieldset.querySelector("#selected");
           if (selectedCount) {
             const footerEl = footer;
+            const exportSelectedCount = exportFieldset?.querySelector("#selected2") || null;
             const syncSelectedVisibility = () => {
               const label = (selectedCount.textContent || "").trim();
               const hasSelection = Boolean(label) && label !== "(0)" && label !== "0";
               keptFieldset.hidden = !hasSelection;
               footerEl.hidden = !hasSelection;
+              if (exportSelectedCount && (exportSelectedCount.textContent || "").trim() !== label) {
+                exportSelectedCount.textContent = label;
+              }
             };
             syncSelectedVisibility();
             const observer = new MutationObserver(syncSelectedVisibility);
@@ -4662,7 +4672,7 @@
     const databasePage = databaseActions !== null;
     const createActions = databaseActions || (actions.find((action) => action.kind === "create") ? [actions.find((action) => action.kind === "create")] : []);
     let breadcrumbActionsHost = null;
-    if (!loginPage && tables && breadcrumb && (actions.some((action) => action.kind === "query") || createActions.length > 0)) {
+    if (!loginPage && databasePage && breadcrumb && (actions.some((action) => action.kind === "query") || createActions.length > 0)) {
       breadcrumbActionsHost = document.createElement("div");
       breadcrumbActionsHost.className = "at-breadcrumb-actions";
       breadcrumb.appendChild(breadcrumbActionsHost);

@@ -87,7 +87,7 @@ function createActionRowButton(href: string): HTMLAnchorElement {
   const button = document.createElement("a");
   button.className = "btn btn-primary btn-sm at-add-row-button at-breadcrumb-add-row";
   button.href = href;
-  button.textContent = "Add row";
+  button.textContent = "New Row";
   button.title = "Insert a new row";
   return button;
 }
@@ -1416,10 +1416,24 @@ function prepareDataPage(
     }
     if (exportFieldset) {
       exportFieldset.classList.add("at-data-export");
-      exportFieldset.querySelector("legend")?.classList.add("at-data-export-legend");
+      const legend = exportFieldset.querySelector("legend");
+      const exportCount = legend?.querySelector<HTMLElement>("#selected2") || null;
+      if (legend) {
+        legend.classList.add("at-data-export-legend");
+        const title = document.createElement("span");
+        title.className = "at-data-export-title";
+        title.textContent = "Export";
+        legend.replaceChildren(title);
+        if (exportCount) {
+          legend.append(document.createTextNode(" "));
+          legend.appendChild(exportCount);
+        }
+      }
       const exportControls = exportFieldset.querySelector<HTMLElement>(":scope > div");
       if (exportControls) {
         exportControls.classList.add("at-data-export-controls");
+        exportControls.classList.remove("hidden");
+        exportControls.hidden = false;
         for (const input of Array.from(exportControls.querySelectorAll<HTMLInputElement>('input[type="submit"][name="export"]'))) {
           input.title = "Export selected rows";
         }
@@ -1453,11 +1467,19 @@ function prepareDataPage(
         const selectedCount = keptFieldset.querySelector<HTMLElement>("#selected");
         if (selectedCount) {
           const footerEl = footer;
+          const exportSelectedCount =
+            exportFieldset?.querySelector<HTMLElement>("#selected2") || null;
           const syncSelectedVisibility = (): void => {
             const label = (selectedCount.textContent || "").trim();
             const hasSelection = Boolean(label) && label !== "(0)" && label !== "0";
             keptFieldset.hidden = !hasSelection;
             footerEl.hidden = !hasSelection;
+            if (
+              exportSelectedCount &&
+              (exportSelectedCount.textContent || "").trim() !== label
+            ) {
+              exportSelectedCount.textContent = label;
+            }
           };
           syncSelectedVisibility();
           const observer = new MutationObserver(syncSelectedVisibility);
@@ -2159,7 +2181,7 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
   let breadcrumbActionsHost: HTMLElement | null = null;
   if (
     !loginPage &&
-    tables &&
+    databasePage &&
     breadcrumb &&
     (actions.some((action) => action.kind === "query") || createActions.length > 0)
   ) {
