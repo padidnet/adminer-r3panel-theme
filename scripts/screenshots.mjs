@@ -41,6 +41,64 @@ async function login(page) {
   await page.waitForTimeout(250);
 }
 
+async function actionRowMetrics(page, selector) {
+  return page
+    .locator(selector)
+    .first()
+    .evaluate((row) => {
+      const form = row.closest("form");
+      if (!form) return null;
+      const isVisible = (el) => {
+        const style = getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        return (
+          style.display !== "none" &&
+          style.visibility !== "hidden" &&
+          rect.width > 1 &&
+          rect.height > 1
+        );
+      };
+      const rowStyle = getComputedStyle(row);
+      const rowRect = row.getBoundingClientRect();
+      const formRect = form.getBoundingClientRect();
+      const childRects = [...row.children].filter(isVisible).map((el) => el.getBoundingClientRect());
+      if (!childRects.length) return null;
+      const left = Math.min(...childRects.map((rect) => rect.left));
+      const right = Math.max(...childRects.map((rect) => rect.right));
+      const top = Math.min(...childRects.map((rect) => rect.top));
+      const bottom = Math.max(...childRects.map((rect) => rect.bottom));
+      const visibleFormChildren = [...form.children].filter(isVisible);
+      return {
+        justify: rowStyle.justifyContent,
+        groupMid: (left + right) / 2,
+        formMid: (formRect.left + formRect.right) / 2,
+        rowLeft: rowRect.left,
+        rowRight: rowRect.right,
+        groupTop: top,
+        groupBottom: bottom,
+        isLast: visibleFormChildren.at(-1) === row,
+        rowHeight: rowRect.height,
+      };
+    });
+}
+
+async function formCardMetrics(page, selector) {
+  return page.locator(selector).first().evaluate((el) => {
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    const content = document.querySelector("#content")?.getBoundingClientRect();
+    return {
+      width: rect.width,
+      contentWidth: content?.width || 0,
+      left: rect.left,
+      right: rect.right,
+      border: parseFloat(style.borderTopWidth) || 0,
+      radius: parseFloat(style.borderTopLeftRadius) || 0,
+      background: style.backgroundColor,
+    };
+  });
+}
+
 const databasesPath = "?server=127.0.0.1&username=adminer_demo";
 const databasePath = "?server=127.0.0.1&username=adminer_demo&db=adminer_demo";
 const dataPath = "?server=127.0.0.1&username=adminer_demo&db=adminer_demo&select=orders";
@@ -1754,6 +1812,622 @@ for (const colorScheme of ["dark", "light"]) {
     }
   } catch (error) {
     errors.push(`${colorScheme}: import page theme test failed: ${error.message}`);
+  }
+
+  // Verify SQL command and result pages use the unified card, editor, history
+  // section, and bottom-centered action row.
+  try {
+    await page.goto(`${base}/?server=127.0.0.1&username=adminer_demo&db=adminer_demo&sql=`);
+    await page.waitForSelector(".at-sql-form", { timeout: 30000 });
+    await page.waitForTimeout(150);
+    if ((await page.locator("#content > h2").count()) !== 0) {
+      errors.push(`${colorScheme}: SQL command still renders a duplicate heading`);
+    }
+    const sqlCard = await formCardMetrics(page, ".at-sql-form");
+    if (
+      !sqlCard ||
+      Math.abs(sqlCard.width - sqlCard.contentWidth) > 1 ||
+      sqlCard.border <= 0 ||
+      sqlCard.radius <= 0 ||
+      sqlCard.background === "rgba(0, 0, 0, 0)"
+    ) {
+      errors.push(`${colorScheme}: SQL command is not a full-width themed card: ${JSON.stringify(sqlCard)}`);
+    }
+    const sqlEditor = await page.locator(".at-sql-form .sqlarea[contenteditable]").evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const form = el.closest("form")?.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return {
+        width: rect.width,
+        height: rect.height,
+        left: rect.left,
+        right: rect.right,
+        formLeft: form?.left || 0,
+        formRight: form?.right || 0,
+        overflowX: style.overflowX,
+      };
+    });
+    if (
+      !sqlEditor ||
+      sqlEditor.width < sqlCard.width - 44 ||
+      sqlEditor.left < sqlCard.left + 10 ||
+      sqlEditor.right > sqlCard.right - 10 ||
+      sqlEditor.height < 230 ||
+      !["auto", "scroll"].includes(sqlEditor.overflowX)
+    ) {
+      errors.push(`${colorScheme}: SQL editor does not fill the command card: ${JSON.stringify(sqlEditor)}`);
+    }
+    const sqlActions = await actionRowMetrics(page, ".at-sql-actions");
+    if (
+      !sqlActions ||
+      sqlActions.justify !== "center" ||
+      Math.abs(sqlActions.groupMid - sqlActions.formMid) > 2 ||
+      !sqlActions.isLast ||
+      sqlActions.rowHeight > 48
+    ) {
+      errors.push(`${colorScheme}: SQL action row is not bottom-centered: ${JSON.stringify(sqlActions)}`);
+    }
+    const limitBox = await page.locator('.at-sql-actions input[name="limit"]').boundingBox();
+    if (!limitBox || limitBox.width > 110) {
+      errors.push(`${colorScheme}: SQL Limit rows input is oversized: ${JSON.stringify(limitBox)}`);
+    }
+    const sqlCheckboxes = await page
+      .locator('.at-sql-actions input[type="checkbox"]')
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const rect = el.getBoundingClientRect();
+          return { width: rect.width, height: rect.height };
+        }),
+      );
+    if (
+      sqlCheckboxes.length !== 2 ||
+      sqlCheckboxes.some((box) => box.width > 18 || box.height > 18 || box.width < 13)
+    ) {
+      errors.push(`${colorScheme}: SQL option checkboxes are not aligned/sized: ${JSON.stringify(sqlCheckboxes)}`);
+    }
+
+    await page.locator(".at-sql-form .sqlarea[contenteditable]").fill("SELECT 1 AS theme_check;");
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 15000 }),
+      page.locator('.at-sql-form input[value="Execute"]').click(),
+    ]);
+    await page.waitForSelector(".at-sql-result-form", { timeout: 30000 });
+    await page.waitForTimeout(250);
+    if ((await page.locator("#content > h2").count()) !== 0) {
+      errors.push(`${colorScheme}: SQL result page still renders a duplicate heading`);
+    }
+    if ((await page.locator("#content > pre.at-result-query").count()) !== 1) {
+      errors.push(`${colorScheme}: SQL result query is not rendered as a themed query block`);
+    }
+    const sqlResultCard = await formCardMetrics(page, ".at-sql-result-form");
+    if (
+      !sqlResultCard ||
+      Math.abs(sqlResultCard.width - sqlResultCard.contentWidth) > 1 ||
+      sqlResultCard.border <= 0 ||
+      sqlResultCard.radius <= 0
+    ) {
+      errors.push(`${colorScheme}: SQL result card is not full width: ${JSON.stringify(sqlResultCard)}`);
+    }
+    const sqlResultFit = await page.locator(".at-sql-result-form").evaluate((form) => {
+      const wrap = form.querySelector(":scope > .scrollable");
+      const table = wrap?.querySelector("table");
+      if (!wrap || !table) return null;
+      const wrapStyle = getComputedStyle(wrap);
+      const formRect = form.getBoundingClientRect();
+      const wrapRect = wrap.getBoundingClientRect();
+      return {
+        formWidth: formRect.width,
+        wrapWidth: wrapRect.width,
+        wrapLeft: wrapRect.left,
+        wrapRight: wrapRect.right,
+        formLeft: formRect.left,
+        formRight: formRect.right,
+        border: parseFloat(wrapStyle.borderTopWidth) || 0,
+        background: wrapStyle.backgroundColor,
+        tableWidth: table.getBoundingClientRect().width,
+        rows: table.querySelectorAll("tbody tr").length,
+      };
+    });
+    if (
+      !sqlResultFit ||
+      sqlResultFit.border !== 0 ||
+      sqlResultFit.background !== "rgba(0, 0, 0, 0)" ||
+      sqlResultFit.wrapLeft < sqlResultFit.formLeft + 10 ||
+      sqlResultFit.wrapRight > sqlResultFit.formRight - 10 ||
+      sqlResultFit.wrapWidth < sqlResultFit.formWidth - 44 ||
+      sqlResultFit.rows < 1
+    ) {
+      errors.push(`${colorScheme}: SQL result table is not contained in its card: ${JSON.stringify(sqlResultFit)}`);
+    }
+    const resultFooterText = (await page.locator(".at-result-footer").innerText()) || "";
+    if (!resultFooterText.includes("1 row") || resultFooterText.includes(",")) {
+      errors.push(`${colorScheme}: SQL result footer is not curated: ${JSON.stringify(resultFooterText)}`);
+    }
+
+    await page.goto(`${base}/?server=127.0.0.1&username=adminer_demo&db=adminer_demo&sql=`);
+    await page.waitForSelector(".at-sql-form", { timeout: 30000 });
+    await page.waitForTimeout(150);
+    const sqlHistory = page.locator(".at-sql-form > fieldset.at-form-section");
+    if ((await sqlHistory.count()) !== 1) {
+      errors.push(`${colorScheme}: SQL history section is missing after running a query`);
+    } else {
+      const historyLegend = sqlHistory.locator("legend a");
+      if (!/history/i.test((await historyLegend.innerText()) || "")) {
+        errors.push(`${colorScheme}: SQL history section legend is wrong`);
+      }
+      if (await page.locator("#fieldset-history").isVisible()) {
+        errors.push(`${colorScheme}: SQL history starts expanded`);
+      }
+      const historyOrdered = await page.evaluate(() => {
+        const fieldset = document.querySelector(".at-sql-form > fieldset.at-form-section");
+        const actions = document.querySelector(".at-sql-actions");
+        return Boolean(
+          fieldset &&
+            actions &&
+            fieldset.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+      });
+      if (!historyOrdered) {
+        errors.push(`${colorScheme}: SQL action row is not below the History section`);
+      }
+      const historyStyle = await sqlHistory.evaluate((el) => {
+        const style = getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        const form = el.closest("form")?.getBoundingClientRect();
+        return {
+          width: rect.width,
+          formWidth: form?.width || 0,
+          border: parseFloat(style.borderTopWidth) || 0,
+          radius: parseFloat(style.borderTopLeftRadius) || 0,
+          background: style.backgroundColor,
+        };
+      });
+      if (
+        historyStyle.border <= 0 ||
+        historyStyle.radius <= 0 ||
+        historyStyle.background === "rgba(0, 0, 0, 0)" ||
+        historyStyle.width < historyStyle.formWidth - 44
+      ) {
+        errors.push(`${colorScheme}: SQL history section is not a styled panel: ${JSON.stringify(historyStyle)}`);
+      }
+      await historyLegend.click();
+      await page.waitForTimeout(100);
+      if (!(await page.locator("#fieldset-history").isVisible())) {
+        errors.push(`${colorScheme}: SQL history section did not expand`);
+      }
+      const historyActionCenter = await actionRowMetrics(page, ".at-sql-actions");
+      if (
+        !historyActionCenter ||
+        Math.abs(historyActionCenter.groupMid - historyActionCenter.formMid) > 2
+      ) {
+        errors.push(`${colorScheme}: SQL actions moved off center with History open`);
+      }
+      await historyLegend.click();
+      await page.waitForTimeout(100);
+      if (await page.locator("#fieldset-history").isVisible()) {
+        errors.push(`${colorScheme}: SQL history section did not collapse`);
+      }
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: SQL command theme test failed: ${error.message}`);
+  }
+
+  // Verify export options, table list, plain row counts and Export action all
+  // use the unified card layout.
+  try {
+    await page.goto(`${base}/?server=127.0.0.1&username=adminer_demo&db=adminer_demo&dump=`);
+    await page.waitForSelector(".at-export-form", { timeout: 30000 });
+    await page.waitForFunction(
+      () => {
+        const spans = [...document.querySelectorAll('.at-export-form span[id^="Rows-"]')];
+        return spans.length > 0 && spans.every((el) => /^\d+ rows?$/.test((el.textContent || "").trim()));
+      },
+      null,
+      { timeout: 10000 },
+    );
+    if ((await page.locator("#content > h2").count()) !== 0) {
+      errors.push(`${colorScheme}: export page still renders a duplicate heading`);
+    }
+    const exportCard = await formCardMetrics(page, ".at-export-form");
+    if (
+      !exportCard ||
+      Math.abs(exportCard.width - exportCard.contentWidth) > 1 ||
+      exportCard.border <= 0 ||
+      exportCard.radius <= 0 ||
+      exportCard.background === "rgba(0, 0, 0, 0)"
+    ) {
+      errors.push(`${colorScheme}: export page is not a full-width themed card: ${JSON.stringify(exportCard)}`);
+    }
+    const exportLayout = await page.locator(".at-export-form table.layout.at-export-layout").evaluate((el) => {
+      const style = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      const form = el.closest("form")?.getBoundingClientRect();
+      return {
+        width: rect.width,
+        formWidth: form?.width || 0,
+        border: parseFloat(style.borderTopWidth) || 0,
+        padding: parseFloat(style.paddingTop) || 0,
+        background: style.backgroundColor,
+      };
+    });
+    if (
+      exportLayout.border !== 0 ||
+      exportLayout.padding !== 0 ||
+      exportLayout.background !== "rgba(0, 0, 0, 0)" ||
+      exportLayout.width < exportLayout.formWidth - 44
+    ) {
+      errors.push(`${colorScheme}: export options table still renders as a nested card: ${JSON.stringify(exportLayout)}`);
+    }
+    const exportRadios = await page
+      .locator('.at-export-form table.layout input[type="radio"]')
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const rect = el.getBoundingClientRect();
+          return { width: rect.width, height: rect.height };
+        }),
+      );
+    if (
+      !exportRadios.length ||
+      exportRadios.some(
+        (box) => box.width > 18 || box.height > 18 || box.width < 13 || box.height < 13,
+      )
+    ) {
+      errors.push(`${colorScheme}: export radio buttons are oversized: ${JSON.stringify(exportRadios)}`);
+    }
+    const exportList = await page.locator(".at-export-form .at-export-tables").evaluate((el) => {
+      const style = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      const form = el.closest("form")?.getBoundingClientRect();
+      const action = document.querySelector(".at-export-actions")?.getBoundingClientRect();
+      return {
+        width: rect.width,
+        formWidth: form?.width || 0,
+        border: parseFloat(style.borderTopWidth) || 0,
+        background: style.backgroundColor,
+        rows: el.querySelectorAll("tbody tr").length,
+        bottom: rect.bottom,
+        actionTop: action?.top || 0,
+        rowTexts: [...el.querySelectorAll('span[id^="Rows-"]')].map((span) =>
+          (span.textContent || "").trim(),
+        ),
+      };
+    });
+    if (
+      exportList.border !== 0 ||
+      exportList.background !== "rgba(0, 0, 0, 0)" ||
+      exportList.width < exportList.formWidth - 44 ||
+      exportList.rows < 1 ||
+      exportList.actionTop <= exportList.bottom ||
+      exportList.rowTexts.some((text) => !/^\d+ rows?$/.test(text) || text.includes("~"))
+    ) {
+      errors.push(`${colorScheme}: export table list is not unified: ${JSON.stringify(exportList)}`);
+    }
+    const exportActions = await actionRowMetrics(page, ".at-export-actions");
+    if (
+      !exportActions ||
+      exportActions.justify !== "center" ||
+      Math.abs(exportActions.groupMid - exportActions.formMid) > 2 ||
+      !exportActions.isLast ||
+      exportActions.rowHeight > 48
+    ) {
+      errors.push(`${colorScheme}: export action row is not bottom-centered: ${JSON.stringify(exportActions)}`);
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: export theme test failed: ${error.message}`);
+  }
+
+  // Verify all remaining Adminer form views share the card, flat table,
+  // collapsible section and centered bottom action treatment.
+  try {
+    const genericViews = [
+      { name: "create view", path: `${databasePath}&view=`, editor: true },
+      { name: "create procedure", path: `${databasePath}&procedure=`, editor: true, section: true },
+      { name: "create function", path: `${databasePath}&function=`, editor: true, section: true },
+      { name: "create event", path: `${databasePath}&event=`, editor: true },
+      { name: "create trigger", path: `${databasePath}&trigger=orders`, editor: true },
+      { name: "create foreign key", path: `${databasePath}&foreign=orders`, section: true },
+      { name: "create check", path: `${databasePath}&check=orders`, editor: true },
+      { name: "manage indexes", path: `${databasePath}&indexes=orders` },
+      { name: "alter database", path: `${databasePath}&database=` },
+      { name: "privileges", path: `${databasePath}&privileges=`, privileges: true },
+      {
+        name: "process list",
+        path: "?server=127.0.0.1&username=adminer_demo&processlist=",
+        processlist: true,
+      },
+    ];
+    for (const view of genericViews) {
+      await page.goto(`${base}/${view.path}`);
+      await page.waitForSelector(".at-generic-form", { timeout: 30000 });
+      await page.waitForTimeout(150);
+      if ((await page.locator("#content > h2").count()) !== 0) {
+        errors.push(`${colorScheme}: ${view.name} still renders a duplicate heading`);
+      }
+      const card = await formCardMetrics(page, ".at-generic-form");
+      if (
+        !card ||
+        Math.abs(card.width - card.contentWidth) > 1 ||
+        card.border <= 0 ||
+        card.radius <= 0 ||
+        card.background === "rgba(0, 0, 0, 0)"
+      ) {
+        errors.push(`${colorScheme}: ${view.name} is not a full-width themed card: ${JSON.stringify(card)}`);
+      }
+      const formTables = await page.locator(".at-generic-form").evaluate((form) => {
+        const formRect = form.getBoundingClientRect();
+        return [...form.querySelectorAll(":scope > .scrollable")].map((wrap) => {
+          const style = getComputedStyle(wrap);
+          const rect = wrap.getBoundingClientRect();
+          const table = wrap.querySelector("table");
+          return {
+            width: rect.width,
+            left: rect.left,
+            right: rect.right,
+            formWidth: formRect.width,
+            formLeft: formRect.left,
+            formRight: formRect.right,
+            border: parseFloat(style.borderTopWidth) || 0,
+            background: style.backgroundColor,
+            tableWidth: table?.getBoundingClientRect().width || 0,
+            rows: table?.querySelectorAll("tr").length || 0,
+          };
+        });
+      });
+      for (const table of formTables) {
+        if (
+          table.border !== 0 ||
+          table.background !== "rgba(0, 0, 0, 0)" ||
+          table.left < table.formLeft + 10 ||
+          table.right > table.formRight - 10 ||
+          table.width < table.formWidth - 44 ||
+          table.rows < 1
+        ) {
+          errors.push(`${colorScheme}: ${view.name} table is not flat/contained: ${JSON.stringify(table)}`);
+        }
+      }
+      if (view.editor) {
+        const editor = await page.locator(".at-generic-form .at-code-row pre.sqlarea").evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const form = el.closest("form")?.getBoundingClientRect();
+          return {
+            width: rect.width,
+            height: rect.height,
+            left: rect.left,
+            right: rect.right,
+            formLeft: form?.left || 0,
+            formRight: form?.right || 0,
+            formWidth: form?.width || 0,
+          };
+        });
+        if (
+          editor.width < editor.formWidth - 44 ||
+          editor.left < editor.formLeft + 10 ||
+          editor.right > editor.formRight - 10 ||
+          editor.height < 200
+        ) {
+          errors.push(`${colorScheme}: ${view.name} SQL editor is misaligned: ${JSON.stringify(editor)}`);
+        }
+      }
+      if (view.processlist) {
+        if (await page.locator(".at-generic-actions").isVisible()) {
+          errors.push(`${colorScheme}: ${view.name} Kill action row is still visible`);
+        }
+        if ((await page.locator(".at-generic-form .at-form-note").count()) !== 1) {
+          errors.push(`${colorScheme}: ${view.name} summary note is missing`);
+        }
+      } else {
+        const actions = await actionRowMetrics(page, ".at-generic-actions");
+        if (
+          !actions ||
+          actions.justify !== "center" ||
+          Math.abs(actions.groupMid - actions.formMid) > 2 ||
+          !actions.isLast ||
+          actions.rowHeight > 48
+        ) {
+          errors.push(`${colorScheme}: ${view.name} actions are not bottom-centered: ${JSON.stringify(actions)}`);
+        }
+      }
+      if (view.section) {
+        const section = page.locator(".at-generic-form > fieldset.at-form-section").first();
+        if ((await section.count()) !== 1) {
+          errors.push(`${colorScheme}: ${view.name} Options section is missing`);
+        } else {
+          const sectionStyle = await section.evaluate((el) => {
+            const style = getComputedStyle(el);
+            const rect = el.getBoundingClientRect();
+            const form = el.closest("form")?.getBoundingClientRect();
+            return {
+              width: rect.width,
+              formWidth: form?.width || 0,
+              border: parseFloat(style.borderTopWidth) || 0,
+              radius: parseFloat(style.borderTopLeftRadius) || 0,
+              background: style.backgroundColor,
+            };
+          });
+          if (
+            sectionStyle.border <= 0 ||
+            sectionStyle.radius <= 0 ||
+            sectionStyle.background === "rgba(0, 0, 0, 0)" ||
+            sectionStyle.width < sectionStyle.formWidth - 44
+          ) {
+            errors.push(`${colorScheme}: ${view.name} Options section is not styled: ${JSON.stringify(sectionStyle)}`);
+          }
+          const sectionContent = section.locator(":scope > div");
+          if (await sectionContent.isVisible()) {
+            errors.push(`${colorScheme}: ${view.name} Options starts expanded`);
+          }
+          await section.locator("legend a").click();
+          await page.waitForTimeout(100);
+          if (!(await sectionContent.isVisible())) {
+            errors.push(`${colorScheme}: ${view.name} Options section did not expand`);
+          }
+          const openActions = await actionRowMetrics(page, ".at-generic-actions");
+          if (
+            !openActions ||
+            Math.abs(openActions.groupMid - openActions.formMid) > 2 ||
+            !openActions.isLast
+          ) {
+            errors.push(`${colorScheme}: ${view.name} actions moved off bottom center with Options open`);
+          }
+          await section.locator("legend a").click();
+          await page.waitForTimeout(100);
+          if (await sectionContent.isVisible()) {
+            errors.push(`${colorScheme}: ${view.name} Options section did not collapse`);
+          }
+        }
+      }
+      if (view.privileges) {
+        if ((await page.locator(".at-privileges-form table tbody tr").count()) < 1) {
+          errors.push(`${colorScheme}: privileges page is blank`);
+        }
+        if (
+          (await page.locator("#content p.links a[href*='user=']").count()) !== 1 ||
+          !(await page.locator("#content p.links a[href*='user=']").isVisible())
+        ) {
+          errors.push(`${colorScheme}: privileges Create user action is hidden`);
+        }
+        if (!(await page.locator(".at-privileges-form input[name='user']").isVisible())) {
+          errors.push(`${colorScheme}: privileges add-user row is missing`);
+        }
+      }
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: remaining views theme test failed: ${error.message}`);
+  }
+
+  // Verify server variable/status tables and the database schema workspace.
+  try {
+    for (const view of [
+      {
+        name: "variables",
+        path: "?server=127.0.0.1&username=adminer_demo&variables=",
+        minRows: 100,
+      },
+      {
+        name: "status",
+        path: "?server=127.0.0.1&username=adminer_demo&status=",
+        minRows: 100,
+      },
+    ]) {
+      await page.goto(`${base}/${view.path}`);
+      await page.waitForSelector(".at-generic-table-wrap", { timeout: 30000 });
+      await page.waitForTimeout(150);
+      if ((await page.locator("#content > h2").count()) !== 0) {
+        errors.push(`${colorScheme}: ${view.name} still renders a duplicate heading`);
+      }
+      const metrics = await page.locator("#content > .at-generic-table-wrap").evaluate((wrap) => {
+        const style = getComputedStyle(wrap);
+        const rect = wrap.getBoundingClientRect();
+        const table = wrap.querySelector(":scope > table");
+        const tableRect = table?.getBoundingClientRect();
+        return {
+          width: rect.width,
+          tableWidth: tableRect?.width || 0,
+          border: parseFloat(style.borderTopWidth) || 0,
+          radius: parseFloat(style.borderTopLeftRadius) || 0,
+          background: style.backgroundColor,
+          rows: table?.querySelectorAll("tbody tr").length || 0,
+          overflow: wrap.scrollWidth - wrap.clientWidth,
+          docWidth: document.documentElement.scrollWidth,
+          viewport: window.innerWidth,
+        };
+      });
+      if (
+        metrics.border <= 0 ||
+        metrics.radius <= 0 ||
+        metrics.background === "rgba(0, 0, 0, 0)" ||
+        metrics.rows < view.minRows ||
+        metrics.tableWidth > metrics.width + 1 ||
+        metrics.tableWidth < metrics.width - 10 ||
+        metrics.overflow > 1 ||
+        metrics.docWidth > metrics.viewport + 1
+      ) {
+        errors.push(`${colorScheme}: ${view.name} table is not contained/styled: ${JSON.stringify(metrics)}`);
+      }
+    }
+
+    await page.goto(`${base}/${databasePath}&schema=`);
+    await page.waitForSelector(".at-schema-workspace", { timeout: 30000 });
+    await page.waitForTimeout(200);
+    if ((await page.locator("#content > h2").count()) !== 0) {
+      errors.push(`${colorScheme}: schema page still renders a duplicate heading`);
+    }
+    const schemaMetrics = await page.evaluate(() => {
+      const wrap = document.querySelector(".at-schema-workspace");
+      const style = getComputedStyle(wrap);
+      const rect = wrap.getBoundingClientRect();
+      const content = document.querySelector("#content")?.getBoundingClientRect();
+      const schema = wrap.querySelector("#schema");
+      const links = wrap.querySelector(":scope > p.links");
+      const boxes = [...wrap.querySelectorAll("#schema .table")].map((el) => el.getBoundingClientRect());
+      const linksRect = links?.getBoundingClientRect();
+      return {
+        width: rect.width,
+        contentWidth: content?.width || 0,
+        border: parseFloat(style.borderTopWidth) || 0,
+        radius: parseFloat(style.borderTopLeftRadius) || 0,
+        background: style.backgroundColor,
+        hasSchema: Boolean(schema),
+        hasLinks: Boolean(links && links.parentElement === wrap),
+        boxCount: boxes.length,
+        boxesBottom: boxes.length ? Math.max(...boxes.map((box) => box.bottom)) : 0,
+        linksTop: linksRect?.top || 0,
+        linksJustify: links ? getComputedStyle(links).justifyContent : "",
+      };
+    });
+    if (
+      schemaMetrics.border <= 0 ||
+      schemaMetrics.radius <= 0 ||
+      schemaMetrics.background === "rgba(0, 0, 0, 0)" ||
+      Math.abs(schemaMetrics.width - schemaMetrics.contentWidth) > 1 ||
+      !schemaMetrics.hasSchema ||
+      !schemaMetrics.hasLinks ||
+      schemaMetrics.boxCount < 1 ||
+      schemaMetrics.boxesBottom > schemaMetrics.linksTop + 1 ||
+      schemaMetrics.linksJustify !== "center"
+    ) {
+      errors.push(`${colorScheme}: schema workspace is not styled/positioned: ${JSON.stringify(schemaMetrics)}`);
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: server table and schema theme test failed: ${error.message}`);
+  }
+
+  // Verify the new full-width forms fit the mobile viewport without overflow.
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const view of [
+      { name: "SQL command", path: `${databasePath}&sql=`, wait: ".at-sql-form" },
+      { name: "export", path: `${databasePath}&dump=`, wait: ".at-export-form" },
+      { name: "procedure", path: `${databasePath}&procedure=`, wait: ".at-generic-form" },
+      { name: "privileges", path: `${databasePath}&privileges=`, wait: ".at-privileges-form" },
+      { name: "schema", path: `${databasePath}&schema=`, wait: ".at-schema-workspace" },
+    ]) {
+      await page.goto(`${base}/${view.path}`);
+      await page.waitForSelector(view.wait, { timeout: 30000 });
+      await page.waitForTimeout(120);
+      const metrics = await page.evaluate((selector) => {
+        const el = document.querySelector(selector);
+        const rect = el?.getBoundingClientRect();
+        return {
+          docWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth,
+          viewport: window.innerWidth,
+          left: rect?.left || 0,
+          right: rect?.right || 0,
+        };
+      }, view.wait);
+      if (
+        metrics.docWidth > metrics.viewport + 1 ||
+        metrics.bodyWidth > metrics.viewport + 1 ||
+        metrics.left < -1 ||
+        metrics.right > metrics.viewport + 1
+      ) {
+        errors.push(`${colorScheme}: ${view.name} does not fit the mobile viewport: ${JSON.stringify(metrics)}`);
+      }
+    }
+    await page.setViewportSize(viewport);
+  } catch (error) {
+    errors.push(`${colorScheme}: new views mobile test failed: ${error.message}`);
   }
 
   // Verify data query errors are rendered inside the new workspace/filter UI
