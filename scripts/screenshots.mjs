@@ -879,31 +879,14 @@ for (const colorScheme of ["dark", "light"]) {
     errors.push(`${colorScheme}: bulk action footer is visible with no rows selected`);
   }
   const dataExport = page.locator(".at-data-export");
-  if ((await dataExport.count()) !== 1 || !(await dataExport.isVisible())) {
+  if ((await dataExport.count()) !== 1) {
     errors.push(`${colorScheme}: data export controls are missing`);
   } else {
-    if (!(await dataExport.locator("legend").innerText()).toLowerCase().includes("export")) {
-      errors.push(`${colorScheme}: data export legend is missing`);
+    if (!(await dataExport.evaluate((el) => Boolean(el.closest(".at-result-footer"))))) {
+      errors.push(`${colorScheme}: data export controls are not integrated into the selection footer`);
     }
-    if (await page.locator("#fieldset-export").isVisible()) {
-      errors.push(`${colorScheme}: data export controls start expanded`);
-    }
-    await dataExport.locator("legend a").click();
-    await page.waitForTimeout(100);
-    if (!(await page.locator("#fieldset-export").isVisible())) {
-      errors.push(`${colorScheme}: data export controls did not expand`);
-    }
-    if (
-      (await page.locator('#fieldset-export select[name="output"]').count()) !== 1 ||
-      (await page.locator('#fieldset-export select[name="format"]').count()) !== 1 ||
-      (await page.locator('#fieldset-export input[name="export"]').count()) !== 1
-    ) {
-      errors.push(`${colorScheme}: data export controls are incomplete`);
-    }
-    await dataExport.locator("legend a").click();
-    await page.waitForTimeout(80);
-    if (await page.locator("#fieldset-export").isVisible()) {
-      errors.push(`${colorScheme}: data export controls did not collapse`);
+    if (await dataExport.isVisible()) {
+      errors.push(`${colorScheme}: data export controls are visible with no rows selected`);
     }
   }
   const firstRowCheckbox = page.locator("#table tbody tr input[type=checkbox]").first();
@@ -917,6 +900,33 @@ for (const colorScheme of ["dark", "light"]) {
     if (!(await resultsFooter.isVisible())) {
       errors.push(`${colorScheme}: bulk action footer stayed hidden after selecting a row`);
     }
+    if (!(await dataExport.isVisible())) {
+      errors.push(`${colorScheme}: data export controls did not appear after row selection`);
+    } else {
+      if (!(await dataExport.locator("legend").innerText()).toLowerCase().includes("export")) {
+        errors.push(`${colorScheme}: data export legend is missing`);
+      }
+      if (await page.locator("#fieldset-export").isVisible()) {
+        errors.push(`${colorScheme}: data export controls start expanded`);
+      }
+      await dataExport.locator("legend a").click();
+      await page.waitForTimeout(100);
+      if (!(await page.locator("#fieldset-export").isVisible())) {
+        errors.push(`${colorScheme}: data export controls did not expand`);
+      }
+      if (
+        (await page.locator('#fieldset-export select[name="output"]').count()) !== 1 ||
+        (await page.locator('#fieldset-export select[name="format"]').count()) !== 1 ||
+        (await page.locator('#fieldset-export input[name="export"]').count()) !== 1
+      ) {
+        errors.push(`${colorScheme}: data export controls are incomplete`);
+      }
+      await dataExport.locator("legend a").click();
+      await page.waitForTimeout(80);
+      if (await page.locator("#fieldset-export").isVisible()) {
+        errors.push(`${colorScheme}: data export controls did not collapse`);
+      }
+    }
   } catch (error) {
     errors.push(`${colorScheme}: row selection counter did not update to (1)`);
   }
@@ -929,6 +939,9 @@ for (const colorScheme of ["dark", "light"]) {
     );
     if (await resultsFooter.isVisible()) {
       errors.push(`${colorScheme}: bulk action footer stayed visible after clearing selection`);
+    }
+    if (await dataExport.isVisible()) {
+      errors.push(`${colorScheme}: data export controls stayed visible after clearing selection`);
     }
   } catch (error) {
     errors.push(`${colorScheme}: row selection counter did not reset to (0)`);
@@ -1346,6 +1359,26 @@ for (const colorScheme of ["dark", "light"]) {
       if (await bulkContainer.isVisible()) {
         errors.push(`${colorScheme}: database bulk actions stayed visible after clearing selection`);
       }
+    }
+    const databaseRowsChrome = await page
+      .locator(".at-database-bulk-list > li")
+      .first()
+      .evaluate((row) => {
+        const style = getComputedStyle(row);
+        const selectCell = row.querySelector(".at-database-select-wrap");
+        const selectStyle = selectCell ? getComputedStyle(selectCell) : null;
+        return {
+          radius: style.borderTopLeftRadius,
+          borderBottom: parseFloat(style.borderBottomWidth) || 0,
+          selectBorderRight: selectStyle ? parseFloat(selectStyle.borderRightWidth) || 0 : 0,
+        };
+      });
+    if (
+      databaseRowsChrome.radius !== "0px" ||
+      databaseRowsChrome.borderBottom <= 0 ||
+      databaseRowsChrome.selectBorderRight <= 0
+    ) {
+      errors.push(`${colorScheme}: database table rows do not use clean checkbox table separators: ${JSON.stringify(databaseRowsChrome)}`);
     }
     try {
       await page.waitForFunction(

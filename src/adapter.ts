@@ -1245,7 +1245,6 @@ function prepareDataPage(
           input.title = "Export selected rows";
         }
       }
-      exportFieldset.remove();
     }
     if (kept) {
       footer.classList.add("at-result-footer");
@@ -1445,9 +1444,6 @@ function prepareDataPage(
     resultForm.insertBefore(paginationHost, footer);
   } else {
     resultForm.appendChild(paginationHost);
-  }
-  if (exportFieldset && !exportFieldset.isConnected) {
-    resultForm.insertBefore(exportFieldset, paginationHost);
   }
   void searchToggle;
   return { resultForm, rows, totalRows, ensureRows, paginationHost };

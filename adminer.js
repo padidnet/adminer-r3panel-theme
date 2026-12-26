@@ -3828,7 +3828,6 @@
             input.title = "Export selected rows";
           }
         }
-        exportFieldset.remove();
       }
       if (kept) {
         footer.classList.add("at-result-footer");
@@ -4019,9 +4018,6 @@
       resultForm.insertBefore(paginationHost, footer);
     } else {
       resultForm.appendChild(paginationHost);
-    }
-    if (exportFieldset && !exportFieldset.isConnected) {
-      resultForm.insertBefore(exportFieldset, paginationHost);
     }
     return { resultForm, rows, totalRows, ensureRows, paginationHost };
   }
