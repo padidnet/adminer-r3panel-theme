@@ -1196,21 +1196,29 @@ function prepareEditFormPage(content: HTMLElement): boolean {
 
 function prepareCreateTable(content: HTMLElement): void {
   const params = new URLSearchParams(location.search);
-  if (params.get("create") !== "" || params.has("table")) return;
+  if (params.has("table") || !params.has("create")) return;
+  const isNewTable = params.get("create") === "";
   const form = content.querySelector<HTMLFormElement>("form#form") || document.getElementById("form");
   if (!(form instanceof HTMLFormElement) || form.dataset.atCreateReady === "1") return;
   if (!form.querySelector('input[name^="fields["][name$="][field]"]')) return;
   form.dataset.atCreateReady = "1";
+  form.classList.add("at-create-form");
+  for (const h2 of directChildren<HTMLElement>(content, "h2")) h2.remove();
   const engine = form.querySelector<HTMLSelectElement>('select[name="Engine"]');
   if (engine) {
-    for (const option of Array.from(engine.options)) {
-      if (option.value === "InnoDB") {
-        option.textContent = "InnoDB (MySQL default)";
-        if (!engine.value) engine.value = "InnoDB";
-        break;
-      }
+    const innodb = Array.from(engine.options).find((option) => {
+      const value = (option.value || "").trim().toLowerCase();
+      const text = (option.textContent || "").trim().toLowerCase();
+      return value === "innodb" || text === "innodb" || text.startsWith("innodb ");
+    });
+    if (innodb) {
+      innodb.value = "InnoDB";
+      innodb.textContent = "InnoDB (MySQL default)";
     }
+    const selected = Array.from(engine.options).some((option) => option.value === engine.value);
+    if (innodb && (!engine.value || !selected)) engine.value = "InnoDB";
   }
+  if (!isNewTable) return;
   const hint = document.createElement("p");
   hint.className = "at-create-hint";
   hint.textContent =

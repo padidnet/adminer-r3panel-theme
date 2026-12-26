@@ -65,6 +65,11 @@ const views = [
     path: "?server=127.0.0.1&username=adminer_demo&db=adminer_demo&table=orders",
     wait: ".tab-bar",
   },
+  {
+    name: "adminer-create-table",
+    path: "?server=127.0.0.1&username=adminer_demo&db=adminer_demo&create=",
+    wait: ".at-create-form",
+  },
 ];
 
 for (const colorScheme of ["dark", "light"]) {
@@ -104,19 +109,8 @@ for (const colorScheme of ["dark", "light"]) {
     errors.push(`${colorScheme}: global jump search is still in the breadcrumbs`);
   }
   try {
-    const globalSearchToggle = page.locator(".at-global-search-toggle");
-    if (!(await globalSearchToggle.isVisible())) {
-      errors.push(`${colorScheme}: global search button is not visible in the header`);
-    }
-    const globalSearchBox = await globalSearchToggle.boundingBox();
-    const accountBox = await page.locator(".user-menu-trigger").boundingBox();
-    if (
-      !globalSearchBox ||
-      !accountBox ||
-      globalSearchBox.x >= accountBox.x ||
-      Math.abs(globalSearchBox.y + globalSearchBox.height / 2 - (accountBox.y + accountBox.height / 2)) > 3
-    ) {
-      errors.push(`${colorScheme}: global search button is not next to the account menu`);
+    if ((await page.locator(".at-global-search-toggle").count()) !== 0) {
+      errors.push(`${colorScheme}: header action search button should be removed`);
     }
     if ((await page.locator(".at-new-menu-list .at-action-search").count()) !== 0) {
       errors.push(`${colorScheme}: action search is still inside the sidebar menu`);
@@ -160,9 +154,10 @@ for (const colorScheme of ["dark", "light"]) {
     if ((await page.locator("#jump-list li").count()) !== allOptions.length) {
       errors.push(`${colorScheme}: clearing global search did not restore all options`);
     }
-    await globalSearchToggle.click();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(50);
     if ((await page.locator("#breadcrumb.at-action-search-open").count()) !== 0) {
-      errors.push(`${colorScheme}: global search did not close from the header button`);
+      errors.push(`${colorScheme}: global search did not close with Escape`);
     }
     if ((await page.locator("#breadcrumb #jump").count()) !== 0) {
       errors.push(`${colorScheme}: global jump input did not move back out of the breadcrumb`);
@@ -507,8 +502,13 @@ for (const colorScheme of ["dark", "light"]) {
       if ((await tablesHeading.count()) !== 1) {
         errors.push(`${colorScheme}: sidebar Tables heading is missing`);
       } else {
-        if (!(await tablesHeading.innerText()).toLowerCase().includes("tables")) {
-          errors.push(`${colorScheme}: sidebar Tables heading text is wrong`);
+        const tableItems = await page.locator("#tables li").count();
+        const headingText = (await tablesHeading.locator(":scope > span").first().innerText())
+          .replace(/\s+/g, " ")
+          .trim()
+          .toLowerCase();
+        if (headingText !== `tables (${tableItems})`) {
+          errors.push(`${colorScheme}: sidebar Tables heading is not 'Tables (${tableItems})': ${headingText}`);
         }
         const tablesCollapsible = await tablesHeading.evaluate((el) =>
           Boolean(el.closest(".at-sidebar-section")?.querySelector("button")),
@@ -516,12 +516,46 @@ for (const colorScheme of ["dark", "light"]) {
         if (tablesCollapsible) {
           errors.push(`${colorScheme}: sidebar Tables section is still collapsible`);
         }
-        const badgeBorder = await tablesHeading.locator(".badge").evaluate((el) => {
-          return parseFloat(getComputedStyle(el).borderTopWidth) || 0;
-        });
-        if (badgeBorder <= 0) {
-          errors.push(`${colorScheme}: sidebar table count badge has no border`);
+        if ((await tablesHeading.locator(".badge").count()) !== 0) {
+          errors.push(`${colorScheme}: sidebar Tables heading still renders a separate count badge`);
         }
+        const addTable = tablesHeading.locator(".at-sidebar-table-add");
+        if ((await addTable.count()) !== 1 || !(await addTable.isVisible())) {
+          errors.push(`${colorScheme}: sidebar Tables heading is missing the New table plus button`);
+        } else {
+          if (((await addTable.innerText()) || "").trim() !== "+") {
+            errors.push(`${colorScheme}: sidebar New table button is not a plus icon`);
+          }
+          const addHref = await addTable.getAttribute("href");
+          if (!/[?&]create=/.test(addHref || "")) {
+            errors.push(`${colorScheme}: sidebar New table button does not target create: ${addHref}`);
+          }
+          const headingBox = await tablesHeading.boundingBox();
+          const addBox = await addTable.boundingBox();
+          if (
+            headingBox &&
+            addBox &&
+            (addBox.x < headingBox.x + headingBox.width / 2 ||
+              addBox.x + addBox.width > headingBox.x + headingBox.width + 1)
+          ) {
+            errors.push(`${colorScheme}: sidebar New table plus is not aligned at the heading end`);
+          }
+        }
+      }
+      const ellipsis = page.locator(".at-new-ellipsis");
+      if ((await ellipsis.count()) !== 1 || ((await ellipsis.innerText()) || "").trim() !== "⋮") {
+        errors.push(`${colorScheme}: sidebar more-actions button is not using a vertical ellipsis`);
+      }
+      const moreButton = page.locator(".at-new-button");
+      if (await moreButton.isVisible()) {
+        await moreButton.click();
+        await page.waitForSelector(".at-new-menu-list", { timeout: 5000 });
+        const menuText = ((await page.locator(".at-new-menu-list").innerText()) || "").toLowerCase();
+        if (menuText.includes("new table") || (await page.locator(".at-new-menu-list .at-action-create").count()) !== 0) {
+          errors.push(`${colorScheme}: New table is still inside the sidebar more-actions menu`);
+        }
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(50);
       }
       if (
         sidebarSearchBox &&
@@ -866,6 +900,33 @@ for (const colorScheme of ["dark", "light"]) {
     if ((await page.locator(".at-sidebar-databases a.at-database-open").count()) < 1) {
       errors.push(`${colorScheme}: sidebar does not list databases when none is selected`);
     }
+    const dbSection = page.locator(".at-sidebar-section.at-sidebar-databases");
+    if ((await dbSection.count()) !== 1) {
+      errors.push(`${colorScheme}: sidebar Databases section is missing`);
+    } else {
+      if ((await dbSection.locator("button").count()) !== 0) {
+        errors.push(`${colorScheme}: sidebar Databases section is still collapsible`);
+      }
+      const dbHeading = dbSection.locator(".at-sidebar-section-heading");
+      if ((await dbHeading.count()) !== 1) {
+        errors.push(`${colorScheme}: sidebar Databases heading is missing`);
+      } else {
+        const dbItems = await dbSection.locator(".at-sidebar-database-list li").count();
+        const dbHeadingText = (await dbHeading.locator(":scope > span").first().innerText())
+          .replace(/\s+/g, " ")
+          .trim()
+          .toLowerCase();
+        if (dbHeadingText !== `databases (${dbItems})`) {
+          errors.push(`${colorScheme}: sidebar Databases heading is not 'Databases (${dbItems})': ${dbHeadingText}`);
+        }
+        if ((await dbHeading.locator(".badge").count()) !== 0) {
+          errors.push(`${colorScheme}: sidebar Databases heading still renders a separate count badge`);
+        }
+      }
+      if (!(await dbSection.locator(".at-sidebar-database-list").isVisible())) {
+        errors.push(`${colorScheme}: sidebar database listings are not visible by default`);
+      }
+    }
     try {
       await page.waitForFunction(
         () => {
@@ -950,6 +1011,143 @@ for (const colorScheme of ["dark", "light"]) {
     });
   } catch (error) {
     errors.push(`${colorScheme}: edit form theme test failed: ${error.message}`);
+  }
+
+  // Verify create/alter table forms use the unified full-width card layout.
+  try {
+    const createUrl = `${base}/?server=127.0.0.1&username=adminer_demo&db=adminer_demo&create=`;
+    await page.goto(createUrl);
+    await page.waitForSelector(".at-create-form", { timeout: 30000 });
+    if ((await page.locator("#content > h2").count()) !== 0) {
+      errors.push(`${colorScheme}: create table form still renders a duplicate page heading`);
+    }
+    const createFormBox = await page.locator(".at-create-form").boundingBox();
+    const createContentBox = await page.locator("#content").boundingBox();
+    if (
+      !createFormBox ||
+      !createContentBox ||
+      Math.abs(createFormBox.width - createContentBox.width) > 1
+    ) {
+      errors.push(`${colorScheme}: create table form does not span the full content width`);
+    }
+    const createChrome = await page.locator(".at-create-form").evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        border: parseFloat(style.borderTopWidth) || 0,
+        radius: parseFloat(style.borderTopLeftRadius) || 0,
+        background: style.backgroundColor,
+      };
+    });
+    if (createChrome.border <= 0 || createChrome.radius <= 0) {
+      errors.push(`${colorScheme}: create table form is not rendered as a themed card`);
+    }
+    if (createChrome.background === "rgba(0, 0, 0, 0)") {
+      errors.push(`${colorScheme}: create table form card has no background`);
+    }
+    const fieldsTableStyle = await page.locator(".at-create-form #edit-fields").evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        border: parseFloat(style.borderTopWidth) || 0,
+        background: style.backgroundColor,
+      };
+    });
+    if (fieldsTableStyle.border !== 0 || fieldsTableStyle.background !== "rgba(0, 0, 0, 0)") {
+      errors.push(`${colorScheme}: create table fields grid still renders as a nested card`);
+    }
+    const scrollStyle = await page.locator(".at-create-form > .scrollable").evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        border: parseFloat(style.borderTopWidth) || 0,
+        background: style.backgroundColor,
+      };
+    });
+    if (scrollStyle.border !== 0 || scrollStyle.background !== "rgba(0, 0, 0, 0)") {
+      errors.push(`${colorScheme}: create table grid wrapper still renders as a nested card`);
+    }
+    const engine = await page.locator('.at-create-form select[name="Engine"]').evaluate((el) => ({
+      value: el.value,
+      text: (el.selectedOptions[0]?.textContent || "").trim(),
+    }));
+    if (engine.value !== "InnoDB" || !/InnoDB/i.test(engine.text)) {
+      errors.push(`${colorScheme}: create table engine is not defaulted to InnoDB: ${JSON.stringify(engine)}`);
+    }
+    if (!(await page.locator(".at-create-hint").isVisible())) {
+      errors.push(`${colorScheme}: create table guidance hint is missing`);
+    }
+    const saveButtons = await page
+      .locator('.at-create-form input[type="submit"][value="Save"]')
+      .evaluateAll((els) =>
+        els.map((el) => Boolean(el.offsetWidth || el.offsetHeight || el.getClientRects().length)),
+      );
+    if (saveButtons.filter(Boolean).length !== 1) {
+      errors.push(`${colorScheme}: create table form should show exactly one Save button`);
+    }
+    const createGrid = await page
+      .locator(".at-create-form > .scrollable")
+      .evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
+    if (createGrid.scrollWidth > createGrid.clientWidth + 1) {
+      errors.push(`${colorScheme}: create table default columns overflow the form card`);
+    }
+    const fieldHeaders = (await page.locator("#edit-fields thead th").allInnerTexts())
+      .map((text) => text.replace(/\s+/g, " ").trim().toLowerCase());
+    for (const header of ["column name", "type", "length", "options", "null", "a_i"]) {
+      if (!fieldHeaders.some((text) => text === header)) {
+        errors.push(`${colorScheme}: create table is missing the '${header}' column heading`);
+      }
+    }
+    const hiddenIconSpans = await page
+      .locator("#edit-fields .icon span")
+      .evaluateAll((els) => els.filter((el) => getComputedStyle(el).display === "none").length);
+    if (hiddenIconSpans > 0) {
+      errors.push(`${colorScheme}: create table field action icons are hidden`);
+    }
+
+    await page.goto(`${base}/?server=127.0.0.1&username=adminer_demo&db=adminer_demo&create=orders`);
+    await page.waitForSelector(".at-create-form", { timeout: 30000 });
+    if ((await page.locator("#content > h2").count()) !== 0) {
+      errors.push(`${colorScheme}: alter table form still renders a duplicate page heading`);
+    }
+    if ((await page.locator(".at-create-hint").count()) !== 0) {
+      errors.push(`${colorScheme}: alter table form should not show the new-table hint`);
+    }
+    if ((await page.locator(".at-create-form #edit-fields tbody tr").count()) < 1) {
+      errors.push(`${colorScheme}: alter table form has no existing column rows`);
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(createUrl);
+    await page.waitForSelector(".at-create-form", { timeout: 30000 });
+    await page.waitForTimeout(150);
+    const mobileCreateMetrics = await page.evaluate(() => ({
+      docWidth: document.documentElement.scrollWidth,
+      bodyWidth: document.body.scrollWidth,
+      viewport: window.innerWidth,
+    }));
+    if (
+      mobileCreateMetrics.docWidth > mobileCreateMetrics.viewport + 1 ||
+      mobileCreateMetrics.bodyWidth > mobileCreateMetrics.viewport + 1
+    ) {
+      errors.push(`${colorScheme}: mobile create table page overflows horizontally`);
+    }
+    const mobileCreateBox = await page.locator(".at-create-form").boundingBox();
+    if (
+      !mobileCreateBox ||
+      mobileCreateBox.x < -1 ||
+      mobileCreateBox.x + mobileCreateBox.width > mobileCreateMetrics.viewport + 1
+    ) {
+      errors.push(`${colorScheme}: mobile create table card overflows the viewport`);
+    }
+    const mobileGridBox = await page.locator(".at-create-form > .scrollable").boundingBox();
+    if (
+      !mobileGridBox ||
+      mobileGridBox.x < -1 ||
+      mobileGridBox.x + mobileGridBox.width > mobileCreateMetrics.viewport + 1
+    ) {
+      errors.push(`${colorScheme}: mobile create table grid is not contained inside its card`);
+    }
+    await page.setViewportSize(viewport);
+  } catch (error) {
+    errors.push(`${colorScheme}: create table theme test failed: ${error.message}`);
   }
 
   // Verify data query errors are rendered inside the new workspace/filter UI

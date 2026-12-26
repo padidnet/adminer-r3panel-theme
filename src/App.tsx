@@ -12,7 +12,7 @@ import { Portal } from "solid-js/web";
 import { Avatar } from "./ui/Avatar";
 import { BrandMark } from "./ui/Brand";
 import { Button } from "./ui/Button";
-import { Badge, TabBar } from "./ui/Feedback";
+import { TabBar } from "./ui/Feedback";
 import { showDonationNote, themeBrand } from "./config";
 import type { ActionLink, AdminerModel, StructureSection } from "./types";
 
@@ -248,12 +248,13 @@ function UserMenu(props: { model: AdminerModel }) {
 function Sidebar(props: { model: AdminerModel }) {
   const [query, setQuery] = createSignal("");
   const [shown, setShown] = createSignal(props.model.tableCount);
-  const [databasesCollapsed, setDatabasesCollapsed] = createSignal(false);
   const [loginsCollapsed, setLoginsCollapsed] = createSignal(false);
   const [actionsOpen, setActionsOpen] = createSignal(false);
   let actionsWrap!: HTMLDivElement;
   let tablesHost!: HTMLDivElement;
   let loginsHost!: HTMLDivElement;
+  const createAction = () => props.model.actions.find((action) => action.kind === "create") || null;
+  const moreActions = () => props.model.actions.filter((action) => action.kind !== "create");
 
   onMount(() => {
     if (props.model.tables) {
@@ -334,7 +335,7 @@ function Sidebar(props: { model: AdminerModel }) {
             icon={<RefreshIcon />}
             onClick={() => location.reload()}
           />
-          <Show when={props.model.actions.length > 0}>
+          <Show when={moreActions().length > 0}>
             <div class="at-new-menu" ref={actionsWrap}>
               <Button
                 type="button"
@@ -350,11 +351,11 @@ function Sidebar(props: { model: AdminerModel }) {
                   setActionsOpen(!actionsOpen());
                 }}
               >
-                <span class="at-new-ellipsis" aria-hidden="true">…</span>
+                <span class="at-new-ellipsis" aria-hidden="true">⋮</span>
               </Button>
               <Show when={actionsOpen()}>
                 <div class="at-new-menu-list" role="menu">
-                  <For each={props.model.actions}>{(action) => renderAction(action)}</For>
+                  <For each={moreActions()}>{(action) => renderAction(action)}</For>
                 </div>
               </Show>
             </div>
@@ -364,16 +365,10 @@ function Sidebar(props: { model: AdminerModel }) {
 
       <Show when={props.model.databases}>
         <div class="at-sidebar-section at-sidebar-databases">
-          <button
-            type="button"
-            class="at-sidebar-section-toggle"
-            aria-expanded={databasesCollapsed() ? "false" : "true"}
-            onClick={() => setDatabasesCollapsed(!databasesCollapsed())}
-          >
-            <span>Databases</span>
-            <Badge tone="neutral">{props.model.databases!.length}</Badge>
-          </button>
-          <div class="at-sidebar-section-body" hidden={databasesCollapsed()}>
+          <div class="at-sidebar-section-heading">
+            <span>Databases ({props.model.databases!.length})</span>
+          </div>
+          <div class="at-sidebar-section-body">
             <ul class="at-database-list at-sidebar-database-list">
               <For each={visibleDatabases()}>
                 {(db) => (
@@ -400,8 +395,19 @@ function Sidebar(props: { model: AdminerModel }) {
       <Show when={props.model.tables}>
         <div class="at-sidebar-section">
           <div class="at-sidebar-section-heading">
-            <span>Tables</span>
-            <Badge tone="neutral">{props.model.tableCount}</Badge>
+            <span>Tables ({props.model.tableCount})</span>
+            <Show when={createAction()}>
+              {(action) => (
+                <a
+                  class="at-sidebar-section-action at-sidebar-table-add"
+                  href={action().href}
+                  title={action().label || "New table"}
+                  aria-label={action().label || "New table"}
+                >
+                  <span aria-hidden="true">+</span>
+                </a>
+              )}
+            </Show>
           </div>
           <div class="at-sidebar-section-body">
             <div ref={tablesHost} />
@@ -574,7 +580,6 @@ function GlobalSearch(props: {
   actions: ActionLink[];
 }) {
   const [open, setOpen] = createSignal(false);
-  let wrap!: HTMLDivElement;
   let host!: HTMLDivElement;
   let list: HTMLUListElement | null = null;
   let input: HTMLInputElement | null = null;
@@ -731,7 +736,13 @@ function GlobalSearch(props: {
     const onDocClick = (event: MouseEvent) => {
       const target = event.target as Node | null;
       if (!target) return;
-      if (wrap?.contains(target) || props.element?.contains(target)) return;
+      if (
+        host?.contains(target) ||
+        props.breadcrumb?.contains(target) ||
+        props.element?.contains(target)
+      ) {
+        return;
+      }
       if (open()) closeSearch();
     };
     const onKey = (event: KeyboardEvent) => {
@@ -760,24 +771,7 @@ function GlobalSearch(props: {
   });
 
   if (!props.element || !props.breadcrumb) return null;
-  return (
-    <div class={`at-global-search${open() ? " open" : ""}`} ref={wrap}>
-      <button
-        type="button"
-        class="at-global-search-toggle"
-        title="Search actions, tables and databases (Ctrl+K)"
-        aria-label="Search actions, tables and databases"
-        aria-haspopup="dialog"
-        aria-expanded={open() ? "true" : "false"}
-        onClick={(event) => {
-          event.stopPropagation();
-          if (open()) closeSearch();
-          else openSearch();
-        }}
-      />
-      <div class="at-global-search-host" ref={host} />
-    </div>
-  );
+  return <div class="at-global-search-host" ref={host} />;
 }
 
 function Header(props: { model: AdminerModel }) {

@@ -1829,8 +1829,8 @@ body.at-sidebar-collapsed .at-sidebar {
 .at-new-ellipsis {
   display: block;
   color: currentColor;
-  font: 700 18px/1 var(--font);
-  letter-spacing: 1px;
+  font: 700 20px/1 var(--font);
+  letter-spacing: 0;
   transform: translateY(-1px);
 }
 
@@ -1854,68 +1854,6 @@ body.at-sidebar-collapsed .at-sidebar {
   display: flex;
   width: 100%;
   align-items: center;
-}
-
-.at-global-search {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.at-global-search-toggle {
-  position: relative;
-  display: inline-flex;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface-muted);
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.at-global-search-toggle::before {
-  content: "";
-  display: block;
-  width: 15px;
-  height: 15px;
-  background-color: currentColor;
-  -webkit-mask-image: var(--at-icon-search);
-  -webkit-mask-position: center;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-size: contain;
-  mask-image: var(--at-icon-search);
-  mask-position: center;
-  mask-repeat: no-repeat;
-  mask-size: contain;
-}
-
-.at-global-search-toggle::after {
-  content: "";
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--primary);
-  box-shadow: 0 0 0 2px var(--surface-muted);
-}
-
-.at-global-search-toggle:hover,
-.at-global-search.open .at-global-search-toggle {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-  color: var(--primary-hover);
-}
-
-.at-global-search-toggle:hover::after,
-.at-global-search.open .at-global-search-toggle::after {
-  box-shadow: 0 0 0 2px var(--primary-soft);
 }
 
 .at-global-search-host {
@@ -2048,23 +1986,48 @@ body.at-sidebar-collapsed .at-sidebar {
   border-top: 1px solid var(--border);
 }
 
-.at-sidebar-section-toggle .badge,
-.at-sidebar-section-heading .badge {
-  margin-inline-start: auto;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-muted);
-  color: var(--text);
-}
-
 .at-sidebar-section-heading {
   display: flex;
+  min-height: 30px;
   align-items: center;
   gap: 6px;
-  padding: 6px 4px;
+  padding: 4px 4px 6px;
   color: var(--text-muted);
   font: 700 11px/1.2 var(--font);
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.at-sidebar-section-heading > span:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.at-sidebar-section-action {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface-muted);
+  color: var(--text);
+  font: 700 16px/1 var(--font);
+  text-decoration: none;
+}
+
+.at-sidebar-section-action:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  text-decoration: none;
 }
 
 .at-sidebar .at-sidebar-section-toggle {
@@ -3829,6 +3792,458 @@ table.layout tr:last-child td {
 
 .at-create-error[hidden] {
   display: none;
+}
+
+
+/* Create / alter table form */
+#content > form.at-create-form {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--at-border);
+  border-radius: var(--at-radius);
+  background: var(--at-surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-sizing: border-box;
+}
+
+.at-create-form .hidden {
+  display: none !important;
+}
+
+.at-create-form > p:has(> input[name="name"]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--at-text-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.at-create-form > p:has(> input[name="name"]) > input[name="name"] {
+  min-width: 160px;
+  height: 34px;
+  flex: 1 1 190px;
+  padding: 5px 9px;
+  font-size: 13px;
+}
+
+.at-create-form > p:has(> input[name="name"]) > select[name="Engine"] {
+  width: 208px;
+  min-width: 0;
+  height: 34px;
+  flex: 0 1 208px;
+  padding: 4px 24px 4px 9px;
+  font-size: 12.5px;
+}
+
+.at-create-form > p:has(> input[name="name"]) > input[name="Collation"] {
+  width: 160px;
+  min-width: 0;
+  height: 34px;
+  flex: 0 1 160px;
+  padding: 4px 9px;
+  font-size: 12.5px;
+}
+
+#content > form.at-create-form > p:has(> input[name="name"]) > input[name="name"] ~ input[type="submit"] {
+  display: none;
+}
+
+.at-create-form > .scrollable {
+  max-width: 100%;
+  margin: 14px 0 0;
+  overflow-x: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.at-create-form #edit-fields {
+  width: 100%;
+  min-width: 660px;
+  margin: 0;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 12.5px;
+}
+
+.at-create-form #edit-fields th,
+.at-create-form #edit-fields td {
+  border-radius: 0;
+  white-space: nowrap;
+}
+
+.at-create-form #edit-fields thead th,
+.at-create-form #edit-fields thead td {
+  padding: 0 5px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--at-border);
+  background: transparent;
+  color: var(--at-text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-align: left;
+  text-transform: uppercase;
+  vertical-align: bottom;
+}
+
+.at-create-form #edit-fields thead th:first-child {
+  width: 36%;
+  padding-left: 28px;
+}
+
+.at-create-form #edit-fields thead th:nth-child(2) {
+  width: 17%;
+}
+
+.at-create-form #edit-fields thead th:nth-child(3) {
+  width: 9%;
+}
+
+.at-create-form #edit-fields thead th:nth-child(4) {
+  width: 21%;
+}
+
+.at-create-form #edit-fields thead th:nth-child(5),
+.at-create-form #edit-fields thead th:nth-child(6) {
+  width: 5%;
+}
+
+.at-create-form #edit-fields thead th:nth-child(7),
+.at-create-form #edit-fields thead th:nth-child(8) {
+  width: 11%;
+}
+
+.at-create-form #edit-fields thead td:last-child {
+  width: 7%;
+  padding-right: 1px;
+  text-align: right;
+}
+
+.at-create-form #edit-fields thead th#label-null,
+.at-create-form #edit-fields thead th:has(input[name="auto_increment_col"]) {
+  width: 42px;
+  padding-right: 2px;
+  padding-left: 2px;
+  text-align: center;
+}
+
+.at-create-form #edit-fields thead th .doc {
+  display: none;
+}
+
+.at-create-form #edit-fields tbody th,
+.at-create-form #edit-fields tbody td {
+  padding: 6px 5px;
+  border: 0;
+  border-bottom: 1px solid var(--at-border);
+  background: transparent;
+  color: var(--at-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  vertical-align: middle;
+}
+
+.at-create-form #edit-fields tbody tr:last-child th,
+.at-create-form #edit-fields tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.at-create-form #edit-fields tbody tr:hover th,
+.at-create-form #edit-fields tbody tr:hover td {
+  background: var(--at-surface-muted);
+}
+
+.at-create-form #edit-fields tbody th:first-child {
+  width: 36%;
+  min-width: 170px;
+  padding-left: 2px;
+}
+
+.at-create-form #edit-fields tbody th > input[name$="[field]"] {
+  width: calc(100% - 28px);
+  min-width: 115px;
+  height: 32px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+}
+
+.at-create-form #edit-fields tbody td:nth-child(2) {
+  width: 17%;
+  min-width: 108px;
+}
+
+.at-create-form #edit-fields tbody td:nth-child(3) {
+  width: 9%;
+  min-width: 58px;
+}
+
+.at-create-form #edit-fields tbody td:nth-child(4) {
+  width: 21%;
+  min-width: 108px;
+}
+
+.at-create-form #edit-fields tbody td:nth-child(5),
+.at-create-form #edit-fields tbody td:nth-child(6) {
+  width: 5%;
+  min-width: 42px;
+  padding-right: 2px;
+  padding-left: 2px;
+  text-align: center;
+}
+
+.at-create-form #edit-fields tbody td:nth-child(7),
+.at-create-form #edit-fields tbody td:nth-child(8) {
+  width: 11%;
+}
+
+.at-create-form #edit-fields tbody td:last-child {
+  width: 7%;
+  min-width: 58px;
+  padding-right: 0;
+  padding-left: 2px;
+  text-align: right;
+}
+
+.at-create-form #edit-fields tbody input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.at-create-form #edit-fields tbody select {
+  height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--at-border-strong);
+  border-radius: 7px;
+  background: var(--at-surface);
+  color: var(--at-text);
+  font: 500 12.5px/1.2 var(--at-font);
+}
+
+.at-create-form #edit-fields tbody select {
+  width: 100%;
+  padding-right: 24px;
+}
+
+.at-create-form #edit-fields tbody td.options > select,
+.at-create-form #edit-fields tbody td.options > input {
+  width: 100%;
+  min-width: 96px;
+}
+
+.at-create-form #edit-fields tbody td input[name$="[length]"] {
+  width: 100%;
+  min-width: 48px;
+  padding-right: 5px;
+  padding-left: 5px;
+}
+
+.at-create-form #edit-fields tbody td input[name$="[default]"] {
+  width: 94px;
+}
+
+.at-create-form #edit-fields tbody td input[name$="[comment]"] {
+  width: 120px;
+}
+
+.at-create-form #edit-fields tbody td select[name$="[generated]"] {
+  width: 84px;
+  margin-right: 3px;
+}
+
+.at-create-form #edit-fields tbody td:has(input[type="checkbox"]),
+.at-create-form #edit-fields tbody td:has(input[type="radio"]) {
+  text-align: center;
+}
+
+.at-create-form #edit-fields tbody label.block {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+
+.at-create-form #edit-fields tbody input[type="checkbox"],
+.at-create-form #edit-fields tbody input[type="radio"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--at-primary);
+}
+
+.at-create-form #edit-fields .icon {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--at-text-muted);
+  font: 700 13px/1 var(--at-font);
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.at-create-form #edit-fields .icon span {
+  display: inline;
+}
+
+.at-create-form #edit-fields .icon:hover {
+  border-color: var(--at-border);
+  background: var(--at-surface-muted);
+  color: var(--at-text);
+}
+
+.at-create-form #edit-fields .icon-move {
+  margin-right: 2px;
+  opacity: 0.6;
+}
+
+.at-create-form #edit-fields .icon-cross:hover {
+  border-color: var(--at-danger-border);
+  background: var(--at-danger-soft);
+  color: var(--at-danger);
+}
+
+.at-create-form > p:has(> input[name="Auto_increment"]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--at-border);
+  color: var(--at-text-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.at-create-form > p:has(> input[name="Auto_increment"]) > input[name="Auto_increment"] {
+  width: 96px;
+  height: 32px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+}
+
+.at-create-form > p:has(> input[name="Auto_increment"]) > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--at-text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.at-create-form > p:has(> input[name="Auto_increment"]) > input[name="Comment"] {
+  min-width: 140px;
+  height: 32px;
+  flex: 1 1 170px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+}
+
+.at-create-form > p:has(> input[type="submit"]):not(:has(> input[name="name"])) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+
+.at-create-form > fieldset {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 14px 0 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid var(--at-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.at-create-form > fieldset > legend {
+  padding: 0;
+  color: var(--at-text-muted);
+  font: 700 11px/1.2 var(--at-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.at-create-form > fieldset > legend a {
+  color: var(--at-text-muted);
+  text-decoration: none;
+}
+
+.at-create-form > fieldset > legend a:hover {
+  color: var(--at-primary);
+  text-decoration: none;
+}
+
+.at-create-form #fieldset-partition > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  color: var(--at-text-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.at-create-form #fieldset-partition select,
+.at-create-form #fieldset-partition input {
+  height: 32px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+}
+
+.at-create-form #fieldset-partition input[name="partition"] {
+  width: 140px;
+}
+
+.at-create-form #fieldset-partition input[name="partitions"] {
+  width: 90px;
+}
+
+.at-create-form #partition-table {
+  width: 100%;
+  margin: 10px 0 0;
+}
+
+.at-create-form #partition-table th,
+.at-create-form #partition-table td {
+  padding: 7px 8px;
+}
+
+@media (max-width: 600px) {
+  #content > form.at-create-form {
+    padding: 12px;
+  }
+
+  .at-create-form > p:has(> input[name="name"]) {
+    gap: 6px 8px;
+  }
+
+  .at-create-form > p:has(> input[name="name"]) > input[name="name"],
+  .at-create-form > p:has(> input[name="name"]) > select[name="Engine"],
+  .at-create-form > p:has(> input[name="name"]) > input[name="Collation"] {
+    width: 100%;
+    flex: 1 1 100%;
+  }
 }
 
 

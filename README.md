@@ -21,15 +21,15 @@ the dark (left) and light (right) data explorer captures with a diagonal cut.
 
 ### Dark
 
-| Databases | Database | Data | Structure | Inline edit | Login |
-| --- | --- | --- | --- | --- | --- |
-| <img src="assets/adminer-databases-dark.png" alt="Database list (dark)" width="150" /> | <img src="assets/adminer-database-dark.png" alt="Database view (dark)" width="150" /> | <img src="assets/adminer-data-dark.png" alt="Data view (dark)" width="150" /> | <img src="assets/adminer-structure-dark.png" alt="Structure view (dark)" width="150" /> | <img src="assets/adminer-inline-dark.png" alt="Inline editing (dark)" width="150" /> | <img src="assets/adminer-login-dark.png" alt="Login (dark)" width="150" /> |
+| Databases | Database | Data | Structure | Create table | Inline edit | Login |
+| --- | --- | --- | --- | --- | --- | --- |
+| <img src="assets/adminer-databases-dark.png" alt="Database list (dark)" width="150" /> | <img src="assets/adminer-database-dark.png" alt="Database view (dark)" width="150" /> | <img src="assets/adminer-data-dark.png" alt="Data view (dark)" width="150" /> | <img src="assets/adminer-structure-dark.png" alt="Structure view (dark)" width="150" /> | <img src="assets/adminer-create-table-dark.png" alt="Create table (dark)" width="150" /> | <img src="assets/adminer-inline-dark.png" alt="Inline editing (dark)" width="150" /> | <img src="assets/adminer-login-dark.png" alt="Login (dark)" width="150" /> |
 
 ### Light
 
-| Databases | Database | Data | Structure | Inline edit | Login |
-| --- | --- | --- | --- | --- | --- |
-| <img src="assets/adminer-databases-light.png" alt="Database list (light)" width="150" /> | <img src="assets/adminer-database-light.png" alt="Database view (light)" width="150" /> | <img src="assets/adminer-data-light.png" alt="Data view (light)" width="150" /> | <img src="assets/adminer-structure-light.png" alt="Structure view (light)" width="150" /> | <img src="assets/adminer-inline-light.png" alt="Inline editing (light)" width="150" /> | <img src="assets/adminer-login-light.png" alt="Login (light)" width="150" /> |
+| Databases | Database | Data | Structure | Create table | Inline edit | Login |
+| --- | --- | --- | --- | --- | --- | --- |
+| <img src="assets/adminer-databases-light.png" alt="Database list (light)" width="150" /> | <img src="assets/adminer-database-light.png" alt="Database view (light)" width="150" /> | <img src="assets/adminer-data-light.png" alt="Data view (light)" width="150" /> | <img src="assets/adminer-structure-light.png" alt="Structure view (light)" width="150" /> | <img src="assets/adminer-create-table-light.png" alt="Create table (light)" width="150" /> | <img src="assets/adminer-inline-light.png" alt="Inline editing (light)" width="150" /> | <img src="assets/adminer-login-light.png" alt="Login (light)" width="150" /> |
 
 ## Build
 
