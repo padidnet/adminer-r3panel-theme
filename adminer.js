@@ -2958,6 +2958,135 @@
     }).catch(() => {
     });
   }
+  function listPageItems(pages, current) {
+    if (pages <= 7) return Array.from({ length: pages }, (_, index) => index);
+    const items = [0];
+    const start = Math.max(1, current - 1);
+    const end = Math.min(pages - 2, current + 1);
+    if (start > 1) items.push("ellipsis");
+    for (let page = start; page <= end; page++) items.push(page);
+    if (end < pages - 2) items.push("ellipsis");
+    items.push(pages - 1);
+    return items;
+  }
+  function setupListPagination(list, items, options) {
+    const host = document.createElement("div");
+    host.className = "at-data-pagination at-list-pagination";
+    host.hidden = true;
+    const anchor = options.insertBefore || list.nextSibling;
+    if (anchor?.parentNode) anchor.parentNode.insertBefore(host, anchor);
+    else list.parentNode?.appendChild(host);
+    if (!items.length) {
+      return { setOnChange() {
+      } };
+    }
+    let pageSize = 25;
+    let page = 0;
+    let onChange = null;
+    const info = document.createElement("span");
+    info.className = "at-pagination-info";
+    const controls = document.createElement("div");
+    controls.className = "at-pagination-controls";
+    const sizeLabel = document.createElement("label");
+    sizeLabel.className = "at-page-size";
+    sizeLabel.append(document.createTextNode(options.unitLabel));
+    const sizeSelect = document.createElement("select");
+    sizeSelect.setAttribute("aria-label", options.unitLabel);
+    for (const value of [25, 50, 100]) {
+      const choice = document.createElement("option");
+      choice.value = String(value);
+      choice.textContent = String(value);
+      sizeSelect.appendChild(choice);
+    }
+    sizeSelect.value = String(pageSize);
+    sizeLabel.appendChild(sizeSelect);
+    const nav = document.createElement("span");
+    nav.className = "at-page-nav";
+    const prev = document.createElement("button");
+    prev.type = "button";
+    prev.className = "at-page-button at-page-prev";
+    prev.title = "Previous page";
+    prev.setAttribute("aria-label", "Previous page");
+    const prevGlyph = document.createElement("span");
+    prevGlyph.setAttribute("aria-hidden", "true");
+    prevGlyph.textContent = "‹";
+    prev.appendChild(prevGlyph);
+    const numbers = document.createElement("span");
+    numbers.className = "at-page-numbers";
+    const next = document.createElement("button");
+    next.type = "button";
+    next.className = "at-page-button at-page-next";
+    next.title = "Next page";
+    next.setAttribute("aria-label", "Next page");
+    const nextGlyph = document.createElement("span");
+    nextGlyph.setAttribute("aria-hidden", "true");
+    nextGlyph.textContent = "›";
+    next.appendChild(nextGlyph);
+    nav.append(prev, numbers, next);
+    controls.append(sizeLabel, nav);
+    host.append(info, controls);
+    const render2 = () => {
+      const total = items.length;
+      const pages = Math.max(1, Math.ceil(total / pageSize));
+      page = Math.min(Math.max(0, page), pages - 1);
+      const show = total > pageSize;
+      host.hidden = !show;
+      const start = show ? page * pageSize : 0;
+      const end = show ? Math.min(total, start + pageSize) : total;
+      items.forEach((item, index) => {
+        item.hidden = index < start || index >= end;
+      });
+      if (show) {
+        info.textContent = `Showing ${start + 1}–${end} of ${total} ${options.unit}`;
+        prev.disabled = page === 0;
+        next.disabled = page >= pages - 1;
+        numbers.replaceChildren();
+        for (const entry of listPageItems(pages, page)) {
+          if (entry === "ellipsis") {
+            const ellipsis = document.createElement("span");
+            ellipsis.className = "at-page-ellipsis";
+            ellipsis.textContent = "…";
+            numbers.appendChild(ellipsis);
+            continue;
+          }
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `at-page-number${entry === page ? " active" : ""}`;
+          button.textContent = String(entry + 1);
+          button.setAttribute("aria-label", `Page ${entry + 1}`);
+          if (entry === page) button.setAttribute("aria-current", "page");
+          button.addEventListener("click", () => {
+            page = entry;
+            render2();
+          });
+          numbers.appendChild(button);
+        }
+      }
+      onChange?.();
+    };
+    prev.addEventListener("click", () => {
+      if (page > 0) {
+        page -= 1;
+        render2();
+      }
+    });
+    next.addEventListener("click", () => {
+      page += 1;
+      render2();
+    });
+    sizeSelect.addEventListener("change", () => {
+      pageSize = Number(sizeSelect.value) || 25;
+      page = 0;
+      render2();
+    });
+    render2();
+    return {
+      setOnChange(callback) {
+        onChange = callback;
+        callback();
+      }
+    };
+  }
   function prepareDatabasePage(content) {
     const heading = content.querySelector("#tables-views");
     if (!heading) return null;
@@ -3190,12 +3319,27 @@
         if (span) span.textContent = `(${count})`;
       }
       for (const button of bulkButtons) button.disabled = count === 0;
-      bulk.hidden = count === 0;
-      selectAll.checked = count > 0 && count === boxes.length;
-      selectAll.indeterminate = count > 0 && count < boxes.length;
+      bulk.hidden = count === 0 || bulk.childElementCount === 0;
+      const visibleBoxes = boxes.filter((box) => {
+        const item = box.closest("li");
+        return !item?.hidden;
+      });
+      const visibleSelected = visibleBoxes.filter((box) => box.checked).length;
+      selectAll.checked = visibleBoxes.length > 0 && visibleSelected === visibleBoxes.length;
+      selectAll.indeterminate = visibleSelected > 0 && visibleSelected < visibleBoxes.length;
     };
+    const listPager = setupListPagination(
+      list,
+      Array.from(list.querySelectorAll(":scope > li")),
+      { unit: "tables", unitLabel: "Tables per page", insertBefore: bulk }
+    );
+    listPager.setOnChange(updateSelection);
     selectAll.addEventListener("change", () => {
-      for (const box of boxes) box.checked = selectAll.checked;
+      for (const box of boxes) {
+        const item = box.closest("li");
+        if (item?.hidden) continue;
+        box.checked = selectAll.checked;
+      }
       updateSelection();
     });
     for (const box of boxes) box.addEventListener("change", updateSelection);
@@ -3370,6 +3514,11 @@
     if (entries.length) {
       workspace.appendChild(header);
       workspace.appendChild(list);
+      setupListPagination(
+        list,
+        Array.from(list.querySelectorAll(":scope > li")),
+        { unit: "databases", unitLabel: "Databases per page" }
+      );
       loadDatabaseListStats(listTargets);
     } else {
       const empty = document.createElement("p");

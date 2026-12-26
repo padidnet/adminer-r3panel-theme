@@ -1324,6 +1324,16 @@ for (const colorScheme of ["dark", "light"]) {
     ) {
       errors.push(`${colorScheme}: database table header columns are wrong: ${JSON.stringify(databaseHeader)}`);
     }
+    const overviewRows = page.locator(".at-database-bulk-list > li");
+    const overviewRowCount = await overviewRows.count();
+    if (
+      overviewRowCount <= 25 &&
+      ((await page.locator(".at-database-workspace .at-list-pagination").count()) !== 1 ||
+        (await page.locator(".at-database-workspace .at-list-pagination").isVisible()) ||
+        (await page.locator(".at-database-bulk-list > li:visible").count()) !== overviewRowCount)
+    ) {
+      errors.push(`${colorScheme}: single-page table list should hide pagination and show every row`);
+    }
     const databaseCheckboxes = page.locator(".at-database-bulk-list input.at-database-select");
     const databaseCheckboxCount = await databaseCheckboxes.count();
     if (
@@ -1568,6 +1578,16 @@ for (const colorScheme of ["dark", "light"]) {
     }
     const dbListLinks = page.locator(".at-databases-workspace a.at-database-open");
     const dbSchemaLinks = page.locator(".at-databases-workspace a.at-database-schema-link");
+    const selectorRowCount = await page.locator(".at-databases-workspace .at-database-list > li").count();
+    if (
+      selectorRowCount <= 25 &&
+      ((await page.locator(".at-databases-workspace .at-list-pagination").count()) !== 1 ||
+        (await page.locator(".at-databases-workspace .at-list-pagination").isVisible()) ||
+        (await page.locator(".at-databases-workspace .at-database-list > li:visible").count()) !==
+          selectorRowCount)
+    ) {
+      errors.push(`${colorScheme}: single-page database list should hide pagination and show every row`);
+    }
     if ((await dbListLinks.count()) < 1) {
       errors.push(`${colorScheme}: database list has no database links`);
     } else {
@@ -1609,6 +1629,193 @@ for (const colorScheme of ["dark", "light"]) {
     }
   } catch (error) {
     errors.push(`${colorScheme}: database list test failed: ${error.message}`);
+  }
+
+  // Verify multi-page table list pagination, page-aware selection, and page sizes.
+  try {
+    await page.goto(
+      `${base}/?server=127.0.0.1&username=adminer_demo&db=information_schema`,
+    );
+    await page.waitForSelector(".at-database-workspace", { timeout: 30000 });
+    const listPager = page.locator(".at-database-workspace .at-list-pagination");
+    const listRows = page.locator(".at-database-bulk-list > li");
+    const totalTables = await listRows.count();
+    if (totalTables <= 25) {
+      errors.push(`${colorScheme}: information_schema table list has too few rows to test pagination: ${totalTables}`);
+    } else {
+      const visibleCount = () => page.locator(".at-database-bulk-list > li:visible").count();
+      const checkedCount = () =>
+        page.locator(".at-database-bulk-list input.at-database-select:checked").count();
+      const selectAll = page.locator(".at-database-select-all input");
+      if (!(await listPager.isVisible())) {
+        errors.push(`${colorScheme}: multi-page table list pagination is hidden`);
+      } else {
+        const page1Info = (await listPager.locator(".at-pagination-info").innerText()).replace(/\s+/g, " ").trim();
+        if (page1Info !== `Showing 1\u201325 of ${totalTables} tables`) {
+          errors.push(`${colorScheme}: table list pagination info is wrong: ${page1Info}`);
+        }
+        if ((await visibleCount()) !== 25) {
+          errors.push(`${colorScheme}: table list first page does not show 25 rows`);
+        }
+        await selectAll.check();
+        await page.waitForTimeout(80);
+        if ((await checkedCount()) !== 25) {
+          errors.push(`${colorScheme}: table list select-all did not limit selection to the visible page`);
+        }
+        if (await page.locator(".at-database-bulk").isVisible()) {
+          errors.push(`${colorScheme}: empty bulk action bar is visible for a list without bulk actions`);
+        }
+        await listPager.locator(".at-page-next").click();
+        await page.waitForFunction(
+          (total) => {
+            const info = (document.querySelector(".at-database-workspace .at-pagination-info")?.textContent || "")
+              .replace(/\s+/g, " ")
+              .trim();
+            return info === `Showing 26\u2013${Math.min(50, total)} of ${total} tables`;
+          },
+          totalTables,
+          { timeout: 5000 },
+        );
+        const page2Visible = await visibleCount();
+        if (page2Visible !== Math.min(25, totalTables - 25)) {
+          errors.push(`${colorScheme}: table list second page shows the wrong number of rows: ${page2Visible}`);
+        }
+        if (await selectAll.isChecked()) {
+          errors.push(`${colorScheme}: table list select-all stayed checked on an unselected page`);
+        }
+        await page.locator(".at-database-bulk-list > li:visible input.at-database-select").first().check();
+        await page.waitForTimeout(80);
+        if ((await checkedCount()) !== 26) {
+          errors.push(`${colorScheme}: table list selection did not persist across pages`);
+        }
+        await listPager.locator(".at-page-prev").click();
+        await page.waitForFunction(
+          (total) => {
+            const info = (document.querySelector(".at-database-workspace .at-pagination-info")?.textContent || "")
+              .replace(/\s+/g, " ")
+              .trim();
+            return info === `Showing 1\u201325 of ${total} tables`;
+          },
+          totalTables,
+          { timeout: 5000 },
+        );
+        if (!(await selectAll.isChecked())) {
+          errors.push(`${colorScheme}: table list select-all did not reflect the selected visible page`);
+        }
+        await selectAll.uncheck();
+        await page.waitForTimeout(80);
+        if ((await checkedCount()) !== 1) {
+          errors.push(`${colorScheme}: table list select-all cleared selections from other pages`);
+        }
+        await listPager.locator(".at-page-size select").selectOption("50");
+        await page.waitForTimeout(80);
+        const size50 = Math.min(50, totalTables);
+        const size50Info = (await listPager.locator(".at-pagination-info").innerText()).replace(/\s+/g, " ").trim();
+        if (
+          (await visibleCount()) !== size50 ||
+          size50Info !== `Showing 1\u2013${size50} of ${totalTables} tables` ||
+          (await listPager.isVisible()) !== (totalTables > 50)
+        ) {
+          errors.push(`${colorScheme}: table list 50-per-page pagination is wrong: ${size50Info}`);
+        }
+        await listPager.locator(".at-page-size select").evaluate((select) => {
+          select.value = "100";
+          select.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        await page.waitForTimeout(80);
+        if ((await listPager.isVisible()) !== (totalTables > 100)) {
+          errors.push(`${colorScheme}: table list pagination should hide when all rows fit on one page`);
+        }
+        if ((await page.locator(".at-database-bulk-list > li:visible").count()) !== Math.min(100, totalTables)) {
+          errors.push(`${colorScheme}: table list 100-per-page mode did not show the expected rows`);
+        }
+      }
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: table list pagination test failed: ${error.message}`);
+  }
+
+  // Verify multi-page database list pagination using an extended selector response.
+  try {
+    const selectorPattern = /\/\?server=127\.0\.0\.1&username=adminer_demo$/;
+    const selectorFixture = async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      const lines = html.split("\n");
+      const rowIndex = lines.findIndex(
+        (line) => line.includes("name='db[]'") && line.includes("value='adminer_demo'"),
+      );
+      const closeIndex = lines.findIndex((line) => line.trim() === "</table>");
+      if (rowIndex < 0 || closeIndex < 0 || closeIndex < rowIndex) {
+        await route.fulfill({ response, body: html });
+        return;
+      }
+      const template = lines[rowIndex];
+      const extraRows = [];
+      for (let index = 1; index <= 28; index++) {
+        const name = `fixture_db_${String(index).padStart(2, "0")}`;
+        extraRows.push(
+          template
+            .replaceAll("adminer_demo", name)
+            .replaceAll("db-0", `fixture-db-${index}`),
+        );
+      }
+      lines.splice(closeIndex, 0, ...extraRows);
+      await route.fulfill({ response, body: lines.join("\n") });
+    };
+    await page.route(selectorPattern, selectorFixture);
+    try {
+      await page.goto(`${base}/${databasesPath}`);
+      await page.waitForSelector(".at-databases-workspace", { timeout: 30000 });
+      const selectorPager = page.locator(".at-databases-workspace .at-list-pagination");
+      const selectorRows = page.locator(".at-databases-workspace .at-database-list > li");
+      const totalDatabases = await selectorRows.count();
+      if (totalDatabases < 29) {
+        errors.push(`${colorScheme}: fixture database selector did not render enough rows: ${totalDatabases}`);
+      } else if (!(await selectorPager.isVisible())) {
+        errors.push(`${colorScheme}: multi-page database list pagination is hidden`);
+      } else {
+        const page1Info = (await selectorPager.locator(".at-pagination-info").innerText()).replace(/\s+/g, " ").trim();
+        if (
+          page1Info !== `Showing 1\u201325 of ${totalDatabases} databases` ||
+          (await page.locator(".at-databases-workspace .at-database-list > li:visible").count()) !== 25
+        ) {
+          errors.push(`${colorScheme}: database list pagination first page is wrong: ${page1Info}`);
+        }
+        await selectorPager.locator(".at-page-next").click();
+        await page.waitForFunction(
+          (total) => {
+            const info = (document.querySelector(".at-databases-workspace .at-pagination-info")?.textContent || "")
+              .replace(/\s+/g, " ")
+              .trim();
+            return info === `Showing 26\u2013${total} of ${total} databases`;
+          },
+          totalDatabases,
+          { timeout: 5000 },
+        );
+        if (
+          (await page.locator(".at-databases-workspace .at-database-list > li:visible").count()) !==
+          totalDatabases - 25
+        ) {
+          errors.push(`${colorScheme}: database list second page shows the wrong number of rows`);
+        }
+        await selectorPager.locator(".at-page-size select").selectOption("50");
+        await page.waitForTimeout(80);
+        if (totalDatabases <= 50) {
+          if (
+            await selectorPager.isVisible() ||
+            (await page.locator(".at-databases-workspace .at-database-list > li:visible").count()) !==
+              totalDatabases
+          ) {
+            errors.push(`${colorScheme}: database list pagination did not hide when rows fit on one page`);
+          }
+        }
+      }
+    } finally {
+      await page.unroute(selectorPattern, selectorFixture);
+    }
+  } catch (error) {
+    errors.push(`${colorScheme}: database list pagination test failed: ${error.message}`);
   }
 
   // Verify insert/edit row forms use the themed card and layout.

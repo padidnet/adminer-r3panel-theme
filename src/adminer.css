@@ -3719,6 +3719,11 @@ body.at-sidebar-collapsed .at-sidebar {
   justify-content: center;
 }
 
+.at-data-pagination[hidden],
+.at-database-list li[hidden] {
+  display: none !important;
+}
+
 .at-data-pagination {
   display: flex;
   flex-wrap: wrap;
