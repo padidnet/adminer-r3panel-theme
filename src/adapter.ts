@@ -2151,6 +2151,22 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
       ? prepareDatabasePage(content)
       : null;
   const databasePage = databaseActions !== null;
+  const createActions =
+    databaseActions ||
+    (actions.find((action) => action.kind === "create")
+      ? [actions.find((action) => action.kind === "create") as ActionLink]
+      : []);
+  let breadcrumbActionsHost: HTMLElement | null = null;
+  if (
+    !loginPage &&
+    tables &&
+    breadcrumb &&
+    (actions.some((action) => action.kind === "query") || createActions.length > 0)
+  ) {
+    breadcrumbActionsHost = document.createElement("div");
+    breadcrumbActionsHost.className = "at-breadcrumb-actions";
+    breadcrumb.appendChild(breadcrumbActionsHost);
+  }
   const databaseList =
     !loginPage && !databasePage && (!tablePage || tablePage.kind === "generic")
       ? prepareDatabaseListPage(content)
@@ -2219,15 +2235,12 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
     tableCount,
     databases,
     databaseCreate,
-    createActions:
-      databaseActions ||
-      (actions.find((action) => action.kind === "create") ? [
-        actions.find((action) => action.kind === "create") as ActionLink,
-      ] : []),
+    createActions,
     jumpSearch,
     logins: logins && logins.querySelector("a") ? logins : null,
     actions,
     breadcrumb,
+    breadcrumbActionsHost,
     content,
     dataPage: tablePage?.dataPage || null,
     structurePage: tablePage?.structurePage || null,

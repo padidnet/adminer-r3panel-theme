@@ -2084,6 +2084,7 @@ body.at-sidebar-collapsed .at-sidebar {
 #breadcrumb.at-action-search-open .at-breadcrumb-trail,
 #breadcrumb.at-action-search-open .at-data-filter-form,
 #breadcrumb.at-action-search-open .at-table-search-toggle,
+#breadcrumb.at-action-search-open .at-breadcrumb-actions,
 #breadcrumb.at-action-search-open .at-add-row-button {
   display: none;
 }
@@ -2924,7 +2925,7 @@ body.at-sidebar-collapsed .at-sidebar {
 }
 
 #breadcrumb .at-data-filter-form > .at-filter-more {
-  order: 7;
+  order: 8;
   display: flex;
   flex: 1 1 100%;
   flex-wrap: wrap;
@@ -2941,8 +2942,73 @@ body.at-sidebar-collapsed .at-sidebar {
   display: none;
 }
 
-#breadcrumb .at-add-row-button.at-add-row-button.at-data-add-row {
+#breadcrumb .at-breadcrumb-actions {
+  display: flex;
+  height: 32px;
+  flex: 0 0 auto;
+  align-items: center;
   order: 6;
+}
+
+#breadcrumb .at-breadcrumb-actions > div,
+#breadcrumb .at-breadcrumb-database-actions {
+  display: flex;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+}
+
+#breadcrumb .at-breadcrumb-action {
+  display: inline-flex;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font: 700 17px/1 var(--font);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+#breadcrumb .at-breadcrumb-action:hover,
+#breadcrumb .at-breadcrumb-action[aria-expanded="true"] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  text-decoration: none;
+}
+
+#breadcrumb .at-breadcrumb-action:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+#breadcrumb .at-breadcrumb-action .at-query-glyph {
+  font: 700 11px/1 var(--at-mono);
+  letter-spacing: -0.06em;
+}
+
+#breadcrumb .at-breadcrumb-create-menu {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  position: relative;
+}
+
+#breadcrumb .at-breadcrumb-create-menu .at-new-menu-list {
+  top: calc(100% + 6px);
+  right: 0;
+}
+
+#breadcrumb .at-add-row-button.at-add-row-button.at-data-add-row {
+  order: 7;
   height: 32px;
   margin-inline-start: 0;
   padding: 0 11px;
@@ -6095,6 +6161,10 @@ table.layout tr:last-child td {
   #breadcrumb .at-breadcrumb-trail {
     flex: 1 1 0;
     min-width: 0;
+  }
+
+  #breadcrumb.at-search-open .at-breadcrumb-actions {
+    display: none;
   }
 
   #breadcrumb .at-add-row-button.at-add-row-button.at-data-add-row {

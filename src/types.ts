@@ -48,6 +48,7 @@ export interface AdminerModel {
   logins: HTMLElement | null;
   actions: ActionLink[];
   breadcrumb: HTMLElement | null;
+  breadcrumbActionsHost: HTMLElement | null;
   content: HTMLElement | null;
   dataPage: DataPageModel | null;
   structurePage: StructurePageModel | null;

@@ -454,15 +454,22 @@ for (const colorScheme of ["dark", "light"]) {
       errors.push(`${colorScheme}: in-table search toggle is missing`);
     }
     const mobileTableSearchBox = await page.locator(".at-table-search-toggle").boundingBox();
+    const mobileQueryBox = await page.locator("#breadcrumb .at-breadcrumb-query").boundingBox();
+    const mobileCreateBox = await page.locator("#breadcrumb .at-breadcrumb-create-button").boundingBox();
     const mobileAddRowBox = await page.locator(".at-add-row-button").boundingBox();
     if (
       !mobileTableSearchBox ||
+      !mobileQueryBox ||
+      !mobileCreateBox ||
       !mobileAddRowBox ||
-      mobileAddRowBox.x < mobileTableSearchBox.x ||
-      Math.abs(mobileTableSearchBox.y - mobileAddRowBox.y) > 3 ||
-      mobileAddRowBox.x - (mobileTableSearchBox.x + mobileTableSearchBox.width) > 20
+      mobileQueryBox.x < mobileTableSearchBox.x + mobileTableSearchBox.width - 1 ||
+      mobileCreateBox.x < mobileQueryBox.x + mobileQueryBox.width - 1 ||
+      mobileAddRowBox.x < mobileCreateBox.x + mobileCreateBox.width - 1 ||
+      Math.max(mobileTableSearchBox.y, mobileQueryBox.y, mobileCreateBox.y, mobileAddRowBox.y) -
+        Math.min(mobileTableSearchBox.y, mobileQueryBox.y, mobileCreateBox.y, mobileAddRowBox.y) >
+        3
     ) {
-      errors.push(`${colorScheme}: in-table search button is not next to Add row`);
+      errors.push(`${colorScheme}: in-table search, database actions, and Add row are not aligned in order`);
     }
     if (!(await page.locator(".at-add-row-button").isVisible())) {
       errors.push(`${colorScheme}: Add row is missing on the editable mobile table`);
@@ -589,6 +596,9 @@ for (const colorScheme of ["dark", "light"]) {
     ) {
       errors.push(`${colorScheme}: mobile Search/Advanced/Add row are not compact in one row`);
     }
+    if (await page.locator("#breadcrumb .at-breadcrumb-actions").isVisible()) {
+      errors.push(`${colorScheme}: mobile search mode should hide database actions`);
+    }
 
     if ((await page.locator(".at-filter-more-toggle").innerText()).trim() !== "Advanced") {
       errors.push(`${colorScheme}: filter toggle is not labeled Advanced`);
@@ -648,6 +658,9 @@ for (const colorScheme of ["dark", "light"]) {
     await page.waitForTimeout(80);
     if (!(await page.locator(".at-breadcrumb-trail").isVisible())) {
       errors.push(`${colorScheme}: closing search did not restore the mobile breadcrumbs`);
+    }
+    if (!(await page.locator("#breadcrumb .at-breadcrumb-actions").isVisible())) {
+      errors.push(`${colorScheme}: closing search did not restore the mobile database actions`);
     }
   } catch (error) {
     errors.push(`${colorScheme}: mobile layout test failed: ${error.message}`);
@@ -763,46 +776,65 @@ for (const colorScheme of ["dark", "light"]) {
         if ((await tablesHeading.locator(".badge").count()) !== 0) {
           errors.push(`${colorScheme}: sidebar Tables heading still renders a separate count badge`);
         }
-        const queryAdd = tablesHeading.locator(".at-sidebar-query-add");
-        if ((await queryAdd.count()) !== 1 || !(await queryAdd.isVisible())) {
-          errors.push(`${colorScheme}: sidebar Tables heading is missing the >_ query button`);
-        } else {
-          if (((await queryAdd.innerText()) || "").trim() !== ">_") {
-            errors.push(`${colorScheme}: sidebar query button is not a >_ glyph`);
-          }
-          const queryHref = await queryAdd.getAttribute("href");
-          if (!/[?&]sql=/.test(queryHref || "")) {
-            errors.push(`${colorScheme}: sidebar query button does not target sql: ${queryHref}`);
-          }
+        if (
+          (await tablesHeading
+            .locator(".at-sidebar-section-action, .at-sidebar-section-actions > *")
+            .count()) !== 0 ||
+          (await page.locator(".at-sidebar-query-add, .at-sidebar-table-add, .at-sidebar-create-button").count()) !== 0
+        ) {
+          errors.push(`${colorScheme}: sidebar Tables heading still contains action buttons`);
         }
         if ((await page.locator(".at-sidebar-refresh").count()) !== 0) {
           errors.push(`${colorScheme}: sidebar refresh button is still present`);
         }
-        const addTable = tablesHeading.locator(".at-sidebar-table-add");
+        const crumbActions = page.locator("#breadcrumb .at-breadcrumb-actions");
+        const queryAdd = crumbActions.locator(".at-breadcrumb-query");
+        if ((await crumbActions.count()) !== 1 || !(await crumbActions.isVisible())) {
+          errors.push(`${colorScheme}: breadcrumb database actions are missing on the data view`);
+        }
+        if ((await queryAdd.count()) !== 1 || !(await queryAdd.isVisible())) {
+          errors.push(`${colorScheme}: breadcrumb >_ query button is missing on the data view`);
+        } else {
+          if (((await queryAdd.innerText()) || "").trim() !== ">_") {
+            errors.push(`${colorScheme}: breadcrumb query button is not a >_ glyph`);
+          }
+          const queryHref = await queryAdd.getAttribute("href");
+          if (!/[?&]sql=/.test(queryHref || "")) {
+            errors.push(`${colorScheme}: breadcrumb query button does not target sql: ${queryHref}`);
+          }
+        }
+        const addTable = crumbActions.locator(".at-breadcrumb-create-button");
         if ((await addTable.count()) !== 1 || !(await addTable.isVisible())) {
-          errors.push(`${colorScheme}: sidebar Tables heading is missing the New table plus button`);
+          errors.push(`${colorScheme}: breadcrumb New table plus button is missing on the data view`);
         } else {
           if (((await addTable.innerText()) || "").trim() !== "+") {
-            errors.push(`${colorScheme}: sidebar New table button is not a plus icon`);
+            errors.push(`${colorScheme}: breadcrumb New table button is not a plus icon`);
           }
           const addHref = await addTable.getAttribute("href");
           if (!/[?&]create=/.test(addHref || "")) {
-            errors.push(`${colorScheme}: sidebar New table button does not target create: ${addHref}`);
+            errors.push(`${colorScheme}: breadcrumb New table button does not target create: ${addHref}`);
           }
-          const headingBox = await tablesHeading.boundingBox();
-          const addBox = await addTable.boundingBox();
-          const queryBox = await queryAdd.count() ? await queryAdd.boundingBox() : null;
-          if (
-            headingBox &&
-            addBox &&
-            (addBox.x < headingBox.x + headingBox.width / 2 ||
-              addBox.x + addBox.width > headingBox.x + headingBox.width + 1)
-          ) {
-            errors.push(`${colorScheme}: sidebar New table plus is not aligned at the heading end`);
-          }
-          if (queryBox && addBox && queryBox.x + queryBox.width > addBox.x + 1) {
-            errors.push(`${colorScheme}: sidebar >_ query button is not before the New table plus`);
-          }
+        }
+        const searchToggle = page.locator("#breadcrumb .at-table-search-toggle");
+        const searchBox = await searchToggle.boundingBox();
+        const queryBox = await queryAdd.boundingBox();
+        const plusBox = await addTable.boundingBox();
+        const rowAddBox = await page.locator("#breadcrumb .at-add-row-button").boundingBox();
+        if (
+          !searchBox ||
+          !queryBox ||
+          !plusBox ||
+          !rowAddBox ||
+          queryBox.x < searchBox.x + searchBox.width - 1 ||
+          plusBox.x < queryBox.x + queryBox.width - 1 ||
+          rowAddBox.x < plusBox.x + plusBox.width - 1 ||
+          Math.max(searchBox.y, queryBox.y, plusBox.y, rowAddBox.y) -
+            Math.min(searchBox.y, queryBox.y, plusBox.y, rowAddBox.y) >
+            2
+        ) {
+          errors.push(
+            `${colorScheme}: breadcrumb database actions are not ordered after search and before Add row`,
+          );
         }
       }
       const ellipsis = page.locator(".at-new-ellipsis");
@@ -1257,10 +1289,45 @@ for (const colorScheme of ["dark", "light"]) {
     if ((await page.locator(".at-database-actions, .at-database-search").count()) !== 0) {
       errors.push(`${colorScheme}: database view still renders the old inline action/search bars`);
     }
-    if ((await page.locator(".at-sidebar-create-button").count()) !== 1) {
-      errors.push(`${colorScheme}: sidebar New item plus menu is missing on the database view`);
+    if (
+      (await page.locator(
+        ".at-sidebar-query-add, .at-sidebar-table-add, .at-sidebar-create-button, .at-sidebar-section-actions",
+      ).count()) !== 0
+    ) {
+      errors.push(`${colorScheme}: sidebar still renders action buttons on the database view`);
+    }
+    const overviewQuery = page.locator("#breadcrumb .at-breadcrumb-query");
+    if ((await overviewQuery.count()) !== 1 || !(await overviewQuery.isVisible())) {
+      errors.push(`${colorScheme}: database breadcrumb is missing the >_ query button`);
     } else {
-      await page.locator(".at-sidebar-create-button").click();
+      if (((await overviewQuery.innerText()) || "").trim() !== ">_") {
+        errors.push(`${colorScheme}: database breadcrumb query button is not a >_ glyph`);
+      }
+      const queryHref = await overviewQuery.getAttribute("href");
+      if (!/[?&]sql=/.test(queryHref || "")) {
+        errors.push(`${colorScheme}: database breadcrumb query button does not target sql: ${queryHref}`);
+      }
+    }
+    const overviewCreate = page.locator("#breadcrumb .at-breadcrumb-create-button");
+    if ((await overviewCreate.count()) !== 1 || !(await overviewCreate.isVisible())) {
+      errors.push(`${colorScheme}: breadcrumb New item plus menu is missing on the database view`);
+    } else {
+      const searchBox = await page.locator("#breadcrumb .at-database-search-toggle").boundingBox();
+      const queryBox = await overviewQuery.boundingBox();
+      const createBox = await overviewCreate.boundingBox();
+      if (
+        !searchBox ||
+        !queryBox ||
+        !createBox ||
+        queryBox.x < searchBox.x + searchBox.width - 1 ||
+        createBox.x < queryBox.x + queryBox.width - 1 ||
+        Math.max(searchBox.y, queryBox.y, createBox.y) -
+          Math.min(searchBox.y, queryBox.y, createBox.y) >
+          2
+      ) {
+        errors.push(`${colorScheme}: database breadcrumb actions are not ordered after search`);
+      }
+      await overviewCreate.click();
       await page.waitForSelector(".at-create-menu-list", { timeout: 5000 });
       const createEntries = await page.locator(".at-create-menu-list .at-action-link").evaluateAll(
         (els) => els.map((el) => ({ label: (el.textContent || "").trim(), href: el.getAttribute("href") || "" })),
@@ -1275,22 +1342,22 @@ for (const colorScheme of ["dark", "light"]) {
       for (const [label, param] of expectedActions) {
         const entry = createEntries.find((item) => item.label === label);
         if (!entry || !entry.href.includes(param)) {
-          errors.push(`${colorScheme}: sidebar plus menu is missing ${label}: ${JSON.stringify(createEntries)}`);
+          errors.push(`${colorScheme}: breadcrumb plus menu is missing ${label}: ${JSON.stringify(createEntries)}`);
         }
       }
       if (createEntries.some((item) => item.label === "Database schema")) {
-        errors.push(`${colorScheme}: Database schema is still inside the sidebar plus menu`);
+        errors.push(`${colorScheme}: Database schema is still inside the breadcrumb plus menu`);
       }
       const createMenuTransforms = await page
         .locator(".at-create-menu-list .at-action-link")
         .evaluateAll((els) => els.map((el) => getComputedStyle(el).textTransform));
       if (createMenuTransforms.some((value) => value !== "none")) {
-        errors.push(`${colorScheme}: sidebar plus menu labels are still uppercase`);
+        errors.push(`${colorScheme}: breadcrumb plus menu labels are still uppercase`);
       }
       await page.keyboard.press("Escape");
       await page.waitForTimeout(80);
       if ((await page.locator(".at-create-menu-list").count()) !== 0) {
-        errors.push(`${colorScheme}: sidebar plus menu did not close with Escape`);
+        errors.push(`${colorScheme}: breadcrumb plus menu did not close with Escape`);
       }
     }
     if ((await page.locator(".at-database-search-toggle").count()) !== 1) {
@@ -1308,6 +1375,9 @@ for (const colorScheme of ["dark", "light"]) {
       }
       if ((await page.locator(".at-database-search-form select[name='op']").count()) !== 1) {
         errors.push(`${colorScheme}: database breadcrumb search operator is missing`);
+      }
+      if (!(await page.locator("#breadcrumb .at-breadcrumb-actions").isVisible())) {
+        errors.push(`${colorScheme}: database breadcrumb actions disappeared when search opened`);
       }
     }
     const databaseHeader = await page
@@ -1491,8 +1561,11 @@ for (const colorScheme of ["dark", "light"]) {
     if ((await page.locator(".at-sidebar-databases a.at-database-open").count()) < 1) {
       errors.push(`${colorScheme}: sidebar does not list databases when none is selected`);
     }
-    if ((await page.locator(".at-sidebar-query-add").count()) !== 0) {
-      errors.push(`${colorScheme}: sidebar shows a query button without a selected database`);
+    if (
+      (await page.locator(".at-sidebar-query-add, .at-sidebar-table-add").count()) !== 0 ||
+      (await page.locator("#breadcrumb .at-breadcrumb-actions").count()) !== 0
+    ) {
+      errors.push(`${colorScheme}: database selector shows database action buttons without a selected database`);
     }
     if ((await page.locator(".at-databases-workspace .at-database-size").count()) !== 0) {
       errors.push(`${colorScheme}: database list still renders database byte sizes`);
@@ -2239,8 +2312,11 @@ for (const colorScheme of ["dark", "light"]) {
     await page.goto(`${base}/?server=127.0.0.1&username=adminer_demo&import=`);
     await page.waitForSelector(".at-import-form", { timeout: 30000 });
     await page.waitForTimeout(120);
-    if ((await page.locator(".at-sidebar-query-add").count()) !== 0) {
-      errors.push(`${colorScheme}: server-level import shows a query button without a database`);
+    if (
+      (await page.locator(".at-sidebar-query-add, .at-sidebar-table-add").count()) !== 0 ||
+      (await page.locator("#breadcrumb .at-breadcrumb-actions").count()) !== 0
+    ) {
+      errors.push(`${colorScheme}: server-level import shows database action buttons without a database`);
     }
     const importSidebarSearch = page.locator("#at-sidebar input[type='search']");
     if (
