@@ -3112,6 +3112,12 @@
       const meta = [entry.engine, entry.collation].filter(Boolean).join(" · ");
       dataLink.title = meta ? `Browse ${entry.name} (${meta})` : `Browse ${entry.name}`;
       dataLink.setAttribute("aria-label", `Browse ${entry.name}`);
+      if (entry.isView) {
+        const kind = document.createElement("span");
+        kind.className = "at-database-kind";
+        kind.textContent = "View";
+        dataLink.appendChild(kind);
+      }
       item.appendChild(dataLink);
       const count = document.createElement("span");
       count.className = "at-database-meta at-database-rows";
@@ -3120,12 +3126,6 @@
       count.title = "Row count";
       item.appendChild(count);
       rowTargets.push({ name: entry.name, rowsEl: count });
-      if (entry.isView) {
-        const kind = document.createElement("span");
-        kind.className = "at-database-kind";
-        kind.textContent = "View";
-        item.appendChild(kind);
-      }
       const editLink = document.createElement("a");
       editLink.className = "at-table-structure at-table-edit at-database-edit";
       editLink.href = entry.editHref;
@@ -3141,17 +3141,26 @@
       list.appendChild(empty);
     }
     const toolbar = document.createElement("div");
-    toolbar.className = "at-database-list-toolbar";
+    toolbar.className = "at-database-list-toolbar at-database-list-header";
     const selectAllLabel = document.createElement("label");
     selectAllLabel.className = "at-database-select-all";
+    selectAllLabel.title = "Select all tables";
     const selectAll = document.createElement("input");
     selectAll.type = "checkbox";
     selectAll.setAttribute("aria-label", "Select all tables");
-    selectAllLabel.append(selectAll, document.createTextNode("Select all"));
-    const selectionCount = document.createElement("span");
-    selectionCount.className = "at-database-selection-count";
-    selectionCount.textContent = "0 selected";
-    toolbar.append(selectAllLabel, selectionCount);
+    selectAllLabel.appendChild(selectAll);
+    const headerCell = (className2, label) => {
+      const span = document.createElement("span");
+      span.className = `at-database-col ${className2}`;
+      span.textContent = label;
+      return span;
+    };
+    toolbar.append(
+      selectAllLabel,
+      headerCell("at-database-col-name", "Table name"),
+      headerCell("at-database-col-rows", "Row count"),
+      headerCell("at-database-col-actions", "Actions")
+    );
     const bulk = document.createElement("div");
     bulk.className = "at-database-bulk";
     bulk.hidden = true;
@@ -3168,18 +3177,14 @@
       )
     );
     const selectedSpans = Array.from(
-      form.querySelectorAll("#selected, #selected3, .at-database-selection-count")
+      form.querySelectorAll("#selected, #selected3")
     );
     const selectedLegendCounts = Array.from(
       form.querySelectorAll("fieldset > legend")
     ).filter((legend) => /selected|move to another database/i.test(legend.textContent || ""));
     const updateSelection = () => {
       const count = boxes.filter((box) => box.checked).length;
-      selectionCount.textContent = `${count} selected`;
-      for (const span of selectedSpans) {
-        if (span === selectionCount) continue;
-        span.textContent = `(${count})`;
-      }
+      for (const span of selectedSpans) span.textContent = `(${count})`;
       for (const legend of selectedLegendCounts) {
         const span = legend.querySelector("#selected, #selected3");
         if (span) span.textContent = `(${count})`;
@@ -3302,6 +3307,18 @@
     }
     const workspace = document.createElement("div");
     workspace.className = "at-data-workspace at-database-workspace at-databases-workspace";
+    const header = document.createElement("div");
+    header.className = "at-database-list-toolbar at-database-list-header at-database-selector-header";
+    for (const [className2, label] of [
+      ["at-database-col-name", "Database"],
+      ["at-database-col-rows", "Tables"],
+      ["at-database-col-actions", "Actions"]
+    ]) {
+      const span = document.createElement("span");
+      span.className = `at-database-col ${className2}`;
+      span.textContent = label;
+      header.appendChild(span);
+    }
     const list = document.createElement("ul");
     list.className = "at-database-list";
     const listTargets = [];
@@ -3333,6 +3350,10 @@
       link.title = `Open ${entry.name}`;
       link.setAttribute("aria-label", `Open database ${entry.name}`);
       item.appendChild(link);
+      const tables = document.createElement("span");
+      tables.className = "at-database-meta at-database-tables";
+      tables.setAttribute("aria-label", `${entry.name} table count`);
+      item.appendChild(tables);
       const schemaLink = document.createElement("a");
       schemaLink.className = "at-database-schema-link";
       const schemaUrl = new URL(entry.href, location.href);
@@ -3343,14 +3364,11 @@
       schemaLink.title = `Database schema for ${entry.name}`;
       schemaLink.setAttribute("aria-label", `Open database schema for ${entry.name}`);
       item.appendChild(schemaLink);
-      const tables = document.createElement("span");
-      tables.className = "at-database-meta at-database-tables";
-      tables.setAttribute("aria-label", `${entry.name} table count`);
-      item.appendChild(tables);
       listTargets.push({ name: entry.name, tablesEl: tables });
       list.appendChild(item);
     }
     if (entries.length) {
+      workspace.appendChild(header);
       workspace.appendChild(list);
       loadDatabaseListStats(listTargets);
     } else {

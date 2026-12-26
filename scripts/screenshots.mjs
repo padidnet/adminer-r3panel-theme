@@ -1310,6 +1310,20 @@ for (const colorScheme of ["dark", "light"]) {
         errors.push(`${colorScheme}: database breadcrumb search operator is missing`);
       }
     }
+    const databaseHeader = await page
+      .locator(".at-database-workspace .at-database-list-header")
+      .evaluate((header) => ({
+        text: (header.textContent || "").replace(/\s+/g, " ").trim(),
+        columns: [...header.querySelectorAll(".at-database-col")].map((el) =>
+          (el.textContent || "").trim().toLowerCase(),
+        ),
+      }));
+    if (
+      JSON.stringify(databaseHeader.columns) !== JSON.stringify(["table name", "row count", "actions"]) ||
+      /select all|\d+ selected/i.test(databaseHeader.text)
+    ) {
+      errors.push(`${colorScheme}: database table header columns are wrong: ${JSON.stringify(databaseHeader)}`);
+    }
     const databaseCheckboxes = page.locator(".at-database-bulk-list input.at-database-select");
     const databaseCheckboxCount = await databaseCheckboxes.count();
     if (
@@ -1336,10 +1350,6 @@ for (const colorScheme of ["dark", "light"]) {
       const enabledDisabled = await bulkButtons.evaluateAll((els) => els.map((el) => el.disabled));
       if (enabledDisabled.length !== initialDisabled.length || enabledDisabled.some((disabled) => disabled)) {
         errors.push(`${colorScheme}: selecting all database tables did not enable bulk actions`);
-      }
-      const selectedText = (await page.locator(".at-database-selection-count").innerText()) || "";
-      if (!selectedText.includes(`${databaseCheckboxCount} selected`)) {
-        errors.push(`${colorScheme}: database selection count is wrong: ${selectedText}`);
       }
       const bulkLegends = (await page.locator(".at-database-bulk legend").allInnerTexts()).map(
         (text) => text.replace(/\s+/g, " ").trim().toLowerCase(),
@@ -1561,6 +1571,20 @@ for (const colorScheme of ["dark", "light"]) {
     if ((await dbListLinks.count()) < 1) {
       errors.push(`${colorScheme}: database list has no database links`);
     } else {
+      const selectorHeader = await page
+        .locator(".at-databases-workspace .at-database-list-header")
+        .evaluate((header) => ({
+          text: (header.textContent || "").replace(/\s+/g, " ").trim(),
+          columns: [...header.querySelectorAll(".at-database-col")].map((el) =>
+            (el.textContent || "").trim().toLowerCase(),
+          ),
+        }));
+      if (
+        JSON.stringify(selectorHeader.columns) !== JSON.stringify(["database", "tables", "actions"]) ||
+        /select all|\d+ selected/i.test(selectorHeader.text)
+      ) {
+        errors.push(`${colorScheme}: database selector header columns are wrong: ${JSON.stringify(selectorHeader)}`);
+      }
       if ((await dbSchemaLinks.count()) !== (await dbListLinks.count())) {
         errors.push(`${colorScheme}: database selector is missing per-database Schema actions`);
       } else {
