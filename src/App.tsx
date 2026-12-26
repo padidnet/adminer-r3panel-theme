@@ -50,14 +50,6 @@ function SearchIcon() {
   );
 }
 
-function RefreshIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M13 8a5 5 0 1 1-1.4-3.5M13 2.5V5h-2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-    </svg>
-  );
-}
-
 interface DropdownOption {
   value: string;
   label: string;
@@ -305,9 +297,16 @@ function Sidebar(props: { model: AdminerModel }) {
   let tablesHost!: HTMLDivElement;
   let loginsHost!: HTMLDivElement;
   const createAction = () => props.model.actions.find((action) => action.kind === "create") || null;
+  const newQueryAction = () =>
+    props.model.actions.find((action) => action.kind === "query") || null;
   const createDatabaseAction = () =>
     showCreateDatabase() ? props.model.databaseCreate : null;
-  const moreActions = () => props.model.actions.filter((action) => action.kind !== "create");
+  const moreActions = () =>
+    props.model.actions.filter(
+      (action) => action.kind !== "create" && action.kind !== "query",
+    );
+  const hasSearchableNav = () =>
+    Boolean(props.model.tables || props.model.databases || props.model.logins);
 
   onMount(() => {
     if (props.model.tables) {
@@ -370,24 +369,16 @@ function Sidebar(props: { model: AdminerModel }) {
     <aside id="at-sidebar" class="at-sidebar" aria-label="Database navigation">
       <div class="at-sidebar-tools">
         <div class="at-sidebar-search">
-          <span class="at-sidebar-search-icon" aria-hidden="true"><SearchIcon /></span>
-          <input
-            type="search"
-            placeholder={searchLabel()}
-            aria-label={searchLabel()}
-            value={query()}
-            onInput={(event) => filterTables(event.currentTarget.value)}
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            class="at-icon-button at-sidebar-refresh"
-            title="Refresh"
-            aria-label="Refresh"
-            icon={<RefreshIcon />}
-            onClick={() => location.reload()}
-          />
+          <Show when={hasSearchableNav()}>
+            <span class="at-sidebar-search-icon" aria-hidden="true"><SearchIcon /></span>
+            <input
+              type="search"
+              placeholder={searchLabel()}
+              aria-label={searchLabel()}
+              value={query()}
+              onInput={(event) => filterTables(event.currentTarget.value)}
+            />
+          </Show>
           <Show when={moreActions().length > 0}>
             <div class="at-new-menu" ref={actionsWrap}>
               <Button
@@ -420,18 +411,20 @@ function Sidebar(props: { model: AdminerModel }) {
         <div class="at-sidebar-section at-sidebar-databases">
           <div class="at-sidebar-section-heading">
             <span>Databases ({props.model.databases!.length})</span>
-            <Show when={createDatabaseAction()}>
-              {(action) => (
-                <a
-                  class="at-sidebar-section-action at-sidebar-database-add"
-                  href={action().href}
-                  title={action().label || "Create database"}
-                  aria-label={action().label || "Create database"}
-                >
-                  <span aria-hidden="true">+</span>
-                </a>
-              )}
-            </Show>
+            <div class="at-sidebar-section-actions">
+              <Show when={createDatabaseAction()}>
+                {(action) => (
+                  <a
+                    class="at-sidebar-section-action at-sidebar-database-add"
+                    href={action().href}
+                    title={action().label || "Create database"}
+                    aria-label={action().label || "Create database"}
+                  >
+                    <span aria-hidden="true">+</span>
+                  </a>
+                )}
+              </Show>
+            </div>
           </div>
           <div class="at-sidebar-section-body">
             <ul class="at-sidebar-list at-sidebar-database-list">
@@ -461,18 +454,32 @@ function Sidebar(props: { model: AdminerModel }) {
         <div class="at-sidebar-section">
           <div class="at-sidebar-section-heading">
             <span>Tables ({props.model.tableCount})</span>
-            <Show when={createAction()}>
-              {(action) => (
-                <a
-                  class="at-sidebar-section-action at-sidebar-table-add"
-                  href={action().href}
-                  title={action().label || "New table"}
-                  aria-label={action().label || "New table"}
-                >
-                  <span aria-hidden="true">+</span>
-                </a>
-              )}
-            </Show>
+            <div class="at-sidebar-section-actions">
+              <Show when={newQueryAction()}>
+                {(action) => (
+                  <a
+                    class="at-sidebar-section-action at-sidebar-query-add"
+                    href={action().href}
+                    title={action().label || "New query"}
+                    aria-label={action().label || "New query"}
+                  >
+                    <span class="at-query-glyph" aria-hidden="true">&gt;_</span>
+                  </a>
+                )}
+              </Show>
+              <Show when={createAction()}>
+                {(action) => (
+                  <a
+                    class="at-sidebar-section-action at-sidebar-table-add"
+                    href={action().href}
+                    title={action().label || "New table"}
+                    aria-label={action().label || "New table"}
+                  >
+                    <span aria-hidden="true">+</span>
+                  </a>
+                )}
+              </Show>
+            </div>
           </div>
           <div class="at-sidebar-section-body">
             <div ref={tablesHost} />

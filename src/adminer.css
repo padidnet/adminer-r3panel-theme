@@ -1800,6 +1800,10 @@ body.at-sidebar-collapsed .at-sidebar {
   background: transparent;
 }
 
+.at-sidebar-search > .at-new-menu {
+  margin-inline-start: auto;
+}
+
 .at-sidebar-search:focus-within .at-sidebar-search-icon {
   color: var(--primary);
 }
@@ -1854,11 +1858,6 @@ body.at-sidebar-collapsed .at-sidebar {
 .at-sidebar button.at-icon-button:hover {
   background: var(--surface);
   color: var(--text);
-}
-
-.at-sidebar-refresh svg {
-  width: 15px;
-  height: 15px;
 }
 
 .at-new-menu {
@@ -2067,6 +2066,13 @@ body.at-sidebar-collapsed .at-sidebar {
   white-space: nowrap;
 }
 
+.at-sidebar-section-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
 .at-sidebar-section-action {
   display: inline-flex;
   width: 24px;
@@ -2074,7 +2080,6 @@ body.at-sidebar-collapsed .at-sidebar {
   flex: 0 0 24px;
   align-items: center;
   justify-content: center;
-  margin-inline-start: auto;
   padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
@@ -2089,6 +2094,11 @@ body.at-sidebar-collapsed .at-sidebar {
   background: var(--primary-soft);
   color: var(--primary-hover);
   text-decoration: none;
+}
+
+.at-query-glyph {
+  font: 700 11px/1 var(--at-mono);
+  letter-spacing: -0.06em;
 }
 
 .at-sidebar .at-sidebar-section-toggle {
@@ -3170,8 +3180,7 @@ body.at-sidebar-collapsed .at-sidebar {
 }
 
 .at-database-workspace .at-database-rows,
-.at-database-workspace .at-database-tables,
-.at-database-workspace .at-database-size {
+.at-database-workspace .at-database-tables {
   min-width: 68px;
   text-align: right;
 }
@@ -3847,6 +3856,111 @@ table.layout tr:last-child td {
   display: none;
 }
 
+
+
+/* Import form */
+#content > form.at-import-form {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--at-border);
+  border-radius: var(--at-radius);
+  background: var(--at-surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  box-sizing: border-box;
+}
+
+.at-import-form > fieldset {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--at-border);
+  border-radius: 0;
+  background: transparent;
+  box-sizing: border-box;
+}
+
+.at-import-form > fieldset:first-of-type {
+  padding-top: 0;
+}
+
+.at-import-form > fieldset > legend {
+  padding: 0;
+  margin: 0 0 8px;
+  color: var(--at-text-muted);
+  font: 700 11px/1.2 var(--at-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.at-import-form > fieldset > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  color: var(--at-text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.at-import-form input[type="file"] {
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 320px;
+  font-size: 12.5px;
+  color: var(--at-text-muted);
+}
+
+.at-import-form input[type="file"]::file-selector-button {
+  margin-inline-end: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--at-border-strong);
+  border-radius: 7px;
+  background: var(--at-surface-muted);
+  color: var(--at-text);
+  font: 600 12.5px var(--at-font);
+  cursor: pointer;
+}
+
+.at-import-form > p:has(input[type="checkbox"]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 14px 0 0;
+  color: var(--at-text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.at-import-form > p:has(input[type="checkbox"]) label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--at-text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.at-import-form input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--at-primary);
+}
+
+@media (max-width: 600px) {
+  #content > form.at-import-form {
+    padding: 12px;
+  }
+
+  .at-import-form input[type="file"] {
+    flex-basis: 100%;
+  }
+}
 
 /* Create / alter table form */
 #content > form.at-create-form {

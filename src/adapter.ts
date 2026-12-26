@@ -166,19 +166,6 @@ function prepareStructurePage(
   return { tabsHost, sections };
 }
 
-function formatByteSize(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
-  const units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
-  const rounded = value >= 10 || Number.isInteger(value) ? Math.round(value) : Number(value.toFixed(1));
-  return `${rounded} ${units[unit]}`;
-}
-
 function parseByteNumber(value: unknown): number {
   if (typeof value === "number") return Number.isFinite(value) ? value : 0;
   if (typeof value !== "string") return 0;
@@ -188,14 +175,12 @@ function parseByteNumber(value: unknown): number {
 
 interface DatabaseTableTarget {
   name: string;
-  sizeEl: HTMLElement;
   rowsEl: HTMLElement;
 }
 
 interface DatabaseListTarget {
   name: string;
   tablesEl: HTMLElement;
-  sizeEl: HTMLElement;
 }
 
 function formatRowCount(value: unknown): string {
@@ -229,18 +214,10 @@ function loadDatabaseTableSizes(targets: DatabaseTableTarget[]): void {
           target.rowsEl.textContent = rowsText;
           target.rowsEl.title = "Row count";
         }
-        const dataKey = `Data_length-${target.name}`;
-        const indexKey = `Index_length-${target.name}`;
-        if (!(dataKey in stats) && !(indexKey in stats)) continue;
-        const dataLength = parseByteNumber(stats[dataKey]);
-        const indexLength = parseByteNumber(stats[indexKey]);
-        const total = dataLength + indexLength;
-        target.sizeEl.textContent = formatByteSize(total);
-        target.sizeEl.title = `Data ${formatByteSize(dataLength)} · Index ${formatByteSize(indexLength)}`;
       }
     })
     .catch(() => {
-      // Size metadata is optional; leave it hidden if the request fails.
+      // Row count metadata is optional; leave it hidden if the request fails.
     });
 }
 
@@ -262,17 +239,12 @@ function loadDatabaseListStats(targets: DatabaseListTarget[]): void {
       const stats = payload as Record<string, unknown>;
       for (const target of targets) {
         const tablesKey = `tables-${target.name}`;
-        const sizeKey = `size-${target.name}`;
         const tablesValue = stats[tablesKey];
         if (tablesValue !== undefined && tablesValue !== null) {
           const count = Number(parseByteNumber(tablesValue));
           if (Number.isFinite(count)) {
             target.tablesEl.textContent = `${count} ${count === 1 ? "table" : "tables"}`;
           }
-        }
-        const sizeValue = stats[sizeKey];
-        if (sizeValue !== undefined && sizeValue !== null && String(sizeValue).trim() !== "?") {
-          target.sizeEl.textContent = formatByteSize(parseByteNumber(sizeValue));
         }
       }
     })
@@ -334,11 +306,7 @@ function prepareDatabasePage(content: HTMLElement): boolean {
       rows.className = "at-database-meta at-database-rows";
       rows.setAttribute("aria-label", `${entry.name} row count`);
       item.appendChild(rows);
-      const size = document.createElement("span");
-      size.className = "at-database-meta at-database-size";
-      size.setAttribute("aria-label", `${entry.name} size`);
-      item.appendChild(size);
-      sizeTargets.push({ name: entry.name, rowsEl: rows, sizeEl: size });
+      sizeTargets.push({ name: entry.name, rowsEl: rows });
       if (entry.isView) {
         const kind = document.createElement("span");
         kind.className = "at-database-kind";
@@ -431,11 +399,7 @@ function prepareDatabaseListPage(content: HTMLElement): DatabaseListModel | null
     tables.className = "at-database-meta at-database-tables";
     tables.setAttribute("aria-label", `${entry.name} table count`);
     item.appendChild(tables);
-    const size = document.createElement("span");
-    size.className = "at-database-meta at-database-size";
-    size.setAttribute("aria-label", `${entry.name} size`);
-    item.appendChild(size);
-    listTargets.push({ name: entry.name, tablesEl: tables, sizeEl: size });
+    listTargets.push({ name: entry.name, tablesEl: tables });
     list.appendChild(item);
   }
   if (entries.length) {
@@ -1359,6 +1323,20 @@ function prepareCreateTable(content: HTMLElement): void {
   );
 }
 
+function prepareImportPage(content: HTMLElement): void {
+  const params = new URLSearchParams(location.search);
+  if (!params.has("import")) return;
+  const form =
+    content.querySelector<HTMLFormElement>('form[enctype="multipart/form-data"]') ||
+    content
+      .querySelector<HTMLInputElement>('input[name="sql_file[]"]')
+      ?.closest<HTMLFormElement>("form") ||
+    null;
+  if (!(form instanceof HTMLFormElement)) return;
+  form.classList.add("at-import-form");
+  for (const h2 of directChildren<HTMLElement>(content, "h2")) h2.remove();
+}
+
 export function prepareModel(navigate: NavigateFn): AdminerModel | null {
   const content = document.getElementById("content");
   const foot = document.getElementById("foot");
@@ -1419,6 +1397,7 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
   if (!databasePage && !databaseListPage && (!tablePage || tablePage.kind === "generic")) {
     prepareCreateTable(content);
     prepareEditFormPage(content);
+    prepareImportPage(content);
   }
 
   const tableCount = tables ? prepareTableList(tables) : 0;
