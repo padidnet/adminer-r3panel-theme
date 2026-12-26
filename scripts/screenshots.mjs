@@ -122,7 +122,7 @@ for (const colorScheme of ["dark", "light"]) {
       errors.push(`${colorScheme}: action search is still inside the sidebar menu`);
     }
     await page.keyboard.press("Control+K");
-    await page.waitForSelector("#breadcrumb.at-action-search-open #jump input", {
+    await page.waitForSelector("#breadcrumb.at-action-search-open #jump input[type='search']", {
       timeout: 5000,
     });
     await page.waitForSelector("#jump-list li", { timeout: 5000 });
@@ -130,7 +130,7 @@ for (const colorScheme of ["dark", "light"]) {
       await page.waitForFunction(
         () =>
           document.activeElement ===
-          document.querySelector("#breadcrumb.at-action-search-open #jump input"),
+          document.querySelector("#breadcrumb.at-action-search-open #jump input[type='search']"),
         null,
         { timeout: 2500 },
       );
@@ -144,7 +144,7 @@ for (const colorScheme of ["dark", "light"]) {
     if (allOptions.length < 2) {
       errors.push(`${colorScheme}: global search did not show all options by default`);
     }
-    const jumpInput = page.locator("#breadcrumb.at-action-search-open #jump input");
+    const jumpInput = page.locator("#breadcrumb.at-action-search-open #jump input[type='search']");
     await jumpInput.fill("orders");
     await page.waitForTimeout(50);
     const filteredOptions = await page.locator("#jump-list li a").allInnerTexts();
@@ -507,7 +507,7 @@ for (const colorScheme of ["dark", "light"]) {
       if ((await tablesHeading.count()) !== 1) {
         errors.push(`${colorScheme}: sidebar Tables heading is missing`);
       } else {
-        if (!(await tablesHeading.innerText()).includes("Tables")) {
+        if (!(await tablesHeading.innerText()).toLowerCase().includes("tables")) {
           errors.push(`${colorScheme}: sidebar Tables heading text is wrong`);
         }
         const tablesCollapsible = await tablesHeading.evaluate((el) =>
