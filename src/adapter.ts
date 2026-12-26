@@ -406,6 +406,7 @@ function prepareDatabasePage(content: HTMLElement): boolean {
 
   const bulk = document.createElement("div");
   bulk.className = "at-database-bulk";
+  bulk.hidden = true;
   for (const fieldset of footerFieldsets) bulk.appendChild(fieldset);
 
   form.classList.add("at-database-bulk-form");
@@ -439,6 +440,7 @@ function prepareDatabasePage(content: HTMLElement): boolean {
       if (span) span.textContent = `(${count})`;
     }
     for (const button of bulkButtons) button.disabled = count === 0;
+    bulk.hidden = count === 0;
     selectAll.checked = count > 0 && count === boxes.length;
     selectAll.indeterminate = count > 0 && count < boxes.length;
   };
@@ -462,11 +464,11 @@ function prepareDatabasePage(content: HTMLElement): boolean {
   const actionBar = document.createElement("div");
   actionBar.className = "at-database-actions";
   const actionDefs: Array<[string, string]> = [
-    ["Create table", "create"],
-    ["Create view", "view"],
-    ["Create procedure", "procedure"],
-    ["Create function", "function"],
-    ["Create event", "event"],
+    ["New table", "create"],
+    ["New view", "view"],
+    ["New procedure", "procedure"],
+    ["New function", "function"],
+    ["New event", "event"],
     ["Database schema", "schema"],
   ];
   const actionParams = [
@@ -494,6 +496,7 @@ function prepareDatabasePage(content: HTMLElement): boolean {
     url.searchParams.set(param, "");
     const link = document.createElement("a");
     link.className = "btn btn-sm at-database-action";
+    link.dataset.action = param;
     link.href = url.pathname + url.search;
     link.textContent = label;
     actionBar.appendChild(link);

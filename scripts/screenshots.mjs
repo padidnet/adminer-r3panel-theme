@@ -1245,11 +1245,11 @@ for (const colorScheme of ["dark", "light"]) {
       (text) => text.trim(),
     );
     for (const expected of [
-      "Create table",
-      "Create view",
-      "Create procedure",
-      "Create function",
-      "Create event",
+      "New table",
+      "New view",
+      "New procedure",
+      "New function",
+      "New event",
       "Database schema",
     ]) {
       if (!databaseActions.includes(expected)) {
@@ -1267,12 +1267,20 @@ for (const colorScheme of ["dark", "light"]) {
     ) {
       errors.push(`${colorScheme}: database bulk table checkboxes are missing`);
     } else {
+      const bulkContainer = page.locator(".at-database-bulk");
+      if (await bulkContainer.isVisible()) {
+        errors.push(`${colorScheme}: database bulk actions should start hidden`);
+      }
       const bulkButtons = page.locator(".at-database-bulk input[type='submit']");
       const initialDisabled = await bulkButtons.evaluateAll((els) => els.map((el) => el.disabled));
       if (!initialDisabled.length || initialDisabled.some((disabled) => !disabled)) {
         errors.push(`${colorScheme}: database bulk actions should start disabled`);
       }
       await page.locator(".at-database-select-all input").check();
+      await page.waitForTimeout(80);
+      if (!(await bulkContainer.isVisible())) {
+        errors.push(`${colorScheme}: database bulk actions did not appear after selection`);
+      }
       await page.waitForTimeout(80);
       const enabledDisabled = await bulkButtons.evaluateAll((els) => els.map((el) => el.disabled));
       if (enabledDisabled.length !== initialDisabled.length || enabledDisabled.some((disabled) => disabled)) {
@@ -1296,6 +1304,9 @@ for (const colorScheme of ["dark", "light"]) {
       const disabledAgain = await bulkButtons.evaluateAll((els) => els.map((el) => el.disabled));
       if (disabledAgain.some((disabled) => !disabled)) {
         errors.push(`${colorScheme}: database bulk actions stayed enabled after clearing selection`);
+      }
+      if (await bulkContainer.isVisible()) {
+        errors.push(`${colorScheme}: database bulk actions stayed visible after clearing selection`);
       }
     }
     try {
