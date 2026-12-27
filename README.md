@@ -13,6 +13,11 @@ explorer with pagination, structure tabs and soft same-origin GET navigation.
 Adminer still handles authentication, CSRF, forms, queries and inline scripts.
 It does not modify `adminer.php`.
 
+Demos:
+
+- **Themed showcase:** <https://padidnet.github.io/adminer-r3panel-theme/> (this repository's static demo)
+- **Official unthemed Adminer in the browser:** <https://padidnet.github.io/adminer-browser-demo/> ([source](https://github.com/padidnet/adminer-browser-demo)) — a reusable PHP-WASM + GitHub Pages template with upstream Adminer, inline logo, parallel asset downloads, and a setup guide.
+
 ## Gallery
 
 5:4 screenshots (1200×960) captured from the bundled demo Adminer instance by
