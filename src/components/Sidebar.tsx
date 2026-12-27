@@ -5,7 +5,7 @@ import { t } from "../i18n";
 import type { ActionLink, AdminerModel } from "../types";
 import { announce } from "../a11y";
 import { SearchIcon } from "./icons";
-import { menuFocusables, navigateMenu } from "./menu";
+import { focusMenuEdge, menuFocusables, navigateMenu } from "./menu";
 
 export function Sidebar(props: { model: AdminerModel }) {
   const [query, setQuery] = createSignal("");
@@ -25,11 +25,7 @@ export function Sidebar(props: { model: AdminerModel }) {
   const openActions = (focusFirst = false, focusLast = false) => {
     setActionsOpen(true);
     if (focusFirst || focusLast) {
-      requestAnimationFrame(() => {
-        const items = menuFocusables(actionsMenu);
-        if (!items.length) return;
-        (focusLast ? items[items.length - 1] : items[0]).focus();
-      });
+      requestAnimationFrame(() => focusMenuEdge(actionsMenu, focusLast));
     }
   };
   const createDatabaseAction = () =>

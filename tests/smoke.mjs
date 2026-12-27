@@ -497,9 +497,10 @@ try {
     await userTrigger.focus();
     await page.keyboard.press("ArrowDown");
     await page.waitForSelector(".user-menu-panel");
-    assert.equal(
-      await page.evaluate(() => Boolean(document.activeElement?.closest(".user-menu-panel"))),
-      true,
+    await page.waitForFunction(
+      () => Boolean(document.activeElement?.closest(".user-menu-panel")),
+      null,
+      { timeout: 5000 },
     );
     await page.keyboard.press("Escape");
     assert.equal(await page.locator(".user-menu-panel").count(), 0);

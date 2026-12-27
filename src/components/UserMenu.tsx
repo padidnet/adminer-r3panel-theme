@@ -11,7 +11,7 @@ import { t } from "../i18n";
 import type { AdminerModel } from "../types";
 import { ChevronIcon, LanguageIcon, LogoutIcon, MonitorIcon, MoonIcon, SunIcon } from "./icons";
 import { NativeSelectPicker } from "./Dropdown";
-import { menuFocusables, navigateMenu } from "./menu";
+import { focusMenuEdge, menuFocusables, navigateMenu } from "./menu";
 
 export function UserMenu(props: { model: AdminerModel }) {
   const [open, setOpen] = createSignal(false);
@@ -26,11 +26,7 @@ export function UserMenu(props: { model: AdminerModel }) {
   const openMenu = (focusFirst = false, focusLast = false) => {
     setOpen(true);
     if (focusFirst || focusLast) {
-      requestAnimationFrame(() => {
-        const items = menuFocusables(panel);
-        if (!items.length) return;
-        (focusLast ? items[items.length - 1] : items[0]).focus();
-      });
+      requestAnimationFrame(() => focusMenuEdge(panel, focusLast));
     }
   };
 

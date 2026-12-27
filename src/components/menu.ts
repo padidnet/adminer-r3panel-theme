@@ -42,3 +42,18 @@ export function navigateMenu(
   }
 }
 
+
+export function focusMenuEdge(
+  panel: HTMLElement | null | undefined,
+  last = false,
+  attempts = 0,
+): void {
+  const items = menuFocusables(panel);
+  if (!items.length) {
+    if (attempts < 20) {
+      requestAnimationFrame(() => focusMenuEdge(panel, last, attempts + 1));
+    }
+    return;
+  }
+  (last ? items[items.length - 1] : items[0]).focus();
+}

@@ -2,7 +2,7 @@ import { For, Show, createSignal, onCleanup, onMount } from "solid-js";
 import { t } from "../i18n";
 import type { AdminerModel } from "../types";
 import { ChevronIcon } from "./icons";
-import { menuFocusables, navigateMenu } from "./menu";
+import { focusMenuEdge, menuFocusables, navigateMenu } from "./menu";
 
 export function BreadcrumbActions(props: { model: AdminerModel }) {
   const [createOpen, setCreateOpen] = createSignal(false);
@@ -16,11 +16,7 @@ export function BreadcrumbActions(props: { model: AdminerModel }) {
   const openCreate = (focusFirst = false, focusLast = false) => {
     setCreateOpen(true);
     if (focusFirst || focusLast) {
-      requestAnimationFrame(() => {
-        const items = menuFocusables(createMenuEl);
-        if (!items.length) return;
-        (focusLast ? items[items.length - 1] : items[0]).focus();
-      });
+      requestAnimationFrame(() => focusMenuEdge(createMenuEl, focusLast));
     }
   };
   const queryAction = () =>
