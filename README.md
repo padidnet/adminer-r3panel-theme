@@ -44,6 +44,9 @@ The demo runs real PHP 8.4, SQLite and Adminer in the browser through
 no PHP server is required by GitHub Pages. The theme assets are the same root
 `adminer.js` and `adminer.css` built by this repository. Changes persist only in
 that visitor's browser (IndexedDB); clear site data or bump the seed to reset.
+Runtime assets are cached by per-file SHA-256 content hash, so later theme or
+demo updates only download changed files while unchanged PHP/WASM dependencies
+stay cached.
 It uses Adminer's SQLite driver, not MySQL/MariaDB, and the `gh-pages` branch is
 assembled automatically (the first publish commits the ~17 MiB WebAssembly
 runtime there; later updates keep the branch history and only commit changes).

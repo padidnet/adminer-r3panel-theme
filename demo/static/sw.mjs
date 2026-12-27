@@ -1,17 +1,55 @@
 import { PhpCgiWebBase } from './vendor/php-cgi-wasm/PhpCgiWebBase.mjs';
 import Php84CgiWorker from './vendor/php-cgi-wasm/php8.4-cgi-worker.mjs';
 
-const ASSET_VERSION = '__ASSET_VERSION__';
+const ASSET_HASHES = __ASSET_HASHES__;
+const CACHE_NAME = 'adminer-demo-assets';
+const LEGACY_CACHE_PREFIX = 'adminer-demo-prefetch-';
+const HASH_LENGTH = 16;
 const baseUrl = new URL('./', import.meta.url);
 const scopePath = new URL('./', self.location.href).pathname;
 const prefix = scopePath + 'app/';
-const assetUrl = (path) => new URL(path + '?v=' + ASSET_VERSION, baseUrl).href;
-const PREFETCH_CACHE_PREFIX = 'adminer-demo-prefetch-';
+const seedVersion = ASSET_HASHES['static/files/demo.sqlite'];
 
-// The page prefetches the large runtime assets into Cache Storage with visible
-// progress. Serve those responses to the PHP runtime so they are not fetched
-// from the network a second time when this worker initializes.
-const prefetchCache = caches.open(PREFETCH_CACHE_PREFIX + ASSET_VERSION);
+function assetUrl(path) {
+  const key = path.replace(/^(\.\/|\/)+/, '');
+  const hash = ASSET_HASHES[key];
+  const suffix = hash ? '?h=' + hash : '';
+  return new URL(path + suffix, baseUrl).href;
+}
+
+async function hashPrefix(buffer) {
+  if (!globalThis.crypto?.subtle) return null;
+  const digest = await crypto.subtle.digest('SHA-256', buffer);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, HASH_LENGTH);
+}
+
+async function migrateLegacyAsset(cache, url, expectedHash) {
+  if (!expectedHash) return null;
+  const targetPath = new URL(url).pathname;
+  const legacyNames = (await caches.keys()).filter((name) =>
+    name.startsWith(LEGACY_CACHE_PREFIX),
+  );
+  for (const name of legacyNames) {
+    const legacy = await caches.open(name);
+    for (const key of await legacy.keys()) {
+      if (new URL(key.url).pathname !== targetPath) continue;
+      const candidate = await legacy.match(key);
+      if (!candidate) continue;
+      const actualHash = await hashPrefix(await candidate.clone().arrayBuffer());
+      if (actualHash !== expectedHash) continue;
+      await cache.put(url, candidate.clone());
+      return candidate;
+    }
+  }
+  return null;
+}
+
+// The page prefetches runtime assets into Cache Storage with visible progress.
+// Serve those responses to the PHP runtime so they are not fetched from the
+// network a second time when this worker initializes.
+const prefetchCache = caches.open(CACHE_NAME);
 const networkFetch = globalThis.fetch.bind(globalThis);
 globalThis.fetch = async (input, init) => {
   const request = input instanceof Request ? input : new Request(input, init);
@@ -19,8 +57,13 @@ globalThis.fetch = async (input, init) => {
     const cache = await prefetchCache;
     const cached = await cache.match(request.url);
     if (cached) return cached;
+    const expectedHash = new URL(request.url).searchParams.get('h');
+    if (expectedHash) {
+      const migrated = await migrateLegacyAsset(cache, request.url, expectedHash);
+      if (migrated) return migrated;
+    }
     const response = await networkFetch(input, init);
-    if (response.ok && request.url.includes('?v=' + ASSET_VERSION)) {
+    if (response.ok && expectedHash) {
       try {
         await cache.put(request.url, response.clone());
       } catch {
@@ -75,10 +118,10 @@ class DemoPhpCgiWorker extends PhpCgiWebBase {
         version = new TextDecoder().decode(php.FS.readFile(marker)).trim();
       }
       stage = 'seed-persist';
-      if (!php.FS.analyzePath(persist).exists || version !== ASSET_VERSION) {
+      if (!php.FS.analyzePath(persist).exists || version !== seedVersion) {
         php.FS.writeFile(persist, php.FS.readFile(seed));
         stage = 'write-marker';
-        php.FS.writeFile(marker, ASSET_VERSION, { encoding: 'utf8' });
+        php.FS.writeFile(marker, seedVersion, { encoding: 'utf8' });
       }
       stage = 'copy-live';
       php.FS.writeFile(live, php.FS.readFile(persist));
@@ -155,36 +198,37 @@ const resultPattern = new RegExp(
 );
 
 self.addEventListener('install', (event) => php.handleInstallEvent(event));
-self.addEventListener('activate', (event) => {
-  php.handleActivateEvent(event);
-  event.waitUntil(
-    caches.keys().then((names) =>
-      Promise.all(
-        names
-          .filter(
-            (name) =>
-              name.startsWith(PREFETCH_CACHE_PREFIX) &&
-              name !== PREFETCH_CACHE_PREFIX + ASSET_VERSION,
-          )
-          .map((name) => caches.delete(name)),
-      ),
-    ),
-  );
-});
+self.addEventListener('activate', (event) => php.handleActivateEvent(event));
 self.addEventListener('message', (event) => php.handleMessageEvent(event));
 async function serveCachedDemoFile(request, url) {
   const cache = await prefetchCache;
-  const indexUrl = new URL('index.html', baseUrl).href;
-  const key =
-    url.pathname === scopePath || url.pathname === scopePath + 'index.html'
-      ? indexUrl
-      : url.href;
+  let key = url.href;
+  if (url.pathname === scopePath || url.pathname === scopePath + 'index.html') {
+    key = assetUrl('./index.html');
+  } else if (url.pathname === scopePath + '404.html') {
+    key = assetUrl('./404.html');
+  } else if (url.pathname === scopePath + 'static/manifest.json') {
+    key = assetUrl('./static/manifest.json');
+  }
   const cached = (await cache.match(key)) || (await cache.match(url.href));
   if (cached) return cached;
-  const response = await networkFetch(request);
+  const expectedHash = new URL(key).searchParams.get('h');
+  if (expectedHash) {
+    const migrated = await migrateLegacyAsset(cache, key, expectedHash);
+    if (migrated) return migrated;
+  }
+  const response = await networkFetch(url.href, {
+    cache: 'no-store',
+    credentials: 'same-origin',
+  });
   if (response.ok && response.type === 'basic') {
     try {
-      await cache.put(key, response.clone());
+      let matchesHash = true;
+      if (expectedHash) {
+        const actualHash = await hashPrefix(await response.clone().arrayBuffer());
+        matchesHash = !actualHash || actualHash === expectedHash;
+      }
+      if (matchesHash) await cache.put(key, response.clone());
     } catch {
       // The fallback response is still usable even when caching is unavailable.
     }

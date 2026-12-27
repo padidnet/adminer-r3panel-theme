@@ -161,44 +161,43 @@ const walkFiles = (dir, base = dir) => {
   return result;
 };
 
+const ASSET_HASH_LENGTH = 16;
+const hashFile = (fullPath) =>
+  createHash("sha256").update(readFileSync(fullPath)).digest("hex").slice(0, ASSET_HASH_LENGTH);
+const manifestAssets = [
+  `vendor/php-cgi-wasm/${workerWasm}`,
+  "vendor/php-wasm-sqlite/php8.4-sqlite.so",
+  "vendor/php-wasm-sqlite/libsqlite3.so",
+  "vendor/php-wasm-zlib/php8.4-zlib.so",
+  "vendor/php-wasm-zlib/libz.so",
+  "static/files/index.php.txt",
+  "static/files/adminer.php.txt",
+  "static/files/demo-shim.js",
+  "static/files/adminer.js",
+  "static/files/adminer.css",
+  "static/files/demo.sqlite",
+  "index.html",
+  "404.html",
+];
+const assetHashes = {};
+const manifestFiles = manifestAssets.map((path) => {
+  const fullPath = join(outDir, path);
+  const hash = hashFile(fullPath);
+  assetHashes[path] = hash;
+  return {
+    url: `${path}?h=${hash}`,
+    hash,
+    bytes: statSync(fullPath).size,
+  };
+});
+const manifestPath = join(outDir, "static", "manifest.json");
+writeFileSync(manifestPath, JSON.stringify({ files: manifestFiles }, null, 2) + "\n");
+const manifestHash = hashFile(manifestPath);
+assetHashes["static/manifest.json"] = manifestHash;
 const swPath = join(outDir, "sw.mjs");
 const swTemplate = readFileSync(swPath, "utf8");
-const versionHash = createHash("sha256");
-versionHash.update("sw-template");
-versionHash.update("\0");
-versionHash.update(swTemplate);
-versionHash.update("\0");
-for (const file of walkFiles(outDir)) {
-  if (file.path === "sw.mjs") continue;
-  versionHash.update(file.path);
-  versionHash.update("\0");
-  versionHash.update(readFileSync(join(outDir, file.path)));
-  versionHash.update("\0");
-}
-const assetVersion = versionHash.digest("hex").slice(0, 12);
-writeFileSync(swPath, swTemplate.replaceAll("__ASSET_VERSION__", assetVersion));
-
-const manifestAssets = [
-  `vendor/php-cgi-wasm/${workerWasm}?v=${assetVersion}`,
-  `vendor/php-wasm-sqlite/php8.4-sqlite.so?v=${assetVersion}`,
-  `vendor/php-wasm-sqlite/libsqlite3.so?v=${assetVersion}`,
-  `vendor/php-wasm-zlib/php8.4-zlib.so?v=${assetVersion}`,
-  `vendor/php-wasm-zlib/libz.so?v=${assetVersion}`,
-  `static/files/index.php.txt?v=${assetVersion}`,
-  `static/files/adminer.php.txt?v=${assetVersion}`,
-  `static/files/demo-shim.js?v=${assetVersion}`,
-  `static/files/adminer.js?v=${assetVersion}`,
-  `static/files/adminer.css?v=${assetVersion}`,
-  `static/files/demo.sqlite?v=${assetVersion}`,
-];
-const manifest = {
-  version: assetVersion,
-  files: manifestAssets.map((url) => ({
-    url,
-    bytes: statSync(join(outDir, url.split("?")[0])).size,
-  })),
-};
-writeFileSync(join(outDir, "static", "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
+if (!swTemplate.includes("__ASSET_HASHES__")) fail("sw.mjs is missing the asset hashes placeholder");
+writeFileSync(swPath, swTemplate.replace("__ASSET_HASHES__", JSON.stringify(assetHashes, null, 2)));
 
 const files = walkFiles(outDir);
 const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
@@ -206,5 +205,5 @@ console.log(
   `Static demo assembled in ${relative(root, outDir)} (${files.length} files, ${(totalBytes / 1024 / 1024).toFixed(1)} MiB)`,
 );
 console.log(
-  `versions: php-cgi-wasm ${packageVersion(cgiPackage)}, php-wasm-sqlite ${packageVersion(sqlitePackage)}, php-wasm-zlib ${packageVersion(zlibPackage)}, asset ${assetVersion}`,
+  `versions: php-cgi-wasm ${packageVersion(cgiPackage)}, php-wasm-sqlite ${packageVersion(sqlitePackage)}, php-wasm-zlib ${packageVersion(zlibPackage)}, manifest ${manifestHash}`,
 );
