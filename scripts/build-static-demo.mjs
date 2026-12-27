@@ -179,6 +179,21 @@ const manifestAssets = [
   "index.html",
   "404.html",
 ];
+const assetLabels = {
+  [`vendor/php-cgi-wasm/${workerWasm}`]: "PHP 8.4 WebAssembly runtime",
+  "vendor/php-wasm-sqlite/php8.4-sqlite.so": "PHP SQLite extension",
+  "vendor/php-wasm-sqlite/libsqlite3.so": "SQLite library",
+  "vendor/php-wasm-zlib/php8.4-zlib.so": "PHP zlib extension",
+  "vendor/php-wasm-zlib/libz.so": "zlib library",
+  "static/files/index.php.txt": "Adminer demo wrapper",
+  "static/files/adminer.php.txt": "Adminer",
+  "static/files/demo-shim.js": "Demo form shim",
+  "static/files/adminer.js": "Adminer theme JS",
+  "static/files/adminer.css": "Adminer theme CSS",
+  "static/files/demo.sqlite": "Demo SQLite database",
+  "index.html": "Demo loading page",
+  "404.html": "Demo deep-link fallback",
+};
 const assetHashes = {};
 const manifestFiles = manifestAssets.map((path) => {
   const fullPath = join(outDir, path);
@@ -188,6 +203,7 @@ const manifestFiles = manifestAssets.map((path) => {
     url: `${path}?h=${hash}`,
     hash,
     bytes: statSync(fullPath).size,
+    label: assetLabels[path] || path,
   };
 });
 const manifestPath = join(outDir, "static", "manifest.json");

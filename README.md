@@ -46,7 +46,8 @@ no PHP server is required by GitHub Pages. The theme assets are the same root
 that visitor's browser (IndexedDB); clear site data or bump the seed to reset.
 Runtime assets are cached by per-file SHA-256 content hash, so later theme or
 demo updates only download changed files while unchanged PHP/WASM dependencies
-stay cached.
+stay cached. The loading screen downloads up to five assets in parallel and
+shows per-asset progress plus checksum verification states.
 It uses Adminer's SQLite driver, not MySQL/MariaDB, and the `gh-pages` branch is
 assembled automatically (the first publish commits the ~17 MiB WebAssembly
 runtime there; later updates keep the branch history and only commit changes).
