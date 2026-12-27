@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -33,3 +35,17 @@ jobs:
             git commit -m "Rebuild Adminer theme artifacts"
             git push
           fi
+      - name: download latest Adminer for static demo
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/fetch-adminer.mjs demo/adminer.php
+      - name: install php-wasm runtime packages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: npm install --no-save --no-package-lock --ignore-scripts php-cgi-wasm@latest php-wasm-sqlite@latest php-wasm-zlib@latest
+      - name: build static php-wasm demo
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: node scripts/build-static-demo.mjs
+      - name: publish static demo to gh-pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: bash scripts/publish-demo-branch.sh dist-static-demo gh-pages "Update static Adminer demo"

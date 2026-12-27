@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -27,9 +29,11 @@ jobs:
             sleep 1
           done
           sudo mariadb < demo/schema.sql
-          curl -fsSL "https://github.com/vrana/adminer/releases/download/v6.3.4/adminer-6.3.4.php" -o demo/adminer.php
-          echo "97c850d110c9b3207ccdea5f83c6314f2e4faacff2607e9d9d143ac89a826b70  demo/adminer.php" | sha256sum -c -
           cp adminer.js adminer.css demo/
+      - name: download latest Adminer
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/fetch-adminer.mjs demo/adminer.php
       - name: start demo server
         run: |
           php -S 127.0.0.1:8081 -t demo >/tmp/adminer-demo.log 2>&1 &
@@ -54,3 +58,9 @@ jobs:
             git commit -m "Update Adminer theme screenshots"
             git push
           fi
+      - name: install php-wasm runtime packages
+        run: npm install --no-save --no-package-lock --ignore-scripts php-cgi-wasm@latest php-wasm-sqlite@latest php-wasm-zlib@latest
+      - name: build static php-wasm demo
+        run: node scripts/build-static-demo.mjs
+      - name: publish static demo to gh-pages
+        run: bash scripts/publish-demo-branch.sh dist-static-demo gh-pages "Update static Adminer demo"

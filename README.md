@@ -31,6 +31,40 @@ the dark (left) and light (right) data explorer captures with a diagonal cut.
 | --- | --- | --- | --- | --- | --- | --- |
 | <img src="assets/adminer-databases-light.png" alt="Database list (light)" width="150" /> | <img src="assets/adminer-database-light.png" alt="Database view (light)" width="150" /> | <img src="assets/adminer-data-light.png" alt="Data view (light)" width="150" /> | <img src="assets/adminer-structure-light.png" alt="Structure view (light)" width="150" /> | <img src="assets/adminer-create-table-light.png" alt="Create table (light)" width="150" /> | <img src="assets/adminer-inline-light.png" alt="Inline editing (light)" width="150" /> | <img src="assets/adminer-login-light.png" alt="Login (light)" width="150" /> |
 
+## Serverless static demo
+
+The manual `screenshots` workflow and `main` CI pushes publish a fully static,
+browser-only Adminer demo to the `gh-pages` branch:
+
+- `https://padidnet.github.io/adminer-r3panel-theme/` (when GitHub Pages is set
+  to serve the `gh-pages` branch root)
+
+The demo runs real PHP 8.4, SQLite and Adminer in the browser through
+[`php-cgi-wasm`](https://github.com/seanmorris/php-wasm) inside a Service Worker;
+no PHP server is required by GitHub Pages. The theme assets are the same root
+`adminer.js` and `adminer.css` built by this repository. Changes persist only in
+that visitor's browser (IndexedDB); clear site data or bump the seed to reset.
+It uses Adminer's SQLite driver, not MySQL/MariaDB, and the `gh-pages` branch is
+assembled automatically (the first publish commits the ~17 MiB WebAssembly
+runtime there; later updates keep the branch history and only commit changes).
+The existing `assets/` screenshot gallery and the r3panel integration remain
+unchanged.
+
+For a local build of the static demo:
+
+```sh
+npm ci
+npm run build
+npm install --no-save --no-package-lock --ignore-scripts \
+  php-cgi-wasm@latest php-wasm-sqlite@latest php-wasm-zlib@latest
+node scripts/fetch-adminer.mjs demo/adminer.php
+node scripts/build-static-demo.mjs
+```
+
+Serve `dist-static-demo/` over localhost (so Service Workers are available) with
+correct `.wasm`, `.mjs` and `.so` types. `scripts/publish-demo-branch.sh
+dist-static-demo gh-pages` updates the static demo branch.
+
 ## Build
 
 Every commit in this repository includes the built root artifacts:
