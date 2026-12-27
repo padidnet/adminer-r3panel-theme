@@ -246,11 +246,13 @@ edits, Escape cancels, and Space toggles row selection. Multiple edited cells
 stay pending in a batch bar with Save changes/Discard. Copy actions cover the
 current cell, row copy column, and selected rows as TSV.
 
-Import and Export are labeled actions in the breadcrumb action row (alongside
-Query/New), keeping the sidebar `...` menu for remaining secondary actions.
-Database table listings use visible action labels (for example `Edit`), and the
-desktop sidebar grows adaptively with its content up to the viewport height,
-snapping near the bottom when content is within 10% of the available height.
+Import and Export are labeled actions pinned to the bottom of the sidebar
+footer, keeping the sidebar `...` menu for remaining secondary actions. The
+search header and footer stay fixed while the sidebar's database/table list
+scrolls independently, including in the mobile drawer. Database table listings
+use visible action labels (for example `Edit`), and the desktop sidebar grows
+adaptively with its content up to the viewport height, snapping near the bottom
+when content is within 10% of the available height.
 
 Theme labels follow Adminer's selected language automatically from the page's
 `<html lang>` attribute; built-in translations cover all Adminer languages.

@@ -42,15 +42,21 @@ try {
     await page.waitForTimeout(400);
     assert.equal(await page.locator("#at-live-region").count(), 1);
     assert.equal(await page.locator("#at-live-region").getAttribute("aria-live"), "polite");
-    // Database table list shows visible action labels and Import/Export moved to breadcrumb actions.
+    // Database table list shows visible action labels; Import/Export live in the fixed sidebar footer.
     const editAction = page.locator(".at-database-bulk-list .at-database-edit").first();
     assert.equal((await editAction.innerText()).trim(), "Edit");
     assert((await editAction.boundingBox()).width >= 60);
     assert.equal(await page.locator(".at-sidebar .at-new-button").count(), 0);
-    assert.equal(await page.locator(".at-breadcrumb-actions .at-action-import").count(), 1);
-    assert.equal(await page.locator(".at-breadcrumb-actions .at-action-export").count(), 1);
-    assert.equal((await page.locator(".at-breadcrumb-actions .at-action-import").innerText()).trim(), "Import");
-    assert.equal((await page.locator(".at-breadcrumb-actions .at-action-export").innerText()).trim(), "Export");
+    assert.equal(await page.locator(".at-breadcrumb-actions .at-action-import").count(), 0);
+    assert.equal(await page.locator(".at-breadcrumb-actions .at-action-export").count(), 0);
+    const footerImport = page.locator(".at-sidebar-footer .at-action-import");
+    const footerExport = page.locator(".at-sidebar-footer .at-action-export");
+    assert.equal(await footerImport.count(), 1);
+    assert.equal(await footerExport.count(), 1);
+    assert.equal((await footerImport.innerText()).trim(), "Import");
+    assert.equal((await footerExport.innerText()).trim(), "Export");
+    assert.match(await footerImport.getAttribute("href"), /import=/);
+    assert.match(await footerExport.getAttribute("href"), /dump=/);
 
     // Sidebar height adapts to content and snaps to available height when close to it.
     const heightAt = async (height) => {
@@ -58,21 +64,46 @@ try {
       await page.waitForTimeout(160);
       return page.evaluate(() => {
         const el = document.querySelector(".at-sidebar");
+        const scroller = document.querySelector(".at-sidebar-scroll");
+        const tools = document.querySelector(".at-sidebar-tools");
+        const footer = document.querySelector(".at-sidebar-footer");
+        const rect = el.getBoundingClientRect();
         return {
-          height: Math.round(el.getBoundingClientRect().height),
-          clientHeight: el.clientHeight,
-          scrollHeight: el.scrollHeight,
+          height: Math.round(rect.height),
           overflowY: getComputedStyle(el).overflowY,
+          scrollOverflowY: getComputedStyle(scroller).overflowY,
+          scrollClientHeight: scroller.clientHeight,
+          scrollHeight: scroller.scrollHeight,
+          footerGap: Math.round(rect.bottom - footer.getBoundingClientRect().bottom),
+          toolsTop: Math.round(tools.getBoundingClientRect().top),
           available: window.innerHeight - 100,
         };
       });
     };
     const tall = await heightAt(900);
     assert(tall.height < 600, `sidebar should shrink to content on tall screens, got ${tall.height}`);
+    assert.equal(tall.overflowY, "hidden");
+    assert(tall.footerGap >= 0 && tall.footerGap <= 2, `footer should sit at sidebar bottom: ${JSON.stringify(tall)}`);
     const near = await heightAt(500);
     assert(near.height > near.available * 0.9 && near.height <= near.available + 1, `sidebar should snap near available height: ${JSON.stringify(near)}`);
     const short = await heightAt(400);
-    assert(short.height <= short.available + 1 && short.overflowY === "auto" && short.scrollHeight > short.clientHeight, `sidebar should cap and scroll on short screens: ${JSON.stringify(short)}`);
+    assert(short.height <= short.available + 1 && short.scrollOverflowY === "auto" && short.scrollHeight > short.scrollClientHeight, `sidebar should cap and scroll its list on short screens: ${JSON.stringify(short)}`);
+    assert(short.footerGap >= 0 && short.footerGap <= 2, `footer should remain fixed at sidebar bottom: ${JSON.stringify(short)}`);
+    const scrollFixed = await page.evaluate(() => {
+      const scroller = document.querySelector(".at-sidebar-scroll");
+      const toolsBefore = document.querySelector(".at-sidebar-tools").getBoundingClientRect();
+      const footerBefore = document.querySelector(".at-sidebar-footer").getBoundingClientRect();
+      scroller.scrollTop = 80;
+      const toolsAfter = document.querySelector(".at-sidebar-tools").getBoundingClientRect();
+      const footerAfter = document.querySelector(".at-sidebar-footer").getBoundingClientRect();
+      return {
+        scrollTop: scroller.scrollTop,
+        toolDelta: Math.abs(toolsAfter.top - toolsBefore.top),
+        footerDelta: Math.abs(footerAfter.bottom - footerBefore.bottom),
+      };
+    });
+    assert(scrollFixed.scrollTop > 0, `sidebar list should scroll independently: ${JSON.stringify(scrollFixed)}`);
+    assert(scrollFixed.toolDelta <= 1 && scrollFixed.footerDelta <= 1, `search header and footer should stay fixed while list scrolls: ${JSON.stringify(scrollFixed)}`);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.waitForTimeout(160);
     assert.deepEqual(errors, []);
@@ -216,8 +247,10 @@ try {
     assert.equal(a11y.tabStops, 1);
     assert.equal(a11y.skip, true);
     assert.equal(await page.locator(".at-sidebar .at-new-button").count(), 0);
-    assert.equal((await page.locator(".at-breadcrumb-actions .at-action-import").innerText()).trim(), "Import");
-    assert.equal((await page.locator(".at-breadcrumb-actions .at-action-export").innerText()).trim(), "Export");
+    assert.equal(await page.locator(".at-breadcrumb-actions .at-action-import").count(), 0);
+    assert.equal(await page.locator(".at-breadcrumb-actions .at-action-export").count(), 0);
+    assert.equal((await page.locator(".at-sidebar-footer .at-action-import").innerText()).trim(), "Import");
+    assert.equal((await page.locator(".at-sidebar-footer .at-action-export").innerText()).trim(), "Export");
 
     const firstRow = page.locator("#table.at-data-grid tbody tr").first();
     const nameCell = firstRow.locator("td.at-data-cell").nth(2);
@@ -335,6 +368,23 @@ try {
     await mobile.locator(".at-sidebar-toggle").tap();
     await mobile.waitForTimeout(250);
     assert.equal(await mobile.evaluate(() => document.body.classList.contains("at-sidebar-open")), true);
+    const mobileSidebar = await mobile.evaluate(() => {
+      const sidebar = document.querySelector(".at-sidebar").getBoundingClientRect();
+      const footer = document.querySelector(".at-sidebar-footer").getBoundingClientRect();
+      const tools = document.querySelector(".at-sidebar-tools").getBoundingClientRect();
+      return {
+        sidebarTop: sidebar.top,
+        sidebarBottom: sidebar.bottom,
+        footerTop: footer.top,
+        footerBottom: footer.bottom,
+        footerGap: Math.round(sidebar.bottom - footer.bottom),
+        viewportHeight: window.innerHeight,
+        actions: [...document.querySelectorAll(".at-sidebar-footer a")].map((a) => a.textContent.trim()),
+      };
+    });
+    assert.deepEqual(mobileSidebar.actions, ["Import", "Export"]);
+    assert(mobileSidebar.footerGap >= 0 && mobileSidebar.footerGap <= 2, `mobile sidebar footer should be fixed at bottom: ${JSON.stringify(mobileSidebar)}`);
+    assert(mobileSidebar.footerTop > mobileSidebar.sidebarTop && mobileSidebar.footerBottom <= mobileSidebar.viewportHeight, `mobile sidebar footer should stay visible: ${JSON.stringify(mobileSidebar)}`);
     await mobile.locator(".at-sidebar-backdrop").tap({ position: { x: 350, y: 700 } });
     await mobile.waitForTimeout(200);
 

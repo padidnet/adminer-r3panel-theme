@@ -18,6 +18,9 @@ export function Sidebar(props: { model: AdminerModel }) {
   let tablesHost!: HTMLDivElement;
   let loginsHost!: HTMLDivElement;
   let sidebarEl!: HTMLElement;
+  let toolsEl!: HTMLDivElement;
+  let scrollEl!: HTMLDivElement;
+  let footerEl: HTMLDivElement | undefined;
   const closeActions = (focusTrigger = false) => {
     setActionsOpen(false);
     if (focusTrigger) requestAnimationFrame(() => actionsButton?.focus());
@@ -30,6 +33,10 @@ export function Sidebar(props: { model: AdminerModel }) {
   };
   const createDatabaseAction = () =>
     showCreateDatabase() ? props.model.databaseCreate : null;
+  const importAction = () =>
+    props.model.actions.find((action) => action.kind === "import") || null;
+  const exportAction = () =>
+    props.model.actions.find((action) => action.kind === "export") || null;
   const moreActions = () =>
     props.model.actions.filter(
       (action) =>
@@ -53,7 +60,6 @@ export function Sidebar(props: { model: AdminerModel }) {
       sidebarEl.style.removeProperty("height");
       sidebarEl.style.removeProperty("min-height");
       sidebarEl.style.removeProperty("max-height");
-      sidebarEl.style.removeProperty("overflow-y");
     };
     const syncSidebarHeight = () => {
       if (frame) cancelAnimationFrame(frame);
@@ -66,25 +72,17 @@ export function Sidebar(props: { model: AdminerModel }) {
         const computed = getComputedStyle(sidebarEl);
         const stickyTop = parseFloat(computed.top) || 80;
         const available = Math.max(220, window.innerHeight - stickyTop - 20);
-        const previous = {
-          height: sidebarEl.style.height,
-          maxHeight: sidebarEl.style.maxHeight,
-          overflowY: sidebarEl.style.overflowY,
-        };
-        sidebarEl.style.height = "auto";
-        sidebarEl.style.maxHeight = "none";
-        sidebarEl.style.overflowY = "hidden";
-        const natural = Math.ceil(sidebarEl.scrollHeight);
-        sidebarEl.style.height = previous.height;
-        sidebarEl.style.maxHeight = previous.maxHeight;
-        sidebarEl.style.overflowY = previous.overflowY;
+        const chrome =
+          toolsEl.offsetHeight +
+          (footerEl?.offsetHeight || 0) +
+          (sidebarEl.offsetHeight - sidebarEl.clientHeight);
+        const natural = Math.ceil(chrome + scrollEl.scrollHeight);
         const minHeight = Math.min(260, available);
         const snapToBottom = natural >= available * 0.9;
         const target = Math.max(minHeight, Math.min(available, snapToBottom ? available : natural));
-        sidebarEl.style.minHeight = `${Math.min(minHeight, available)}px`;
+        sidebarEl.style.minHeight = `${minHeight}px`;
         sidebarEl.style.maxHeight = `${available}px`;
         sidebarEl.style.height = `${target}px`;
-        sidebarEl.style.overflowY = natural > available ? "auto" : "hidden";
       });
     };
     const observer = new MutationObserver(syncSidebarHeight);
@@ -155,7 +153,7 @@ export function Sidebar(props: { model: AdminerModel }) {
 
   return (
     <aside id="at-sidebar" class="at-sidebar" ref={sidebarEl} aria-label={t("Database navigation")}>
-      <div class="at-sidebar-tools">
+      <div class="at-sidebar-tools" ref={toolsEl}>
         <div class="at-sidebar-search">
           <Show when={hasSearchableNav()}>
             <span class="at-sidebar-search-icon" aria-hidden="true"><SearchIcon /></span>
@@ -221,6 +219,7 @@ export function Sidebar(props: { model: AdminerModel }) {
         </div>
       </div>
 
+      <div class="at-sidebar-scroll" ref={scrollEl}>
       <Show when={props.model.databases}>
         <div class="at-sidebar-section at-sidebar-databases">
           <div class="at-sidebar-section-heading">
@@ -289,6 +288,36 @@ export function Sidebar(props: { model: AdminerModel }) {
             <span>{t("Logins")}</span>
           </button>
           <div class="at-sidebar-section-body" ref={loginsHost} hidden={loginsCollapsed()} />
+        </div>
+      </Show>
+      </div>
+
+      <Show when={importAction() || exportAction()}>
+        <div class="at-sidebar-footer" ref={footerEl}>
+          <Show when={importAction()}>
+            {(action) => (
+              <a
+                class="at-sidebar-footer-action at-action-import"
+                href={action().href}
+                title={action().label}
+                aria-label={action().label}
+              >
+                <span class="at-sidebar-footer-action-label">{action().label}</span>
+              </a>
+            )}
+          </Show>
+          <Show when={exportAction()}>
+            {(action) => (
+              <a
+                class="at-sidebar-footer-action at-action-export"
+                href={action().href}
+                title={action().label}
+                aria-label={action().label}
+              >
+                <span class="at-sidebar-footer-action-label">{action().label}</span>
+              </a>
+            )}
+          </Show>
         </div>
       </Show>
     </aside>

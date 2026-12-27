@@ -297,37 +297,6 @@ a.at-add-row-button:hover {
   transform: rotate(180deg);
 }
 
-#breadcrumb .at-breadcrumb-action.at-breadcrumb-secondary {
-  border-color: var(--at-border-strong);
-  background: var(--at-surface);
-  color: var(--at-text);
-  font-weight: 600;
-  padding: 0 9px;
-  gap: 5px;
-}
-#breadcrumb .at-breadcrumb-action.at-breadcrumb-secondary::before {
-  content: "";
-  display: inline-block;
-  width: 13px;
-  height: 13px;
-  flex: 0 0 13px;
-  background-color: currentColor;
-  -webkit-mask-image: var(--at-icon, var(--at-icon-generic));
-  -webkit-mask-position: center;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-size: contain;
-  mask-image: var(--at-icon, var(--at-icon-generic));
-  mask-position: center;
-  mask-repeat: no-repeat;
-  mask-size: contain;
-}
-#breadcrumb .at-breadcrumb-action.at-action-import { --at-icon: var(--at-icon-upload); }
-#breadcrumb .at-breadcrumb-action.at-action-export { --at-icon: var(--at-icon-download); }
-#breadcrumb .at-breadcrumb-action.at-breadcrumb-secondary:hover {
-  border-color: var(--at-primary);
-  background: var(--at-primary-soft);
-  color: var(--at-primary-hover);
-}
 #breadcrumb .at-breadcrumb-action:hover,
 #breadcrumb .at-breadcrumb-action[aria-expanded="true"] {
   border-color: var(--primary-hover);

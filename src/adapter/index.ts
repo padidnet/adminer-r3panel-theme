@@ -79,9 +79,7 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
   if (
     !loginPage &&
     breadcrumb &&
-    (["query", "import", "export"].some((kind) =>
-      actions.some((action) => action.kind === kind),
-    ) ||
+    (actions.some((action) => action.kind === "query") ||
       createActions.length > 0)
   ) {
     breadcrumbActionsHost = document.createElement("div");

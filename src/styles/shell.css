@@ -869,15 +869,13 @@ body.at-sidebar-collapsed .at-adminer-body {
   min-width: 0;
   align-self: start;
   flex-direction: column;
-  padding: 0 0 12px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--at-radius);
   background: var(--surface);
   box-shadow: var(--shadow);
   box-sizing: border-box;
-  scrollbar-width: thin;
 }
 
 body.at-sidebar-collapsed .at-sidebar {
@@ -898,11 +896,83 @@ body.at-sidebar-collapsed .at-sidebar {
   position: relative;
   z-index: 2;
   display: flex;
-  margin-bottom: 4px;
+  flex: 0 0 auto;
   padding: 11px 12px 8px;
   flex-direction: column;
   gap: 8px;
   border-bottom: 1px solid var(--border);
+}
+
+.at-sidebar-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 0 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.at-sidebar-footer {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.at-sidebar-footer-action,
+a.at-sidebar-footer-action {
+  display: inline-flex;
+  min-width: 0;
+  height: 32px;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--surface-muted);
+  color: var(--text);
+  font: 600 12px/1 var(--font);
+  text-decoration: none;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.at-sidebar-footer-action::before {
+  content: "";
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  background-color: currentColor;
+  -webkit-mask-image: var(--at-icon, var(--at-icon-generic));
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-image: var(--at-icon, var(--at-icon-generic));
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.at-sidebar-footer-action:hover,
+a.at-sidebar-footer-action:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  text-decoration: none;
+}
+
+.at-sidebar-footer-action:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.at-sidebar-footer-action-label {
+  line-height: 1;
 }
 
 .at-sidebar-search {
