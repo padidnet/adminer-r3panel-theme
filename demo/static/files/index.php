@@ -51,10 +51,10 @@ function adminer_object()
             $shimVersion = crc32((string) file_get_contents(__DIR__ . '/demo-shim.js'));
             $jsVersion = crc32((string) file_get_contents(__DIR__ . '/adminer.js'));
             echo \Adminer\script(
-                'window.AdminerThemeConfig = {'
+                'window.AdminerThemeConfig = Object.assign({}, window.AdminerThemeConfig || {}, {'
                 . 'brand: { title: "Adminer", subtitle: "Static SQLite demo" },'
                 . 'showLogout: false'
-                . '};'
+                . '});'
             );
             echo \Adminer\script_src('demo-shim.js?v=' . $shimVersion);
             echo \Adminer\script_src('adminer.js?v=' . $jsVersion, true);

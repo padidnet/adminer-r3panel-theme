@@ -1,0 +1,167 @@
+/* Syntax highlighting */
+.jush {
+  --text-color: var(--syntax-text);
+  --bg-color: var(--syntax-bg);
+  --border-color: var(--syntax-border);
+  --php-color: var(--syntax-php);
+  --string-color: var(--syntax-string);
+  --string-plain-color: var(--syntax-string);
+  --keyword-color: var(--syntax-keyword);
+  --identifier-color: var(--syntax-identifier);
+  --value-color: var(--syntax-value);
+  --number-color: var(--syntax-number);
+  --attribute-color: var(--syntax-attribute);
+  --js-bg-color: var(--syntax-js-bg);
+  --css-bg-color: var(--syntax-css-bg);
+  --php-bg-color: var(--syntax-php-bg);
+  --php-sql-bg-color: var(--syntax-php-sql-bg);
+  --mark-bg-color: var(--syntax-mark-bg);
+}
+
+.jush {
+  color: var(--text-color);
+}
+
+.jush-htm_com,
+.jush-com,
+.jush-com_code,
+.jush-com_nest,
+.jush-one,
+.jush-php_doc,
+.jush-php_com,
+.jush-php_one,
+.jush-js_one,
+.jush-js_doc {
+  color: var(--at-text-muted);
+}
+
+.jush-php,
+.jush-php_new,
+.jush-php_fun {
+  color: var(--php-color);
+  background-color: var(--php-bg-color);
+}
+
+.jush-php_quo,
+.jush-php_eot,
+.jush-js_bac,
+.jush-php_apo,
+.jush-quo,
+.jush-quo_one,
+.jush-apo,
+.jush-sql_apo,
+.jush-sqlite_apo,
+.jush-sql_quo,
+.jush-sql_eot {
+  color: var(--string-color);
+}
+
+.jush-bac,
+.jush-php_bac,
+.jush-bra,
+.jush-mssql_bra,
+.jush-sqlite_quo {
+  color: var(--identifier-color);
+}
+
+.jush-num,
+.jush-clr {
+  color: var(--number-color);
+}
+
+.jush a {
+  color: var(--keyword-color);
+}
+
+.jush a.jush-help:hover {
+  color: inherit;
+}
+
+.jush-tag,
+.jush-xml_tag,
+.jush-js_reg {
+  color: var(--keyword-color);
+}
+
+.jush-att,
+.jush-xml_att,
+.jush-att_js,
+.jush-att_css,
+.jush-att_http {
+  color: var(--attribute-color);
+}
+
+.jush-att_quo,
+.jush-att_apo,
+.jush-att_val,
+.jush-ent,
+.jush-js_key,
+.jush-js_key .jush-quo,
+.jush-js_key .jush-apo,
+.jush-json_key,
+.jush-json_key .jush-quo {
+  color: var(--value-color);
+}
+
+.jush-tag_css,
+.jush-att_css .jush-att_quo,
+.jush-att_css .jush-att_apo,
+.jush-att_css .jush-att_val {
+  color: var(--text-color);
+  background-color: var(--css-bg-color);
+}
+
+.jush-tag_js,
+.jush-att_js .jush-att_quo,
+.jush-att_js .jush-att_apo,
+.jush-att_js .jush-att_val,
+.jush-css_js {
+  color: var(--text-color);
+  background-color: var(--js-bg-color);
+}
+
+.jush-php_sql .jush-php_quo,
+.jush-php_sql .jush-php_apo,
+.jush-php_sqlite .jush-php_quo,
+.jush-php_sqlite .jush-php_apo,
+.jush-php_pgsql .jush-php_quo,
+.jush-php_pgsql .jush-php_apo,
+.jush-php_mssql .jush-php_quo,
+.jush-php_mssql .jush-php_apo,
+.jush-php_oracle .jush-php_quo,
+.jush-php_oracle .jush-php_apo {
+  background-color: var(--php-sql-bg-color);
+}
+
+.jush p {
+  margin: 0;
+}
+
+:root[data-at-hidden-sections~="server-links"] #jump-list a[href*="database="]:not([href*="db="]),
+:root[data-at-hidden-sections~="server-links"] #jump-list a[href*="privileges="],
+:root[data-at-hidden-sections~="server-links"] #jump-list a[href*="processlist="],
+:root[data-at-hidden-sections~="server-links"] #jump-list a[href*="variables="],
+:root[data-at-hidden-sections~="server-links"] #jump-list a[href*="status="] {
+  display: none;
+}
+
+:root[data-at-hidden-sections~="kill"] #content input[type="submit"][name="kill"],
+:root[data-at-hidden-sections~="kill"] #content input[type="submit"][value="Kill"],
+:root[data-at-hidden-sections~="kill"] #content input[name="kill[]"] {
+  display: none !important;
+}
+
+:root[data-at-hidden-sections~="db-checkboxes"] #content input[name="db[]"],
+:root[data-at-hidden-sections~="db-checkboxes"] #content table:has(input[name="db[]"]) td.hover,
+:root[data-at-hidden-sections~="db-checkboxes"] #content table:has(input[name="db[]"]) th.hover {
+  display: none;
+}
+
+:root[data-at-hidden-sections~="drop-database"] #content .footer fieldset:has(input[name="drop"]):not(:has(input[name="optimize"])) {
+  display: none;
+}
+
+:root[data-at-hidden-sections~="kill"] #content form:has(input[name="kill[]"]) input[id="check-all"] {
+  display: none;
+}
+

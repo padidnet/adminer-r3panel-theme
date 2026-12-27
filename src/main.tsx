@@ -4,7 +4,7 @@ import "./adminer.css";
 import { brandFavicon, initThemeConfig } from "./config";
 import { initI18n } from "./i18n";
 import { AdminerApp } from "./App";
-import { prepareModel } from "./adapter";
+import { prepareModel } from "./adapter/index";
 import { announce, ensureLiveRegion } from "./a11y";
 import { t } from "./i18n";
 import {

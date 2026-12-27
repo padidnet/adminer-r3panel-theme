@@ -158,6 +158,97 @@ try {
     );
   });
 
+  await step("keyboard grid, batch editing and accessible grid markup", async () => {
+    await page.goto(`${base}/app/index.php?sqlite=&username=demo&db=demo.sqlite&select=products`, {
+      waitUntil: "domcontentloaded",
+      timeout: 30000,
+    });
+    await page.waitForSelector("#table.at-data-grid", { timeout: 60000 });
+    await page.waitForTimeout(300);
+    const a11y = await page.evaluate(() => {
+      const table = document.querySelector("#table.at-data-grid");
+      return {
+        label: table?.getAttribute("aria-label"),
+        caption: table?.querySelector("caption")?.textContent,
+        scopes: table?.querySelectorAll('thead th[scope="col"]').length,
+        rowCheckLabels: [...table.querySelectorAll('tbody input[name="check[]"]')].every((el) => Boolean(el.getAttribute("aria-label"))),
+        tabStops: table.querySelectorAll('td.at-data-cell[tabindex="0"]').length,
+        skip: Boolean(document.querySelector(".at-skip-link")),
+      };
+    });
+    assert.match(a11y.label, /products data table/i);
+    assert.equal(a11y.caption, a11y.label);
+    assert(a11y.scopes >= 9);
+    assert.equal(a11y.rowCheckLabels, true);
+    assert.equal(a11y.tabStops, 1);
+    assert.equal(a11y.skip, true);
+
+    const firstRow = page.locator("#table.at-data-grid tbody tr").first();
+    const nameCell = firstRow.locator("td.at-data-cell").nth(2);
+    await nameCell.focus();
+    assert.equal(await nameCell.evaluate((el) => document.activeElement === el), true);
+    await page.keyboard.press("ArrowRight");
+    const activeAfterRight = await page.evaluate(() => document.activeElement?.id || "");
+    assert.match(activeAfterRight, /category|price/);
+    await page.keyboard.press("Home");
+    assert.match(await page.evaluate(() => document.activeElement?.id || ""), /\[id\]$/);
+    await page.keyboard.press("Control+End");
+    const corner = await page.evaluate(() => document.activeElement?.id || "");
+    assert(corner.includes("created_at") || corner.includes("metadata") || corner.includes("description"));
+    // Space toggles the row checkbox.
+    const secondRow = page.locator("#table.at-data-grid tbody tr").nth(1);
+    await secondRow.locator("td.at-data-cell").nth(1).focus();
+    await page.keyboard.press("Space");
+    assert.equal(await secondRow.locator('input[name="check[]"]').isChecked(), true);
+    await page.keyboard.press("Space");
+    assert.equal(await secondRow.locator('input[name="check[]"]').isChecked(), false);
+
+    // F2 edits, Escape cancels without leaving pending changes.
+    const editCell = firstRow.locator("td.at-data-cell").nth(1);
+    await editCell.focus();
+    await page.keyboard.press("F2");
+    await page.waitForSelector(".at-inline-editing input, .at-inline-editing textarea");
+    await page.keyboard.press("Escape");
+    assert.equal(await editCell.evaluate((el) => el.classList.contains("at-inline-editing")), false);
+    assert.equal(await page.locator(".at-batch-bar").isVisible(), false);
+
+    // Edit two cells, discard, then edit again and save together.
+    const stockCell = firstRow.locator("td.at-data-cell").nth(5);
+    await stockCell.click();
+    await page.waitForSelector(".at-inline-editing input, .at-inline-editing textarea");
+    await stockCell.locator("input,textarea").fill("99");
+    await stockCell.locator(".at-inline-save").click();
+    const featuredCell = firstRow.locator("td.at-data-cell").nth(6);
+    await featuredCell.click();
+    await page.waitForSelector(".at-inline-editing input, .at-inline-editing textarea");
+    await featuredCell.locator("input,textarea").fill("0");
+    await featuredCell.locator(".at-inline-save").click();
+    assert.equal(await page.locator(".at-pending-edit").count(), 2);
+    assert.match(await page.locator(".at-batch-count").innerText(), /2 unsaved changes/);
+    await page.locator(".at-batch-discard").click();
+    assert.equal(await page.locator(".at-pending-edit").count(), 0);
+    assert.equal(await page.locator(".at-batch-bar").isVisible(), false);
+    assert.equal(await stockCell.innerText(), "42");
+
+    await stockCell.click();
+    await page.waitForSelector(".at-inline-editing input, .at-inline-editing textarea");
+    await stockCell.locator("input,textarea").fill("99");
+    await stockCell.locator(".at-inline-save").click();
+    await featuredCell.click();
+    await page.waitForSelector(".at-inline-editing input, .at-inline-editing textarea");
+    await featuredCell.locator("input,textarea").fill("0");
+    await featuredCell.locator(".at-inline-save").click();
+    assert.equal(await page.locator(".at-pending-edit").count(), 2);
+    await page.locator(".at-batch-save").click();
+    await page.waitForFunction(
+      () => !document.querySelector(".at-pending-edit") && document.body.innerText.includes("99"),
+      null,
+      { timeout: 15000 },
+    );
+    await page.waitForSelector("#table.at-data-grid", { timeout: 30000 });
+    assert.match(await page.locator("body").innerText(), /99/);
+  });
+
   await step("mobile: no overflow, sticky scroll, tap-to-edit vs selection, controls fit", async () => {
     const mobileContext = await browser.newContext({
       viewport: { width: 375, height: 812 },
@@ -237,6 +328,18 @@ try {
     });
     assert.equal(paginationFits, true);
     assert.equal(await mobile.evaluate(() => document.body.scrollWidth <= window.innerWidth + 1), true);
+    for (const width of [320, 768]) {
+      await mobile.setViewportSize({ width, height: 760 });
+      await mobile.goto(`${base}/app/index.php?sqlite=&username=demo&db=demo.sqlite&select=orders`, {
+        waitUntil: "domcontentloaded",
+        timeout: 30000,
+      });
+      await mobile.waitForSelector("#table.at-data-grid", { timeout: 60000 });
+      await mobile.waitForTimeout(200);
+      const fits = await mobile.evaluate(() => document.body.scrollWidth <= window.innerWidth + 1);
+      assert.equal(fits, true, `body overflow at ${width}px`);
+      assert.equal(await mobile.locator(".at-sidebar-toggle").count(), 1);
+    }
     assert.deepEqual(mobileErrors, []);
     await mobileContext.close();
   });
@@ -277,6 +380,25 @@ try {
     assert.equal(await page.locator("#table.at-data-grid tbody tr:visible").count(), 10);
   });
 
+  await step("events stress table: 240 rows and cross-page jump", async () => {
+    await page.goto(`${base}/app/index.php?sqlite=&username=demo&db=demo.sqlite&select=events`, {
+      waitUntil: "domcontentloaded",
+      timeout: 30000,
+    });
+    await page.waitForSelector("#table.at-data-grid", { timeout: 60000 });
+    await page.waitForTimeout(300);
+    assert.match(await page.locator(".at-pagination-info").innerText(), /of 240 rows/);
+    assert.equal(await page.locator(".at-data-pagination").isVisible(), true);
+    await page.locator(".at-page-jump input").fill("3");
+    await page.locator(".at-page-jump button").click();
+    await page.waitForFunction(
+      () => document.querySelector(".at-pagination-info")?.textContent?.includes("Showing 51–75 of 240 rows"),
+      null,
+      { timeout: 15000 },
+    );
+    assert.equal(await page.locator("#table.at-data-grid tbody tr:visible").count(), 25);
+  });
+
   await step("filter, inline edit save, export and SQL/theme switching", async () => {
     await page.goto(`${base}/app/index.php?sqlite=&username=demo&db=demo.sqlite&select=customers`, {
       waitUntil: "domcontentloaded",
@@ -305,7 +427,16 @@ try {
     assert.equal(await editor.inputValue(), "Amina Rahimi");
     await editor.fill("Amina Rahimi Edited");
     await nameCell.locator(".at-inline-save").click();
-    await page.waitForFunction(() => document.body.innerText.includes("Amina Rahimi Edited"), null, { timeout: 15000 });
+    assert.equal(await page.locator(".at-batch-bar").isVisible(), true);
+    assert.match(await page.locator(".at-batch-count").innerText(), /1 unsaved change/);
+    await page.locator(".at-batch-save").click();
+    await page.waitForFunction(
+      () =>
+        !document.querySelector(".at-pending-edit") &&
+        document.body.innerText.includes("Amina Rahimi Edited"),
+      null,
+      { timeout: 15000 },
+    );
     await page.waitForSelector("#table.at-data-grid", { timeout: 30000 });
 
     await page.goto(`${base}/app/index.php?sqlite=&username=demo&db=demo.sqlite&dump=customers`, {
@@ -326,7 +457,18 @@ try {
       getComputedStyle(document.documentElement).getPropertyValue("--syntax-text").trim(),
     );
     assert.notEqual(lightSyntax, "");
-    await page.locator(".user-menu-trigger").click();
+    const userTrigger = page.locator(".user-menu-trigger");
+    await userTrigger.focus();
+    await page.keyboard.press("ArrowDown");
+    await page.waitForSelector(".user-menu-panel");
+    assert.equal(
+      await page.evaluate(() => Boolean(document.activeElement?.closest(".user-menu-panel"))),
+      true,
+    );
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator(".user-menu-panel").count(), 0);
+    assert.equal(await userTrigger.evaluate((el) => document.activeElement === el), true);
+    await userTrigger.click();
     const langButton = page.locator(".at-lang-picker .at-dropdown-button");
     await langButton.click();
     assert.equal(await langButton.getAttribute("aria-expanded"), "true");
@@ -368,8 +510,80 @@ try {
     );
   });
 
+  await step("demo config overrides: default page size, persistence and copy column", async () => {
+    const page2 = await context.newPage();
+    const configErrors = watch(page2, "config-demo");
+    await page2.addInitScript(() => {
+      window.AdminerThemeConfig = {
+        defaultPageSize: 10,
+        persistPageSize: true,
+        showCopyColumn: false,
+      };
+    });
+    await page2.goto(`${base}/`, { waitUntil: "domcontentloaded", timeout: 120000 });
+    await page2.waitForURL(/\/app\/index\.php/, { timeout: 120000 });
+    await page2.waitForTimeout(200);
+    await page2.goto(`${base}/app/index.php?sqlite=&username=demo&db=demo.sqlite&select=orders`, {
+      waitUntil: "domcontentloaded",
+      timeout: 30000,
+    });
+    await page2.waitForSelector("#table.at-data-grid", { timeout: 60000 });
+    await page2.waitForTimeout(250);
+    assert.equal(await page2.locator(".at-copy-row").count(), 0);
+    assert.equal(await page2.locator(".at-row-actions-head").count(), 0);
+    assert.equal(await page2.locator(".at-page-size select").inputValue(), "10");
+    assert.equal(await page2.locator("#table.at-data-grid tbody tr:visible").count(), 10);
+    await page2.locator(".at-page-size select").selectOption("50");
+    await page2.waitForTimeout(150);
+    assert.equal(await page2.evaluate(() => localStorage.getItem("adminerThemePageSize")), "50");
+    await page2.reload({ waitUntil: "domcontentloaded" });
+    await page2.waitForSelector("#table.at-data-grid", { timeout: 60000 });
+    assert.equal(await page2.locator(".at-page-size select").inputValue(), "50");
+    assert.deepEqual(configErrors, []);
+    await page2.close();
+  });
+
   await step("desktop: no console or page errors", async () => {
     assert.deepEqual(errors, []);
+  });
+
+  await step("RTL data grid: sticky columns, toolbar and no overflow", async () => {
+    const rtlPage = await context.newPage();
+    const rtlErrors = watch(rtlPage, "rtl-grid");
+    await rtlPage.setViewportSize({ width: 1024, height: 800 });
+    await rtlPage.goto(`${base}/app/index.php?sqlite=&username=demo&db=demo.sqlite&select=orders`, {
+      waitUntil: "domcontentloaded",
+      timeout: 30000,
+    });
+    await rtlPage.waitForSelector("#table.at-data-grid", { timeout: 60000 });
+    await rtlPage.waitForTimeout(300);
+    await rtlPage.evaluate(() => {
+      document.documentElement.dir = "rtl";
+      document.documentElement.lang = "ar";
+      const wrap = document.querySelector(".at-data-grid-wrap");
+      if (wrap) wrap.scrollLeft = -260;
+    });
+    await rtlPage.waitForTimeout(150);
+    const rtl = await rtlPage.evaluate(() => {
+      const wrap = document.querySelector(".at-data-grid-wrap").getBoundingClientRect();
+      const check = document.querySelector("#table.at-data-grid tbody td.at-check-cell").getBoundingClientRect();
+      const first = document.querySelector("#table.at-data-grid tbody td.at-sticky-first").getBoundingClientRect();
+      const toolbar = document.querySelector(".at-data-toolbar").getBoundingClientRect();
+      return {
+        bodyFits: document.body.scrollWidth <= window.innerWidth + 1,
+        checkRight: check.right,
+        firstRight: first.right,
+        wrapRight: wrap.right,
+        checkWidth: check.width,
+        toolbarInside: toolbar.left >= 0 && toolbar.right <= window.innerWidth + 1,
+      };
+    });
+    assert.equal(rtl.bodyFits, true);
+    assert(Math.abs(rtl.checkRight - rtl.wrapRight) <= 3, `rtl check cell not sticky right: ${rtl.checkRight} vs ${rtl.wrapRight}`);
+    assert(Math.abs(rtl.firstRight - (rtl.wrapRight - rtl.checkWidth)) <= 3);
+    assert.equal(rtl.toolbarInside, true);
+    assert.deepEqual(rtlErrors, []);
+    await rtlPage.close();
   });
   await context.close();
 
@@ -478,6 +692,43 @@ try {
     assert.equal(info.primary, "#123456");
     assert.equal(info.reducedMotion, true);
     assert.equal(info.hasReducedMotionRule, true);
+    const api = await configPage.evaluate(async () => {
+      const theme = window.AdminerTheme;
+      const events = [];
+      const listener = (event) => events.push(event.detail);
+      window.addEventListener("adminer-theme:theme-change", listener);
+      const initial = theme.getTheme();
+      theme.setTheme("dark");
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      const after = {
+        theme: document.documentElement.dataset.theme,
+        resolved: theme.getResolvedTheme(),
+        events: events.length,
+        last: events.at(-1),
+        config: theme.getConfig(),
+      };
+      theme.setTheme("light");
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      theme.announce("Theme ready");
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      window.removeEventListener("adminer-theme:theme-change", listener);
+      return {
+        initial,
+        after,
+        live: document.querySelector("#at-live-region")?.textContent,
+        version: theme.version,
+      };
+    });
+    assert.equal(api.version, "0.1.0");
+    assert.equal(api.initial, "light");
+    assert.equal(api.after.theme, "dark");
+    assert.equal(api.after.resolved, "dark");
+    assert.equal(api.after.events, 1);
+    assert.equal(api.after.last.theme, "dark");
+    assert.equal(api.after.config.defaultPageSize, 50);
+    assert.equal(api.after.config.persistPageSize, true);
+    assert.equal(api.after.config.showCopyColumn, false);
+    assert.equal(api.live, "Theme ready");
     assert.deepEqual(configErrors, []);
     await configContext.close();
   });

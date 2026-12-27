@@ -54,11 +54,12 @@ small `php-wasm.config.mjs` and built with the generic
 CLI. Changes persist only in that visitor's browser (IndexedDB); clear site
 data or bump the seed to reset.
 
-The demo schema includes `customers`, `products`, `orders`, `order_items`, and
-`reviews`. Sample rows cover URL/email cells, NULL vs empty strings, booleans,
-JSON objects, binary blobs, long multi-line labels, Persian/Arabic/Japanese
-Unicode, and related foreign keys so the theme's rendering and interactions
-can be exercised end to end.
+The demo schema includes `customers`, `products`, `orders`, `order_items`,
+`reviews`, and a 240-row `events` table for pagination/load-more stress.
+Sample rows cover URL/email cells, NULL vs empty strings, booleans, JSON
+objects, binary blobs, long multi-line labels, negative/zero values,
+Persian/Arabic/Japanese Unicode, and related foreign keys so the theme's
+rendering and interactions can be exercised end to end.
 
 Runtime assets are cached by per-file SHA-256 content hash, so later theme or
 demo updates only download changed files while unchanged PHP/WASM dependencies
@@ -90,25 +91,38 @@ dist-static-demo gh-pages "Update static Adminer demo"` publishes the built
 demo branch. The loader/template configuration lives in `php-wasm.config.mjs`;
 the Adminer wrapper, schema, and theme build remain in this repo.
 
-Playwright smoke tests cover desktop and mobile data grids, type rendering,
-copy/TSV actions, column controls, inline editing, filtering, export, theme
-switching, RTL/long translations, login helpers, config options, and console
-errors:
+Playwright smoke tests cover desktop and mobile data grids, keyboard grid
+navigation, batch editing, type rendering, copy/TSV actions, column controls,
+inline editing, filtering, export, success/error-free navigation, theme
+switching, RTL layout, login helpers, config/API options, and console errors.
+Visual regression baselines cover desktop light/dark, mobile orders, and RTL
+login:
 
 ```sh
 npx playwright install chromium
 npm test
+npm run test:visual
 ```
 
-The tests use `dist-static-demo/` built above (and the fixture pages under
-`tests/fixtures/`).
+The tests use `dist-static-demo/` built above and fixture pages under
+`tests/fixtures/`. Update visual baselines intentionally with
+`UPDATE_VISUAL=1 npm run test:visual`.
 
 ## Build
 
 Every commit in this repository includes the built root artifacts:
 
-- `adminer.js` — IIFE bundle with embedded Solid runtime
-- `adminer.css` — theme styles
+- `adminer.js` — minified IIFE bundle with embedded Solid runtime
+- `adminer.css` — minified theme styles
+
+Source is split for maintainability:
+
+```text
+src/adapter/      config-independent Adminer DOM adapters (common, database, dataGrid, forms, index)
+src/components/   SolidJS shell components (Dropdown, menus, sidebar, pagination, search, header)
+src/styles/       CSS sections imported by src/adminer.css
+src/App.tsx       top-level shell orchestrator
+```
 
 ```sh
 npm ci
@@ -203,13 +217,34 @@ interface AdminerThemeConfig {
   hiddenSections?: Array<               // optional Adminer sections to hide; empty by default
     "server-links" | "kill" | "db-checkboxes" | "drop-database" | "sql-history"
   >;
+  defaultPageSize?: number;              // default rows per page (default 25)
+  persistPageSize?: boolean;             // remember visitor page size in localStorage (default false)
+  showCopyColumn?: boolean;              // show per-row copy action column (default true)
+}
+
+interface AdminerThemeApi {
+  version: string;
+  getConfig(): AdminerThemeConfig;
+  getTheme(): "system" | "light" | "dark";
+  getResolvedTheme(): "light" | "dark";
+  setTheme(mode: "system" | "light" | "dark"): void;
+  announce(message: string): void;
+  isSectionHidden(name: string): boolean;
 }
 ```
 
+`window.AdminerTheme` exposes the runtime API above, and theme changes dispatch
+`window` event `adminer-theme:theme-change` with `detail: { theme, dark }`.
 `tokens` / `darkTokens` may override brand colors and any other theme custom
 property (with or without the leading `--`). By default Adminer's server links,
 kill/drop controls, and SQL history fieldset are shown; use `hiddenSections` to
 hide only the ones a deployment does not want.
+
+The data grid supports keyboard-first navigation: Arrow keys move cells,
+Home/End moves within a row, Ctrl/Cmd+Home/End jumps to grid corners, F2/Enter
+edits, Escape cancels, and Space toggles row selection. Multiple edited cells
+stay pending in a batch bar with Save changes/Discard. Copy actions cover the
+current cell, row copy column, and selected rows as TSV.
 
 Theme labels follow Adminer's selected language automatically from the page's
 `<html lang>` attribute; built-in translations cover all Adminer languages.

@@ -1,0 +1,343 @@
+/*
+ * adminer-r3panel-theme
+ *
+ * Generic modern SolidJS theme for Adminer. Adminer loads this stylesheet
+ * beside adminer.php without modifying upstream Adminer. Neutral design
+ * tokens are built in; host integrations may override them through
+ * window.AdminerThemeConfig or CSS custom properties. No remote assets are
+ * loaded.
+ */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+  --fg: var(--text);
+  --dim: var(--surface-muted);
+  --lit: var(--primary-soft);
+  --at-bg: var(--bg);
+  --at-surface: var(--surface);
+  --at-surface-muted: var(--surface-muted);
+  --at-sidebar: var(--sidebar);
+  --at-sidebar-muted: var(--sidebar-muted);
+  --at-text: var(--text);
+  --at-text-muted: var(--text-muted);
+  --at-border: var(--border);
+  --at-border-strong: var(--border-strong);
+  --at-primary: var(--primary);
+  --at-primary-hover: var(--primary-hover);
+  --at-primary-contrast: var(--primary-contrast);
+  --at-primary-soft: var(--primary-soft);
+  --at-danger: var(--danger);
+  --at-danger-soft: var(--danger-soft);
+  --at-danger-border: var(--danger-border);
+  --at-danger-hover: var(--danger-hover);
+  --at-on-danger: var(--on-danger);
+  --at-good: var(--good);
+  --at-good-soft: var(--good-soft);
+  --at-good-border: color-mix(in srgb, var(--good) 32%, var(--border));
+  --at-warn: var(--warn);
+  --at-warn-soft: var(--warn-soft);
+  --at-info: var(--info);
+  --at-info-soft: var(--info-soft);
+  --at-shadow: var(--shadow);
+  --at-radius: var(--radius);
+  --at-font: var(--font);
+  --at-mono: var(--mono);
+  --at-focus-ring: var(--focus-ring);
+  --at-zebra: color-mix(in srgb, var(--surface) 45%, var(--surface-muted));
+  --at-footer-bg: var(--surface);
+  --at-code-overlay: color-mix(in srgb, var(--surface) 65%, transparent);
+  --at-icon-generic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%208h10M9%204l4%204-4%204%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-terminal: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M2.5%203.5%206%207l-3.5%203.5M8%2011h5%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-upload: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M8%2010V2M5%205l3-3%203%203M2.5%2010v2.5h11V10%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-download: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M8%202v8M5%207l3%203%203-3M2.5%2010v2.5h11V10%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-table: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%272%27%20y%3D%273%27%20width%3D%2712%27%20height%3D%2710%27%20rx%3D%271.5%27%2F%3E%3Cpath%20d%3D%27M2%206.5h12M6%206.5V13%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-grid: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%272%27%20y%3D%272%27%20width%3D%2712%27%20height%3D%2712%27%20rx%3D%271.5%27%2F%3E%3Cpath%20d%3D%27M2%206h12M2%2010h12M6%202v12M10%202v12%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-plus: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M8%203v10M3%208h10%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-list: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M5%204h8M5%208h8M5%2012h8M2%204h.5M2%208h.5M2%2012h.5%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-link: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6.2%209.8%209.8%206.2M6.5%204.5l1.3-1.3a2.8%202.8%200%200%201%204%204L10.5%208.5M9.5%2011.5l-1.3%201.3a2.8%202.8%200%200%201-4-4l1.3-1.3%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-bolt: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%201.8%203.5%209H7l-1%205.2L11.5%207H8z%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-user: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%278%27%20cy%3D%275%27%20r%3D%272.4%27%2F%3E%3Cpath%20d%3D%27M2.5%2014c0-3%202.5-4.5%205.5-4.5s5.5%201.5%205.5%204.5%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-database: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cellipse%20cx%3D%278%27%20cy%3D%274%27%20rx%3D%275%27%20ry%3D%272.2%27%2F%3E%3Cpath%20d%3D%27M3%204v8c0%201.2%202.2%202.2%205%202.2s5-1%205-2.2V4M3%208c0%201.2%202.2%202.2%205%202.2s5-1%205-2.2%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-globe: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%278%27%20cy%3D%278%27%20r%3D%276%27%2F%3E%3Cpath%20d%3D%27M2%208h12M8%202c2%201.8%203%203.8%203%206s-1%204.2-3%206c-2-1.8-3-3.8-3-6s1-4.2%203-6z%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-logout: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%202.5H3v11h3M9%205l3%203-3%203M12%208H6%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-chevron: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27m4%206%204%204%204-4%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-sidebar: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%272%27%20y%3D%272.5%27%20width%3D%2712%27%20height%3D%2711%27%20rx%3D%272%27%2F%3E%3Cpath%20d%3D%27M6%202.5v11%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-search: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%277%27%20cy%3D%277%27%20r%3D%274.2%27%2F%3E%3Cpath%20d%3D%27m10.2%2010.2%203.3%203.3%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-refresh: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M13%208a5%205%200%201%201-1.4-3.5M13%202.5V5h-2.5%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-edit: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%2013h10M4%2010l7-7%202%202-7%207H4z%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-shield: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M8%202%2013%204v4c0%203-2.2%205.2-5%206-2.8-.8-5-3-5-6V4z%27%2F%3E%3Cpath%20d%3D%27m5.8%208%201.5%201.5%203.1-3.1%27%2F%3E%3C%2Fsvg%3E");
+  --at-icon-filter: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%204h10M3%208h10M3%2012h10%27%2F%3E%3Ccircle%20cx%3D%276%27%20cy%3D%274%27%20r%3D%271.2%27%20fill%3D%27%23000%27%2F%3E%3Ccircle%20cx%3D%2710%27%20cy%3D%278%27%20r%3D%271.2%27%20fill%3D%27%23000%27%2F%3E%3Ccircle%20cx%3D%277%27%20cy%3D%2712%27%20r%3D%271.2%27%20fill%3D%27%23000%27%2F%3E%3C%2Fsvg%3E");
+}
+
+body {
+  margin: 0;
+  min-width: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+a,
+a:link,
+a:visited {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+a:hover,
+a:link:hover,
+a:visited:hover {
+  color: var(--primary-hover);
+  text-decoration: underline;
+}
+
+a.text:hover,
+a.icon-copy:hover,
+a.jush-help:hover {
+  text-decoration: none;
+}
+
+button.link {
+  color: var(--primary);
+}
+
+button.link:hover {
+  color: var(--primary-hover);
+}
+
+p {
+  margin: 12px 0 0;
+}
+
+img,
+svg {
+  vertical-align: middle;
+}
+
+code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface-muted);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+pre {
+  margin: 14px 0 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: auto;
+  tab-size: 4;
+}
+
+pre code {
+  padding: 0;
+  background: transparent;
+}
+
+pre.jush {
+  background: var(--surface);
+}
+
+mark {
+  color: inherit;
+  background: var(--warn-soft);
+}
+
+h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+h2 .doc {
+  float: none;
+  position: static;
+  color: var(--text-muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+h3 {
+  margin: 22px 0 8px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+#help {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  padding: 8px 10px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+#menuopen {
+  display: none !important;
+}
+
+html.at-navigating body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--primary), transparent);
+  pointer-events: none;
+  animation: at-nav-progress 0.8s linear infinite;
+}
+
+@keyframes at-nav-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+
+/* Form controls */
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+select,
+textarea {
+  max-width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--at-border-strong);
+  border-radius: 7px;
+  background: var(--at-surface);
+  color: var(--at-text);
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]):not([type="reset"]):focus,
+select:focus,
+textarea:focus,
+[contenteditable].jush:focus {
+  border-color: var(--at-primary);
+  outline: 2px solid var(--at-focus-ring);
+  outline-offset: 1px;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--at-primary);
+  vertical-align: middle;
+}
+
+input[type="file"] {
+  max-width: 100%;
+  color: var(--at-text-muted);
+}
+
+input[type="file"]::file-selector-button {
+  margin-inline-end: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--at-border-strong);
+  border-radius: 7px;
+  background: var(--at-surface);
+  color: var(--at-text);
+  font: 600 12.5px var(--at-font);
+  cursor: pointer;
+}
+
+#content input[type="submit"],
+#content input[type="button"],
+#content input[type="reset"],
+#content button:not(.link):not(.icon):not(.btn):not(.tab):not(.menu-item):not([class^="at-"]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border: 1px solid var(--at-primary);
+  border-radius: 7px;
+  background: var(--at-primary);
+  color: var(--at-primary-contrast);
+  font: 600 13px/1.25 var(--at-font);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#content input[type="submit"]:hover:not(:disabled),
+#content input[type="button"]:hover:not(:disabled),
+#content input[type="reset"]:hover:not(:disabled),
+#content button:not(.link):not(.icon):not(.btn):not(.tab):not(.menu-item):not([class^="at-"]):hover:not(:disabled) {
+  border-color: var(--at-primary-hover);
+  background: var(--at-primary-hover);
+}
+
+#content input[type="submit"]:disabled,
+#content input[type="button"]:disabled,
+#content input[type="reset"]:disabled,
+#content button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+#content input[type="submit"][name="drop"],
+#content input[type="submit"][name="delete"],
+#content input[value="Drop"],
+#content input[value="Delete"] {
+  border-color: var(--at-danger);
+  background: var(--at-danger);
+  color: var(--at-on-danger);
+}
+
+#content input[type="submit"][name="drop"]:hover,
+#content input[type="submit"][name="delete"]:hover,
+#content input[value="Drop"]:hover,
+#content input[value="Delete"]:hover {
+  border-color: var(--at-danger-hover);
+  background: var(--at-danger-hover);
+}
+
+input.default {
+  box-shadow: var(--shadow-sm);
+}
+
+input.required,
+input.maxlength,
+textarea.maxlength {
+  border-color: var(--at-danger);
+  box-shadow: none;
+}
+
+input.required:focus,
+input.maxlength:focus,
+textarea.maxlength:focus {
+  border-color: var(--at-danger);
+  outline-color: var(--at-focus-ring);
+}
+
+progress {
+  accent-color: var(--at-primary);
+}
+

@@ -5,3 +5,4 @@ demo/adminer.js
 demo/adminer.css
 /tmp
 /dist-static-demo
+test-results/

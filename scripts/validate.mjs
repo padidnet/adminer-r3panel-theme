@@ -33,16 +33,17 @@ for (const marker of [
   if (!js.includes(marker)) throw new Error(`adminer.js missing theme marker: ${marker}`);
 }
 
+const compactCss = css.replace(/\s+/g, "");
 for (const marker of [
-  "prefers-color-scheme: dark",
+  "prefers-color-scheme:dark",
   "#at-adminer-root",
   ".at-adminer-header",
   ".at-sidebar",
   ".at-data-workspace",
   ".tab-bar",
-  "--at-surface: var(--surface)",
+  "--at-surface:var(--surface)",
 ]) {
-  if (!css.includes(marker)) throw new Error(`adminer.css missing theme marker: ${marker}`);
+  if (!compactCss.includes(marker)) throw new Error(`adminer.css missing theme marker: ${marker}`);
 }
 
 if (css.includes("@import")) throw new Error("adminer.css must not use @import");

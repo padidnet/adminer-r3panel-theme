@@ -60,3 +60,16 @@ CREATE TABLE reviews (
 );
 CREATE INDEX idx_reviews_customer ON reviews (customer_id);
 CREATE INDEX idx_reviews_product ON reviews (product_id);
+
+CREATE TABLE events (
+  id INTEGER PRIMARY KEY,
+  customer_id INTEGER NULL REFERENCES customers (id) ON DELETE SET NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('login','order','refund','note','alert')),
+  amount NUMERIC NULL,
+  message TEXT NULL,
+  payload JSON NULL,
+  raw BLOB NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX idx_events_customer ON events (customer_id);
+CREATE INDEX idx_events_kind ON events (kind);

@@ -49,6 +49,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: run Playwright smoke tests
         run: npm test
+      - name: run Playwright visual regression checks
+        run: npm run test:visual
       - name: publish static demo to gh-pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: npx php-wasm-static publish dist-static-demo gh-pages "Update static Adminer demo"

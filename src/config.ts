@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { announce } from "./a11y";
 
 export interface ThemeBrand {
   title?: string;
@@ -23,6 +24,12 @@ export interface ThemeConfig {
   rowHeight?: number;
   /** Initial sidebar state on desktop when no stored preference exists. */
   sidebarDefault?: ThemeSidebarDefault;
+  /** Default rows per page for data/list grids. Defaults to 25. */
+  defaultPageSize?: number;
+  /** Remember the visitor's page-size choice in localStorage. Defaults to false. */
+  persistPageSize?: boolean;
+  /** Show the per-row copy action column. Defaults to true. */
+  showCopyColumn?: boolean;
   /** Optional Adminer sections/features to hide. Defaults to none. */
   hiddenSections?: string[];
   /** Show the small Adminer author/donation note in the account menu. Defaults to true. */
@@ -35,9 +42,20 @@ export interface ThemeConfig {
   translations?: Record<string, string>;
 }
 
+export interface AdminerThemeApi {
+  version: string;
+  getConfig: () => ThemeConfig;
+  getTheme: () => ThemeMode;
+  getResolvedTheme: () => "light" | "dark";
+  setTheme: (mode: ThemeMode) => void;
+  announce: (message: string) => void;
+  isSectionHidden: (name: string) => boolean;
+}
+
 declare global {
   interface Window {
     AdminerThemeConfig?: ThemeConfig;
+    AdminerTheme?: AdminerThemeApi;
   }
 }
 
@@ -106,6 +124,15 @@ function applyAppearance(config: ThemeConfig): void {
   const dark = resolvedDark();
   root.style.colorScheme = dark ? "dark" : "light";
   applyTokens(config, dark);
+  try {
+    window.dispatchEvent(
+      new CustomEvent("adminer-theme:theme-change", {
+        detail: { theme: mode, dark },
+      }),
+    );
+  } catch {
+    // CustomEvent may be unavailable in non-browser test harnesses.
+  }
 }
 
 function applyLayoutConfig(config: ThemeConfig): void {
@@ -139,6 +166,17 @@ export function initThemeConfig(): void {
   currentConfig = typeof window === "undefined" ? {} : window.AdminerThemeConfig || {};
   applyLayoutConfig(currentConfig);
   applyAppearance(currentConfig);
+  if (typeof window !== "undefined") {
+    window.AdminerTheme = {
+      version: "0.1.0",
+      getConfig: () => ({ ...currentConfig }),
+      getTheme: () => themeModeSignal(),
+      getResolvedTheme: () => (resolvedDark() ? "dark" : "light"),
+      setTheme: (mode) => setThemeMode(mode),
+      announce: (message) => announce(message),
+      isSectionHidden: (name) => isSectionHidden(name),
+    };
+  }
   if (media) {
     const onChange = (event: MediaQueryListEvent) => {
       setPrefersDark(event.matches);
@@ -211,4 +249,45 @@ export function isSectionHidden(name: string): boolean {
   const config = typeof window === "undefined" ? undefined : window.AdminerThemeConfig;
   const sections = config?.hiddenSections;
   return Array.isArray(sections) && sections.includes(name);
+}
+
+const PAGE_SIZE_STORAGE_KEY = "adminerThemePageSize";
+
+export function defaultPageSize(): number {
+  const config = typeof window === "undefined" ? undefined : window.AdminerThemeConfig;
+  const value = Number(config?.defaultPageSize);
+  if (Number.isFinite(value) && value >= 1 && value <= 500) return Math.trunc(value);
+  return 25;
+}
+
+export function persistPageSize(): boolean {
+  const config = typeof window === "undefined" ? undefined : window.AdminerThemeConfig;
+  return config?.persistPageSize === true;
+}
+
+export function initialPageSize(): number {
+  if (typeof window !== "undefined" && persistPageSize()) {
+    try {
+      const stored = Number(window.localStorage.getItem(PAGE_SIZE_STORAGE_KEY));
+      if (Number.isFinite(stored) && stored >= 1 && stored <= 500) return Math.trunc(stored);
+    } catch {
+      // Ignore storage failures and use the configured default.
+    }
+  }
+  return defaultPageSize();
+}
+
+export function rememberPageSize(value: number): void {
+  if (!Number.isFinite(value) || value < 1 || value > 500) return;
+  if (typeof window === "undefined" || !persistPageSize()) return;
+  try {
+    window.localStorage.setItem(PAGE_SIZE_STORAGE_KEY, String(Math.trunc(value)));
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+export function showCopyColumn(): boolean {
+  const config = typeof window === "undefined" ? undefined : window.AdminerThemeConfig;
+  return config?.showCopyColumn !== false;
 }

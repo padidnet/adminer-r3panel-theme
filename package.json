@@ -15,14 +15,17 @@
     "demo:build": "php-wasm-static build",
     "demo:validate": "php-wasm-static validate",
     "demo:serve": "php-wasm-static serve",
-    "test": "node tests/smoke.mjs"
+    "test": "node tests/smoke.mjs",
+    "test:visual": "node tests/visual.mjs"
   },
   "dependencies": {
     "solid-js": "^1.9.21"
   },
   "devDependencies": {
     "php-wasm-static-template": "git+https://github.com/padidnet/php-wasm-static-template.git#main",
+    "pixelmatch": "^6.0.0",
     "playwright": "1.66.1",
+    "pngjs": "^7.0.0",
     "typescript": "~5.9.3",
     "vite": "^7.3.8",
     "vite-plugin-solid": "^2.11.17"
