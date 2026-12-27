@@ -155,7 +155,22 @@ const resultPattern = new RegExp(
 );
 
 self.addEventListener('install', (event) => php.handleInstallEvent(event));
-self.addEventListener('activate', (event) => php.handleActivateEvent(event));
+self.addEventListener('activate', (event) => {
+  php.handleActivateEvent(event);
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter(
+            (name) =>
+              name.startsWith(PREFETCH_CACHE_PREFIX) &&
+              name !== PREFETCH_CACHE_PREFIX + ASSET_VERSION,
+          )
+          .map((name) => caches.delete(name)),
+      ),
+    ),
+  );
+});
 self.addEventListener('message', (event) => php.handleMessageEvent(event));
 async function serveCachedDemoFile(request, url) {
   const cache = await prefetchCache;

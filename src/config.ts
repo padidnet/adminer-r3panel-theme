@@ -16,6 +16,8 @@ export interface ThemeConfig {
   showCreateDatabase?: boolean;
   /** Show the logout action in the account menu. Defaults to true. */
   showLogout?: boolean;
+  /** Optional per-language overrides for theme labels, keyed by the English source string. */
+  translations?: Record<string, string>;
 }
 
 declare global {

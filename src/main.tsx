@@ -2,6 +2,7 @@ import { render } from "solid-js/web";
 import "./tokens.css";
 import "./adminer.css";
 import { brandFavicon, initThemeConfig } from "./config";
+import { initI18n } from "./i18n";
 import { AdminerApp } from "./App";
 import { prepareModel } from "./adapter";
 import {
@@ -170,6 +171,7 @@ function installFavicon(): void {
 }
 
 function boot(): void {
+  initI18n();
   installFavicon();
   markBaseGlobalsReady();
   mountShell();

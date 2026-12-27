@@ -58,8 +58,20 @@ mkdirSync(outDir, { recursive: true });
 mkdirSync(join(outDir, "static", "files"), { recursive: true });
 mkdirSync(join(outDir, "vendor"), { recursive: true });
 
-copy(join(root, "demo", "static", "index.html"), join(outDir, "index.html"));
-copy(join(root, "demo", "static", "404.html"), join(outDir, "404.html"));
+const bootstrapSource = readFileSync(
+  join(root, "demo", "static", "bootstrap.js"),
+  "utf8",
+).replace(/^export\s+/gm, "");
+for (const page of ["index.html", "404.html"]) {
+  const template = readFileSync(join(root, "demo", "static", page), "utf8");
+  if (!template.includes("/*__BOOTSTRAP_INLINE__*/")) {
+    fail(`${page} is missing the bootstrap inline marker`);
+  }
+  writeFileSync(
+    join(outDir, page),
+    template.replace("/*__BOOTSTRAP_INLINE__*/", bootstrapSource),
+  );
+}
 copy(join(root, "demo", "static", "bootstrap.js"), join(outDir, "bootstrap.js"));
 copy(join(root, "demo", "static", "sw.mjs"), join(outDir, "sw.mjs"));
 copy(join(root, "demo", "static", "files", "index.php"), join(outDir, "static", "files", "index.php.txt"));

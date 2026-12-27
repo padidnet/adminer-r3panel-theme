@@ -24,6 +24,7 @@
   <div id="progress-label"></div>
 </main>
 <script type="module">
+/*__BOOTSTRAP_INLINE__*/
 const path = location.pathname;
 const marker = '/app/';
 const markerIndex = path.indexOf(marker);
@@ -37,13 +38,7 @@ if (!basePath) {
   document.getElementById('status').textContent = 'Not found';
   document.getElementById('detail').textContent = 'The serverless Adminer demo lives under /app/.';
 } else {
-  const moduleUrl = new URL('bootstrap.js', new URL(basePath, location.origin)).href;
-  import(moduleUrl).then(({ startStaticDemo }) => {
-    void startStaticDemo({ basePath, deepLink: true });
-  }).catch((error) => {
-    document.getElementById('status').textContent = 'Could not start the serverless Adminer demo';
-    document.getElementById('detail').textContent = error instanceof Error ? error.message : String(error);
-  });
+  void startStaticDemo({ basePath, deepLink: true });
 }
 </script>
 </body>

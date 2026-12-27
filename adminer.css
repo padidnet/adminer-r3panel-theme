@@ -3331,7 +3331,7 @@ body.at-sidebar-collapsed .at-sidebar {
 .at-inline-actions {
   position: absolute;
   top: 50%;
-  right: 9px;
+  inset-inline-end: 9px;
   z-index: 4;
   display: flex;
   align-items: center;
@@ -6198,6 +6198,233 @@ table.layout tr:last-child td {
   .at-data-pagination {
     align-items: flex-start;
     flex-direction: column;
+  }
+}
+
+
+
+/* Adaptive layout refinements for small screens and touch devices */
+@container adminer-header (max-width: 380px) {
+  .user-menu-version {
+    display: none;
+  }
+
+  .user-menu-trigger {
+    padding-inline: 4px;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .at-inline-actions button::after {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .at-adminer-body {
+    padding: 10px 8px 24px;
+  }
+
+  .at-pagebar {
+    margin-bottom: 10px;
+  }
+
+  #breadcrumb {
+    gap: 5px;
+    row-gap: 6px;
+    padding-bottom: 8px;
+    font-size: 12px;
+  }
+
+  #breadcrumb .at-breadcrumb-trail {
+    gap: 4px;
+  }
+
+  #breadcrumb .at-breadcrumb-add-row {
+    margin-inline-start: 2px;
+    padding: 0 9px;
+  }
+
+  .at-section-tabs-host {
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+
+  .at-section-tabs-host .tab-bar {
+    flex-wrap: wrap;
+    gap: 2px 4px;
+    overflow: visible;
+  }
+
+  .at-section-tabs-host .tab {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+
+  .at-data-workspace {
+    border-radius: 10px;
+  }
+
+  .at-data-workspace .at-data-grid-wrap,
+  .at-create-form > .scrollable,
+  .at-edit-form .scrollable,
+  .at-generic-form .scrollable {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  #table.at-data-grid {
+    font-size: 11.5px;
+  }
+
+  #table.at-data-grid thead th,
+  #table.at-data-grid thead td {
+    padding: 7px;
+    font-size: 11px;
+  }
+
+  #table.at-data-grid tbody td {
+    padding: 6px 7px;
+  }
+
+  #table.at-data-grid thead th.at-row-number,
+  #table.at-data-grid tbody td.at-row-number {
+    width: 30px;
+    min-width: 30px;
+    padding: 6px 4px 6px 7px;
+  }
+
+  #table.at-data-grid thead th.at-row-number {
+    padding: 7px 4px 7px 7px;
+  }
+
+  #table.at-data-grid thead td.check,
+  #table.at-data-grid tbody td.at-check-cell {
+    width: 34px;
+    min-width: 34px;
+    padding: 6px 4px;
+  }
+
+  #table.at-data-grid thead td.check {
+    padding: 7px 4px;
+  }
+
+  #table.at-data-grid td.at-check-cell input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+  }
+
+  #table.at-data-grid tbody td.at-inline-editing {
+    min-width: 152px;
+    padding: 4px 5px;
+  }
+
+  #table.at-data-grid tbody td.at-inline-editing input,
+  #table.at-data-grid tbody td.at-inline-editing textarea {
+    min-width: 112px;
+    padding-inline-end: 68px;
+  }
+
+  .at-inline-actions {
+    inset-inline-end: 5px;
+    gap: 3px;
+  }
+
+  .at-inline-actions button {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+
+  .at-data-workspace .at-result-footer {
+    padding: 8px 10px;
+  }
+
+  .at-data-pagination {
+    gap: 6px 10px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+  }
+
+  .at-page-size {
+    font-size: 11px;
+  }
+
+  .at-page-button,
+  .at-page-number {
+    width: 32px;
+    height: 32px;
+  }
+
+  .at-database-bulk {
+    padding: 8px 10px;
+  }
+
+  .at-database-list-header {
+    padding-inline: 10px;
+  }
+
+  .user-menu-panel {
+    max-height: calc(100vh - 76px);
+    overflow-y: auto;
+  }
+
+  .at-new-menu-list {
+    max-height: min(360px, calc(100vh - 120px));
+    overflow-y: auto;
+  }
+
+  #content > form[method="post"] {
+    padding: 12px;
+  }
+
+  .at-create-form > .scrollable {
+    margin-top: 10px;
+  }
+}
+
+@media screen and (max-width: 380px) {
+  .at-header-inner {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .at-db-picker .at-dropdown {
+    width: clamp(84px, 28vw, 112px);
+  }
+
+  .at-adminer-body {
+    padding: 8px 6px 20px;
+  }
+
+  #breadcrumb .at-breadcrumb-add-row {
+    padding: 0 8px;
+  }
+}
+
+/* Right-to-left layout support */
+[dir="rtl"] .at-sidebar-search {
+  padding: 0 9px 0 4px;
+}
+
+[dir="rtl"] #breadcrumb .at-global-jump::before {
+  right: 10px;
+  left: auto;
+}
+
+[dir="rtl"] #breadcrumb .at-global-jump input[type="search"] {
+  padding: 5px 30px 5px 10px;
+}
+
+@media screen and (max-width: 900px) {
+  [dir="rtl"] .at-sidebar {
+    right: 12px;
+    left: auto;
+    transform: translateX(calc(100% + 24px));
+  }
+
+  [dir="rtl"] body.at-sidebar-open .at-sidebar {
+    transform: translateX(0);
   }
 }
 

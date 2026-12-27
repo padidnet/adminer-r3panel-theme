@@ -157,8 +157,14 @@ interface AdminerThemeConfig {
   showDonationNote?: boolean;           // default true; false hides the account-menu note
   showCreateDatabase?: boolean;         // default true; false hides the database creation "+"
   showLogout?: boolean;                 // default true; false hides the account-menu logout action
+  translations?: Record<string, string>; // optional overrides keyed by English source string
 }
 ```
+
+Theme labels follow Adminer's selected language automatically from the page's
+`<html lang>` attribute; built-in translations cover all Adminer languages.
+`translations` can override individual labels (keyed by the English source
+string used by the theme).
 
 Token keys map to the base CSS variables defined in `src/tokens.css` (without
 `--`, or with it accepted): `bg`, `surface`, `surface-muted`, `sidebar`,

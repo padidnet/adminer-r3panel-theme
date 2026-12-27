@@ -6,7 +6,28 @@ const progressBar = document.getElementById('progress-bar');
 const progressLabel = document.getElementById('progress-label');
 
 const PREFETCH_CACHE_PREFIX = 'adminer-demo-prefetch-';
+const UPDATE_CHECK_KEY = 'adminerThemeDemoLastUpdateCheck';
+const UPDATE_CHECK_INTERVAL = 5 * 60 * 1000;
 const formatMiB = (bytes) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
+
+function markUpdateChecked() {
+  try {
+    localStorage.setItem(UPDATE_CHECK_KEY, String(Date.now()));
+  } catch {
+    // Update throttling is optional when storage is unavailable.
+  }
+}
+
+function shouldCheckForUpdates() {
+  try {
+    const last = Number(localStorage.getItem(UPDATE_CHECK_KEY) || '0');
+    if (Number.isFinite(last) && Date.now() - last < UPDATE_CHECK_INTERVAL) return false;
+    localStorage.setItem(UPDATE_CHECK_KEY, String(Date.now()));
+  } catch {
+    return true;
+  }
+  return true;
+}
 
 function setProgress(loaded, total) {
   if (!progress || !progressBar || !progressLabel) return;
@@ -47,7 +68,24 @@ export async function startStaticDemo({ basePath, deepLink = false }) {
     }
     const baseUrl = new URL(basePath, location.origin);
     const manifestUrl = new URL('static/manifest.json', baseUrl).href;
-    const manifestResponse = await fetch(manifestUrl, { cache: 'no-store' });
+    let manifestResponse = null;
+    if (!navigator.serviceWorker.controller) {
+      // A hard reload bypasses the service worker and HTTP cache; reuse the
+      // cached manifest so only the document itself needs the network.
+      const cachedNames = (await caches.keys()).filter((name) =>
+        name.startsWith(PREFETCH_CACHE_PREFIX),
+      );
+      for (const name of cachedNames) {
+        const cachedManifest = await (await caches.open(name)).match(manifestUrl);
+        if (cachedManifest) {
+          manifestResponse = cachedManifest;
+          break;
+        }
+      }
+    }
+    if (!manifestResponse) {
+      manifestResponse = await fetch(manifestUrl, { cache: 'no-store' });
+    }
     if (!manifestResponse.ok) {
       throw new Error(`Could not load the demo manifest (HTTP ${manifestResponse.status})`);
     }
@@ -86,7 +124,7 @@ export async function startStaticDemo({ basePath, deepLink = false }) {
 
     // Cache the small demo shell too, so later visits and offline reloads are
     // served entirely by the service worker instead of GitHub Pages.
-    for (const path of ['index.html', '404.html', 'bootstrap.js']) {
+    for (const path of ['index.html', '404.html']) {
       const url = new URL(path, baseUrl).href;
       if (await cache.match(url)) continue;
       try {
@@ -104,16 +142,15 @@ export async function startStaticDemo({ basePath, deepLink = false }) {
 
     status.textContent = 'Starting PHP runtime…';
     detail.textContent = 'Initializing the in-browser PHP 8.4 server and Adminer.';
-    let registration = navigator.serviceWorker.controller
-      ? await navigator.serviceWorker.getRegistration(basePath)
-      : null;
+    let registration = await navigator.serviceWorker.getRegistration(basePath);
     if (!registration || !registration.active) {
       registration = await navigator.serviceWorker.register(
         new URL('sw.mjs', baseUrl).href,
         { scope: basePath, type: 'module' },
       );
-    } else if (navigator.onLine) {
-      // Revalidate the worker on root visits so deployments are picked up;
+      markUpdateChecked();
+    } else if (navigator.onLine && shouldCheckForUpdates()) {
+      // Revalidate the worker occasionally so deployments are picked up;
       // Adminer's own requests stay local through the active service worker.
       try {
         await registration.update();

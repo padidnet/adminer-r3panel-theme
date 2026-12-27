@@ -22,6 +22,7 @@ import {
   themeMode,
   type ThemeMode,
 } from "./config";
+import { t } from "./i18n";
 import type { ActionLink, AdminerModel, StructureSection } from "./types";
 
 function SidebarIcon() {
@@ -142,7 +143,7 @@ function Dropdown(props: {
   });
   const currentLabel = () => {
     const found = props.options.find((option) => option.value === props.value);
-    return found ? found.label : props.placeholder || "Select";
+    return found ? found.label : props.placeholder || t("Select");
   };
   let lastGroup = "";
   return (
@@ -240,12 +241,34 @@ function UserMenu(props: { model: AdminerModel }) {
       document.removeEventListener("keydown", onKey);
     });
   });
-  const username = () => props.model.username || "Account";
-  const themeOptions: Array<{ value: ThemeMode; label: string }> = [
-    { value: "system", label: "System" },
-    { value: "light", label: "Light" },
-    { value: "dark", label: "Dark" },
+  const username = () => props.model.username || t("Account");
+  const themeOptions = (): Array<{ value: ThemeMode; label: string }> => [
+    { value: "system", label: t("System") },
+    { value: "light", label: t("Light") },
+    { value: "dark", label: t("Dark") },
   ];
+  const donationNote = () => {
+    const template = t(
+      "Adminer is free and developed by {author}. A donation helps support its development. {donate}",
+    );
+    return template.split(/(\{author\}|\{donate\})/g).map((part) => {
+      if (part === "{author}") {
+        return (
+          <a href="https://www.vrana.cz/" target="_blank" rel="noreferrer noopener">
+            Jakub Vrana
+          </a>
+        );
+      }
+      if (part === "{donate}") {
+        return (
+          <a href={props.model.donationHref} target="_blank" rel="noreferrer noopener">
+            {t("Donate")}
+          </a>
+        );
+      }
+      return part;
+    });
+  };
   const logout = () => {
     const form = props.model.logoutForm;
     if (!form) return;
@@ -283,16 +306,16 @@ function UserMenu(props: { model: AdminerModel }) {
               <div class="at-dropdown-row">
                 <span class="user-menu-role-label at-menu-label">
                   <LanguageIcon />
-                  Language
+                  {t("Language")}
                 </span>
-                <NativeSelectPicker select={select()} label="Language" class="at-lang-picker" />
+                <NativeSelectPicker select={select()} label={t("Language")} class="at-lang-picker" />
               </div>
             )}
           </Show>
           <div class="at-dropdown-row at-theme-row">
-            <span class="user-menu-role-label">Theme</span>
-            <div class="at-theme-options" role="group" aria-label="Theme">
-              <For each={themeOptions}>
+            <span class="user-menu-role-label">{t("Theme")}</span>
+            <div class="at-theme-options" role="group" aria-label={t("Theme")}>
+              <For each={themeOptions()}>
                 {(option) => (
                   <button
                     type="button"
@@ -319,21 +342,14 @@ function UserMenu(props: { model: AdminerModel }) {
           <Show when={props.model.donationHref && showDonationNote()}>
             <div class="user-menu-divider" aria-hidden="true" />
             <p class="user-menu-note">
-              Adminer is free and developed by{" "}
-              <a href="https://www.vrana.cz/" target="_blank" rel="noreferrer noopener">
-                Jakub Vrana
-              </a>
-              . A donation helps support its development.{" "}
-              <a href={props.model.donationHref} target="_blank" rel="noreferrer noopener">
-                Donate
-              </a>
+              <For each={donationNote()}>{(part) => part}</For>
             </p>
           </Show>
           <Show when={props.model.logoutForm && showLogout()}>
             <div class="user-menu-divider" aria-hidden="true" />
             <button type="button" class="user-menu-logout" role="menuitem" onClick={logout}>
               <LogoutIcon />
-              <span>Log out</span>
+              <span>{t("Log out")}</span>
             </button>
           </Show>
         </div>
@@ -374,8 +390,8 @@ function BreadcrumbActions(props: { model: AdminerModel }) {
           <a
             class="at-breadcrumb-action at-breadcrumb-query"
             href={action().href}
-            title="Query"
-            aria-label="Query"
+            title={t("Query")}
+            aria-label={t("Query")}
           >
             <span class="at-query-glyph" aria-hidden="true">&gt;_</span>
           </a>
@@ -386,11 +402,11 @@ function BreadcrumbActions(props: { model: AdminerModel }) {
           <a
             class="at-breadcrumb-action at-breadcrumb-create-button"
             href={action().href}
-            title={action().label || "New ..."}
-            aria-label={action().label || "New ..."}
+            title={action().label || t("New ...")}
+            aria-label={action().label || t("New ...")}
           >
             <span class="at-breadcrumb-action-glyph" aria-hidden="true">+</span>
-            <span class="at-breadcrumb-action-label">New ...</span>
+            <span class="at-breadcrumb-action-label">{t("New ...")}</span>
           </a>
         )}
       </Show>
@@ -401,8 +417,8 @@ function BreadcrumbActions(props: { model: AdminerModel }) {
             class="at-breadcrumb-action at-breadcrumb-create-button"
             aria-haspopup="menu"
             aria-expanded={createOpen() ? "true" : "false"}
-            aria-label="New ..."
-            title="New ..."
+            aria-label={t("New ...")}
+            title={t("New ...")}
             onClick={(event) => {
               event.preventDefault();
               event.stopPropagation();
@@ -410,7 +426,7 @@ function BreadcrumbActions(props: { model: AdminerModel }) {
             }}
           >
             <span class="at-breadcrumb-action-glyph" aria-hidden="true">+</span>
-            <span class="at-breadcrumb-action-label">New ...</span>
+            <span class="at-breadcrumb-action-label">{t("New ...")}</span>
           </button>
           <Show when={createOpen()}>
             <div class="at-new-menu-list at-create-menu-list" role="menu">
@@ -487,8 +503,8 @@ function Sidebar(props: { model: AdminerModel }) {
     setShown(count);
   };
   const emptyText = () => {
-    if (props.model.tableCount === 0) return "No tables in this database.";
-    if (shown() === 0) return "No matching tables.";
+    if (props.model.tableCount === 0) return t("No tables in this database.");
+    if (shown() === 0) return t("No matching tables.");
     return "";
   };
   const visibleDatabases = () => {
@@ -497,7 +513,7 @@ function Sidebar(props: { model: AdminerModel }) {
     if (!needle) return list;
     return list.filter((db) => db.name.toLowerCase().includes(needle));
   };
-  const searchLabel = () => (props.model.databases ? "Search databases" : "Search tables");
+  const searchLabel = () => (props.model.databases ? t("Search databases") : t("Search tables"));
   const renderAction = (action: ActionLink) => (
     <a
       class={`at-action-link at-action-${action.kind}`}
@@ -511,7 +527,7 @@ function Sidebar(props: { model: AdminerModel }) {
   );
 
   return (
-    <aside id="at-sidebar" class="at-sidebar" aria-label="Database navigation">
+    <aside id="at-sidebar" class="at-sidebar" aria-label={t("Database navigation")}>
       <div class="at-sidebar-tools">
         <div class="at-sidebar-search">
           <Show when={hasSearchableNav()}>
@@ -533,8 +549,8 @@ function Sidebar(props: { model: AdminerModel }) {
                 class="at-new-button"
                 aria-haspopup="menu"
                 aria-expanded={actionsOpen() ? "true" : "false"}
-                aria-label="More actions"
-                title="Actions"
+                aria-label={t("More actions")}
+                title={t("Actions")}
                 onClick={(event) => {
                   event.stopPropagation();
                   setActionsOpen(!actionsOpen());
@@ -555,15 +571,15 @@ function Sidebar(props: { model: AdminerModel }) {
       <Show when={props.model.databases}>
         <div class="at-sidebar-section at-sidebar-databases">
           <div class="at-sidebar-section-heading">
-            <span>Databases ({props.model.databases!.length})</span>
+            <span>{t("Databases ({count})", { count: props.model.databases!.length })}</span>
             <div class="at-sidebar-section-actions">
               <Show when={createDatabaseAction()}>
                 {(action) => (
                   <a
                     class="at-sidebar-section-action at-sidebar-database-add"
                     href={action().href}
-                    title={action().label || "Create database"}
-                    aria-label={action().label || "Create database"}
+                    title={action().label || t("Create database")}
+                    aria-label={action().label || t("Create database")}
                   >
                     <span aria-hidden="true">+</span>
                   </a>
@@ -579,8 +595,8 @@ function Sidebar(props: { model: AdminerModel }) {
                     <a
                       class="at-table-link at-database-link at-database-open"
                       href={db.href}
-                      title={`Open database ${db.name}`}
-                      aria-label={`Open database ${db.name}`}
+                      title={t("Open database {name}", { name: db.name })}
+                      aria-label={t("Open database {name}", { name: db.name })}
                     >
                       {db.name}
                     </a>
@@ -589,7 +605,7 @@ function Sidebar(props: { model: AdminerModel }) {
               </For>
             </ul>
             <Show when={visibleDatabases().length === 0}>
-              <div class="at-sidebar-empty">No matching databases.</div>
+              <div class="at-sidebar-empty">{t("No matching databases.")}</div>
             </Show>
           </div>
         </div>
@@ -598,7 +614,7 @@ function Sidebar(props: { model: AdminerModel }) {
       <Show when={props.model.tables}>
         <div class="at-sidebar-section">
           <div class="at-sidebar-section-heading">
-            <span>Tables ({props.model.tableCount})</span>
+            <span>{t("Tables ({count})", { count: props.model.tableCount })}</span>
           </div>
           <div class="at-sidebar-section-body">
             <div ref={tablesHost} />
@@ -617,7 +633,7 @@ function Sidebar(props: { model: AdminerModel }) {
             aria-expanded={loginsCollapsed() ? "false" : "true"}
             onClick={() => setLoginsCollapsed(!loginsCollapsed())}
           >
-            <span>Logins</span>
+            <span>{t("Logins")}</span>
           </button>
           <div class="at-sidebar-section-body" ref={loginsHost} hidden={loginsCollapsed()} />
         </div>
@@ -672,9 +688,13 @@ function Pagination(props: {
   });
 
   const info = () => {
-    if (loading()) return "Loading rows\u2026";
-    if (total() === 0) return "No rows";
-    return `Showing ${rangeStart() + 1}\u2013${rangeEnd()} of ${total()} rows`;
+    if (loading()) return t("Loading rows\u2026");
+    if (total() === 0) return t("No rows");
+    return t("Showing {start}\u2013{end} of {total} rows", {
+      start: rangeStart() + 1,
+      end: rangeEnd(),
+      total: total(),
+    });
   };
 
   return (
@@ -686,9 +706,9 @@ function Pagination(props: {
       <span class="at-pagination-info">{info()}</span>
       <div class="at-pagination-controls">
         <label class="at-page-size">
-          Rows per page
+          {t("Rows per page")}
           <select
-            aria-label="Rows per page"
+            aria-label={t("Rows per page")}
             value={String(pageSize())}
             disabled={loading()}
             onChange={(event) => {
@@ -707,8 +727,8 @@ function Pagination(props: {
             variant="secondary"
             size="sm"
             class="at-page-button at-page-prev"
-            title="Previous page"
-            aria-label="Previous page"
+            title={t("Previous page")}
+            aria-label={t("Previous page")}
             disabled={loading() || safePage() === 0}
             onClick={() => setPage(Math.max(0, safePage() - 1))}
           >
@@ -740,8 +760,8 @@ function Pagination(props: {
             variant="secondary"
             size="sm"
             class="at-page-button at-page-next"
-            title="Next page"
-            aria-label="Next page"
+            title={t("Next page")}
+            aria-label={t("Next page")}
             disabled={loading() || safePage() >= pages() - 1}
             onClick={() => setPage(Math.min(pages() - 1, safePage() + 1))}
           >
@@ -775,7 +795,7 @@ function StructureTabs(props: { sections: StructureSection[] }) {
       badge: section.count,
     }));
   return (
-    <div class="at-section-tabs-host" role="tablist" aria-label="Table structure sections">
+    <div class="at-section-tabs-host" role="tablist" aria-label={t("Table structure sections")}>
       <TabBar tabs={tabs()} active={active()} onSelect={(id) => setActive(id)} />
     </div>
   );
@@ -820,10 +840,10 @@ function GlobalSearch(props: {
       );
       const name = (structure?.textContent || select.textContent || "").trim();
       const href = select.getAttribute("href") || "";
-      if (name && href) entries.push({ name, href, kind: "Table" });
+      if (name && href) entries.push({ name, href, kind: t("Table") });
     }
     for (const action of props.actions) {
-      if (action.label && action.href) entries.push({ name: action.label, href: action.href, kind: "Action" });
+      if (action.label && action.href) entries.push({ name: action.label, href: action.href, kind: t("Action") });
     }
     const dbSelect = document.querySelector<HTMLSelectElement>('select[name="db"]');
     if (dbSelect) {
@@ -843,7 +863,7 @@ function GlobalSearch(props: {
         entries.push({
           name,
           href: `${location.pathname}?${params.toString()}`,
-          kind: "Database",
+          kind: t("Database"),
         });
       }
     }
@@ -915,7 +935,7 @@ function GlobalSearch(props: {
         for (const attr of ["data-oninput", "data-onkeydown", "data-onsearch"]) {
           input.removeAttribute(attr);
         }
-        input.placeholder = "Search actions and tables\u2026";
+        input.placeholder = t("Search actions and tables\u2026");
         input.addEventListener("input", renderList);
         input.addEventListener("keydown", (event) => {
           if (event.key === "Escape") {
@@ -1000,11 +1020,11 @@ function Header(props: { model: AdminerModel }) {
           <Show when={props.model.dbSelect}>
             {(select) => (
               <div class="at-db-picker">
-                <span class="at-db-label">Database:</span>
+                <span class="at-db-label">{t("Database:")}</span>
                 <NativeSelectPicker
                   select={select()}
-                  label="Database"
-                  placeholder="Select database"
+                  label={t("Database")}
+                  placeholder={t("Select database")}
                   skipEmpty
                   class="at-db-picker-select"
                 />
@@ -1022,7 +1042,7 @@ function Header(props: { model: AdminerModel }) {
             when={props.model.username}
             fallback={
               <Show when={props.model.langSelect}>
-                {(select) => <NativeSelectPicker select={select()} label="Language" class="at-lang-picker" />}
+                {(select) => <NativeSelectPicker select={select()} label={t("Language")} class="at-lang-picker" />}
               </Show>
             }
           >
@@ -1085,7 +1105,7 @@ export function AdminerApp(props: { model: AdminerModel }): JSX.Element {
     return (
       <div class="login-screen at-login-shell">
         <div class="at-login-panel">
-          <div class="login-brand" aria-label="Adminer theme">
+          <div class="login-brand" aria-label={t("Adminer theme")}>
             <span class="brand-mark login-brand-mark">
               <BrandMark class="login-logo" />
             </span>
@@ -1111,8 +1131,8 @@ export function AdminerApp(props: { model: AdminerModel }): JSX.Element {
               variant="secondary"
               size="sm"
               class="at-sidebar-toggle at-breadcrumb-toggle"
-              title="Toggle sidebar"
-              aria-label="Toggle sidebar"
+              title={t("Toggle sidebar")}
+              aria-label={t("Toggle sidebar")}
               aria-expanded={!sidebarCollapsed() || sidebarOpen() ? "true" : "false"}
               icon={<SidebarIcon />}
               onClick={toggleSidebar}

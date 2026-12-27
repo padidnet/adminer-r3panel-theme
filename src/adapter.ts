@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { fetchPage } from "./nav";
 import type {
   ActionLink,
@@ -29,9 +30,9 @@ function prepareTableList(tables: HTMLUListElement): number {
       const name = (structure.textContent || "").trim();
       const structureActive = structure.classList.contains("active");
       select.textContent = name;
-      select.title = `Browse ${name}`;
+      select.title = t("Browse {name}", { name });
       select.className = `at-table-link${active ? " active" : ""}`;
-      select.setAttribute("aria-label", `Browse table ${name}`);
+      select.setAttribute("aria-label", t("Browse table {name}", { name }));
       const editHref = structure.getAttribute("href") || "";
       try {
         const editUrl = new URL(editHref, location.href);
@@ -46,8 +47,8 @@ function prepareTableList(tables: HTMLUListElement): number {
       srName.className = "at-sr-only";
       srName.textContent = name;
       structure.appendChild(srName);
-      structure.title = `Edit table ${name}`;
-      structure.setAttribute("aria-label", `Edit table ${name}`);
+      structure.title = t("Edit table {name}", { name });
+      structure.setAttribute("aria-label", t("Edit table {name}", { name }));
       structure.className =
         "at-table-structure at-table-edit" + (structureActive ? " active" : "");
     } else if (select) {
@@ -68,16 +69,16 @@ function extractActionLinks(container: Element | null): ActionLink[] {
     let label = (link.textContent || "").trim();
     if (href.includes("create=")) {
       kind = "create";
-      label = "New table";
+      label = t("New table");
     } else if (href.includes("sql=")) {
       kind = "query";
-      label = "New query";
+      label = t("New query");
     } else if (href.includes("import=")) {
       kind = "import";
-      label = "Import";
+      label = t("Import");
     } else if (href.includes("dump=") || href.includes("export=")) {
       kind = "export";
-      label = "Export";
+      label = t("Export");
     }
     return { href, label, kind };
   });
@@ -87,8 +88,8 @@ function createActionRowButton(href: string): HTMLAnchorElement {
   const button = document.createElement("a");
   button.className = "btn btn-primary btn-sm at-add-row-button at-breadcrumb-add-row";
   button.href = href;
-  button.textContent = "New Row";
-  button.title = "Insert a new row";
+  button.textContent = t("New Row");
+  button.title = t("Insert a new row");
   return button;
 }
 
@@ -119,25 +120,25 @@ function prepareStructurePage(
   structureTable?.classList.add("at-structure-grid");
 
   const labels: Record<string, string> = {
-    indexes: "Indexes",
-    foreign: "Foreign keys",
-    checks: "Checks",
-    triggers: "Triggers",
+    indexes: t("Indexes"),
+    foreign: t("Foreign keys"),
+    checks: t("Checks"),
+    triggers: t("Triggers"),
   };
   const empties: Record<string, string> = {
-    indexes: "No secondary indexes defined.",
-    foreign: "No foreign keys defined.",
-    checks: "No checks defined.",
-    triggers: "No triggers defined.",
+    indexes: t("No secondary indexes defined."),
+    foreign: t("No foreign keys defined."),
+    checks: t("No checks defined."),
+    triggers: t("No triggers defined."),
   };
   const sectionLabels: Record<string, string> = {
-    indexes: "Manage indexes",
-    foreign: "Add foreign key",
-    checks: "Add check",
-    triggers: "Add trigger",
+    indexes: t("Manage indexes"),
+    foreign: t("Add foreign key"),
+    checks: t("Add check"),
+    triggers: t("Add trigger"),
   };
   const sections: StructureSection[] = [
-    { key: "columns", label: "Columns", count: columnCount, panel: columnsPanel },
+    { key: "columns", label: t("Columns"), count: columnCount, panel: columnsPanel },
   ];
   for (const item of sectionPanels) {
     const count = item.panel.querySelectorAll("table tr, ul li").length;
@@ -150,7 +151,7 @@ function prepareStructurePage(
     if (!item.panel.querySelector("table, ul, ol")) {
       const empty = document.createElement("p");
       empty.className = "at-panel-empty";
-      empty.textContent = empties[item.key] || "No entries.";
+      empty.textContent = empties[item.key] || t("No entries.");
       item.panel.insertBefore(empty, item.panel.firstChild);
     }
     sections.push({
@@ -185,10 +186,18 @@ interface DatabaseListTarget {
 
 function formatRowCount(value: unknown): string {
   if (value === null || value === undefined) return "";
-  const text = String(value).trim().replace(/^~\s*/, "");
+  let text = String(value).trim().replace(/^~\s*/, "");
   if (!text) return "";
-  if (/\brows?\b/i.test(text)) return text;
-  return `${text} ${text === "1" ? "row" : "rows"}`;
+  if (/^[0-9.,\s]+$/.test(text)) {
+    const digits = text.replace(/[^0-9]/g, "");
+    return t(digits === "1" ? "{count} row" : "{count} rows", { count: text });
+  }
+  if (/\brows?\b/i.test(text)) {
+    text = text.replace(/\brows?\b/i, (match) =>
+      match.toLowerCase() === "row" ? t("row") : t("rows"),
+    );
+  }
+  return text;
 }
 
 function loadDatabaseTableSizes(targets: DatabaseTableTarget[]): void {
@@ -212,7 +221,7 @@ function loadDatabaseTableSizes(targets: DatabaseTableTarget[]): void {
         const rowsText = formatRowCount(stats[rowsKey]);
         if (rowsText) {
           target.rowsEl.textContent = rowsText;
-          target.rowsEl.title = "Row count";
+          target.rowsEl.title = t("Row count");
         }
       }
     })
@@ -243,7 +252,7 @@ function loadDatabaseListStats(targets: DatabaseListTarget[]): void {
         if (tablesValue !== undefined && tablesValue !== null) {
           const count = Number(parseByteNumber(tablesValue));
           if (Number.isFinite(count)) {
-            target.tablesEl.textContent = `${count} ${count === 1 ? "table" : "tables"}`;
+            target.tablesEl.textContent = `${count} ${count === 1 ? t("Table") : t("Tables")}`;
           }
         }
       }
@@ -307,8 +316,8 @@ function setupListPagination(
   const prev = document.createElement("button");
   prev.type = "button";
   prev.className = "at-page-button at-page-prev";
-  prev.title = "Previous page";
-  prev.setAttribute("aria-label", "Previous page");
+  prev.title = t("Previous page");
+  prev.setAttribute("aria-label", t("Previous page"));
   const prevGlyph = document.createElement("span");
   prevGlyph.setAttribute("aria-hidden", "true");
   prevGlyph.textContent = "\u2039";
@@ -318,8 +327,8 @@ function setupListPagination(
   const next = document.createElement("button");
   next.type = "button";
   next.className = "at-page-button at-page-next";
-  next.title = "Next page";
-  next.setAttribute("aria-label", "Next page");
+  next.title = t("Next page");
+  next.setAttribute("aria-label", t("Next page"));
   const nextGlyph = document.createElement("span");
   nextGlyph.setAttribute("aria-hidden", "true");
   nextGlyph.textContent = "\u203a";
@@ -340,7 +349,12 @@ function setupListPagination(
       item.hidden = index < start || index >= end;
     });
     if (show) {
-      info.textContent = `Showing ${start + 1}\u2013${end} of ${total} ${options.unit}`;
+      info.textContent = t("Showing {start}\u2013{end} of {total} {unit}", {
+        start: start + 1,
+        end,
+        total,
+        unit: options.unit,
+      });
       prev.disabled = page === 0;
       next.disabled = page >= pages - 1;
       numbers.replaceChildren();
@@ -356,7 +370,7 @@ function setupListPagination(
         button.type = "button";
         button.className = `at-page-number${entry === page ? " active" : ""}`;
         button.textContent = String(entry + 1);
-        button.setAttribute("aria-label", `Page ${entry + 1}`);
+        button.setAttribute("aria-label", t("Page {number}", { number: entry + 1 }));
         if (entry === page) button.setAttribute("aria-current", "page");
         button.addEventListener("click", () => {
           page = entry;
@@ -479,28 +493,28 @@ function prepareDatabasePage(content: HTMLElement): ActionLink[] | null {
     }
     if (searchOp) {
       searchOp.classList.add("at-database-search-op");
-      searchOp.setAttribute("aria-label", "Search operator");
-      searchOp.title = "Search operator";
+      searchOp.setAttribute("aria-label", t("Search operator"));
+      searchOp.title = t("Search operator");
       stripAdminerEvents(searchOp);
       searchForm.appendChild(searchOp);
     }
     searchQuery.classList.add("at-search-input");
-    searchQuery.placeholder = "Search across table data\u2026";
-    searchQuery.setAttribute("aria-label", "Search table data");
+    searchQuery.placeholder = t("Search across table data\u2026");
+    searchQuery.setAttribute("aria-label", t("Search table data"));
     stripAdminerEvents(searchQuery);
     searchForm.appendChild(searchQuery);
     if (searchSubmit) {
       searchSubmit.classList.add("at-search-submit");
-      searchSubmit.value = "Search";
-      searchSubmit.setAttribute("aria-label", "Search table data");
+      searchSubmit.value = t("Search");
+      searchSubmit.setAttribute("aria-label", t("Search table data"));
       stripAdminerEvents(searchSubmit);
       searchForm.appendChild(searchSubmit);
     } else {
       const fallback = document.createElement("input");
       fallback.type = "submit";
       fallback.className = "at-search-submit";
-      fallback.value = "Search";
-      fallback.setAttribute("aria-label", "Search table data");
+      fallback.value = t("Search");
+      fallback.setAttribute("aria-label", t("Search table data"));
       searchForm.appendChild(fallback);
     }
     const trail = document.createElement("span");
@@ -509,8 +523,8 @@ function prepareDatabasePage(content: HTMLElement): ActionLink[] | null {
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "at-table-search-toggle at-database-search-toggle";
-    toggle.title = "Search table data";
-    toggle.setAttribute("aria-label", "Search table data");
+    toggle.title = t("Search table data");
+    toggle.setAttribute("aria-label", t("Search table data"));
     const searchOpen = Boolean(searchResults);
     toggle.setAttribute("aria-expanded", searchOpen ? "true" : "false");
     if (searchOpen) breadcrumb.classList.add("at-search-open");
@@ -554,10 +568,10 @@ function prepareDatabasePage(content: HTMLElement): ActionLink[] | null {
     const item = document.createElement("li");
     const selectWrap = document.createElement("label");
     selectWrap.className = "at-database-select-wrap";
-    selectWrap.title = `Select ${entry.name}`;
+    selectWrap.title = t("Select {name}", { name: entry.name });
     entry.checkbox.classList.add("at-database-select");
     entry.checkbox.checked = false;
-    entry.checkbox.setAttribute("aria-label", `Select ${entry.name}`);
+    entry.checkbox.setAttribute("aria-label", t("Select {name}", { name: entry.name }));
     selectWrap.appendChild(entry.checkbox);
     item.appendChild(selectWrap);
     const dataLink = document.createElement("a");
@@ -565,34 +579,36 @@ function prepareDatabasePage(content: HTMLElement): ActionLink[] | null {
     dataLink.href = entry.dataHref;
     dataLink.textContent = entry.name;
     const meta = [entry.engine, entry.collation].filter(Boolean).join(" \u00b7 ");
-    dataLink.title = meta ? `Browse ${entry.name} (${meta})` : `Browse ${entry.name}`;
-    dataLink.setAttribute("aria-label", `Browse ${entry.name}`);
+    dataLink.title = meta
+      ? `${t("Browse {name}", { name: entry.name })} (${meta})`
+      : t("Browse {name}", { name: entry.name });
+    dataLink.setAttribute("aria-label", t("Browse {name}", { name: entry.name }));
     if (entry.isView) {
       const kind = document.createElement("span");
       kind.className = "at-database-kind";
-      kind.textContent = "View";
+      kind.textContent = t("View");
       dataLink.appendChild(kind);
     }
     item.appendChild(dataLink);
     const count = document.createElement("span");
     count.className = "at-database-meta at-database-rows";
-    count.setAttribute("aria-label", `${entry.name} row count`);
+    count.setAttribute("aria-label", `${entry.name}: ${t("Row count")}`);
     count.textContent = entry.initialRows;
-    count.title = "Row count";
+    count.title = t("Row count");
     item.appendChild(count);
     rowTargets.push({ name: entry.name, rowsEl: count });
     const editLink = document.createElement("a");
     editLink.className = "at-table-structure at-table-edit at-database-edit";
     editLink.href = entry.editHref;
-    editLink.title = `Edit table ${entry.name}`;
-    editLink.setAttribute("aria-label", `Edit table ${entry.name}`);
+    editLink.title = t("Edit table {name}", { name: entry.name });
+    editLink.setAttribute("aria-label", t("Edit table {name}", { name: entry.name }));
     item.appendChild(editLink);
     list.appendChild(item);
   }
   if (!entries.length) {
     const empty = document.createElement("p");
     empty.className = "at-data-empty";
-    empty.textContent = "No tables or views in this database.";
+    empty.textContent = t("No tables or views in this database.");
     list.appendChild(empty);
   }
 
@@ -600,10 +616,10 @@ function prepareDatabasePage(content: HTMLElement): ActionLink[] | null {
   toolbar.className = "at-database-list-toolbar at-database-list-header";
   const selectAllLabel = document.createElement("label");
   selectAllLabel.className = "at-database-select-all";
-  selectAllLabel.title = "Select all tables";
+  selectAllLabel.title = t("Select all tables");
   const selectAll = document.createElement("input");
   selectAll.type = "checkbox";
-  selectAll.setAttribute("aria-label", "Select all tables");
+  selectAll.setAttribute("aria-label", t("Select all tables"));
   selectAllLabel.appendChild(selectAll);
   const headerCell = (className: string, label: string): HTMLSpanElement => {
     const span = document.createElement("span");
@@ -613,9 +629,9 @@ function prepareDatabasePage(content: HTMLElement): ActionLink[] | null {
   };
   toolbar.append(
     selectAllLabel,
-    headerCell("at-database-col-name", "Table name"),
-    headerCell("at-database-col-rows", "Row count"),
-    headerCell("at-database-col-actions", "Actions"),
+    headerCell("at-database-col-name", t("Table name")),
+    headerCell("at-database-col-rows", t("Row count")),
+    headerCell("at-database-col-actions", t("Actions")),
   );
 
   const bulk = document.createElement("div");
@@ -662,7 +678,7 @@ function prepareDatabasePage(content: HTMLElement): ActionLink[] | null {
   const listPager = setupListPagination(
     list,
     Array.from(list.querySelectorAll<HTMLLIElement>(":scope > li")),
-    { unit: "tables", unitLabel: "Tables per page", insertBefore: bulk },
+    { unit: t("tables"), unitLabel: t("Tables per page"), insertBefore: bulk },
   );
   listPager.setOnChange(updateSelection);
   selectAll.addEventListener("change", () => {
@@ -688,11 +704,11 @@ function prepareDatabasePage(content: HTMLElement): ActionLink[] | null {
 
   const databaseActions: ActionLink[] = [];
   const actionDefs: Array<[string, string]> = [
-    ["New table", "create"],
-    ["New view", "view"],
-    ["New procedure", "procedure"],
-    ["New function", "function"],
-    ["New event", "event"],
+    [t("New table"), "create"],
+    [t("New view"), "view"],
+    [t("New procedure"), "procedure"],
+    [t("New function"), "function"],
+    [t("New event"), "event"],
   ];
   const actionParams = [
     "select",
@@ -785,7 +801,7 @@ function prepareDatabaseListPage(content: HTMLElement): DatabaseListModel | null
       if (!/[?&]database=/.test(href) || /[?&]db=/.test(href)) continue;
       databaseCreate = {
         href,
-        label: (link.textContent || "").trim() || "Create database",
+        label: (link.textContent || "").trim() || t("Create database"),
         kind: "database",
       };
       break;
@@ -800,9 +816,9 @@ function prepareDatabaseListPage(content: HTMLElement): DatabaseListModel | null
   header.className =
     "at-database-list-toolbar at-database-list-header at-database-selector-header";
   for (const [className, label] of [
-    ["at-database-col-name", "Database"],
-    ["at-database-col-rows", "Tables"],
-    ["at-database-col-actions", "Actions"],
+    ["at-database-col-name", t("Database")],
+    ["at-database-col-rows", t("Tables")],
+    ["at-database-col-actions", t("Actions")],
   ] as Array<[string, string]>) {
     const span = document.createElement("span");
     span.className = `at-database-col ${className}`;
@@ -837,12 +853,12 @@ function prepareDatabaseListPage(content: HTMLElement): DatabaseListModel | null
     link.className = "at-table-link at-database-link at-database-open";
     link.href = entry.href;
     link.textContent = entry.name;
-    link.title = `Open ${entry.name}`;
-    link.setAttribute("aria-label", `Open database ${entry.name}`);
+    link.title = t("Open {name}", { name: entry.name });
+    link.setAttribute("aria-label", t("Open database {name}", { name: entry.name }));
     item.appendChild(link);
     const tables = document.createElement("span");
     tables.className = "at-database-meta at-database-tables";
-    tables.setAttribute("aria-label", `${entry.name} table count`);
+    tables.setAttribute("aria-label", `${entry.name}: ${t("Tables")}`);
     item.appendChild(tables);
     const schemaLink = document.createElement("a");
     schemaLink.className = "at-database-schema-link";
@@ -850,9 +866,9 @@ function prepareDatabaseListPage(content: HTMLElement): DatabaseListModel | null
     for (const key of actionParams) schemaUrl.searchParams.delete(key);
     schemaUrl.searchParams.set("schema", "");
     schemaLink.href = schemaUrl.pathname + schemaUrl.search;
-    schemaLink.textContent = "Schema";
-    schemaLink.title = `Database schema for ${entry.name}`;
-    schemaLink.setAttribute("aria-label", `Open database schema for ${entry.name}`);
+    schemaLink.textContent = t("Schema");
+    schemaLink.title = t("Database schema for {name}", { name: entry.name });
+    schemaLink.setAttribute("aria-label", t("Database schema for {name}", { name: entry.name }));
     item.appendChild(schemaLink);
     listTargets.push({ name: entry.name, tablesEl: tables });
     list.appendChild(item);
@@ -863,13 +879,13 @@ function prepareDatabaseListPage(content: HTMLElement): DatabaseListModel | null
     setupListPagination(
       list,
       Array.from(list.querySelectorAll<HTMLLIElement>(":scope > li")),
-      { unit: "databases", unitLabel: "Databases per page" },
+      { unit: t("databases"), unitLabel: t("Databases per page") },
     );
     loadDatabaseListStats(listTargets);
   } else {
     const empty = document.createElement("p");
     empty.className = "at-data-empty";
-    empty.textContent = "No databases available.";
+    empty.textContent = t("No databases available.");
     workspace.appendChild(empty);
   }
 
@@ -888,6 +904,22 @@ function prepareDatabaseListPage(content: HTMLElement): DatabaseListModel | null
 
 const INLINE_PENDING_STORAGE_KEY = "adminerThemePendingInlineEdits";
 const INLINE_VALUE_SELECTOR = 'input[name^="val["], textarea[name^="val["]';
+const EDIT_VALUE_HINT = "Click to edit value (Shift+click opens full edit form)";
+
+function supportsHoverHints(): boolean {
+  return (
+    typeof window.matchMedia !== "function" ||
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches
+  );
+}
+
+function syncEditHint(cell: HTMLTableCellElement): void {
+  if (cell.hasAttribute("data-at-edit-href") && supportsHoverHints()) {
+    cell.title = t(EDIT_VALUE_HINT);
+  } else {
+    cell.removeAttribute("title");
+  }
+}
 
 interface PendingInlineEdit {
   cellId: string;
@@ -971,6 +1003,7 @@ function setupDataCellNavigation(
 
   const decorateInlineCell = (cell: HTMLTableCellElement): void => {
     cell.classList.add("at-inline-editing");
+    cell.removeAttribute("title");
     for (const old of Array.from(cell.querySelectorAll(".at-inline-actions"))) old.remove();
     const input = cell.querySelector<HTMLInputElement | HTMLTextAreaElement>(
       "input, textarea",
@@ -983,14 +1016,14 @@ function setupDataCellNavigation(
     save.type = "button";
     save.className = "at-inline-save";
     save.textContent = "\u2713";
-    save.dataset.actionLabel = "Save";
-    save.setAttribute("aria-label", "Save changes");
+    save.dataset.actionLabel = t("Save");
+    save.setAttribute("aria-label", t("Save changes"));
     const cancel = document.createElement("button");
     cancel.type = "button";
     cancel.className = "at-inline-cancel";
     cancel.textContent = "\u2715";
-    cancel.dataset.actionLabel = "Cancel";
-    cancel.setAttribute("aria-label", "Cancel editing this cell");
+    cancel.dataset.actionLabel = t("Cancel");
+    cancel.setAttribute("aria-label", t("Cancel editing this cell"));
     actions.append(save, cancel);
     cell.appendChild(actions);
 
@@ -1000,6 +1033,7 @@ function setupDataCellNavigation(
       originalCellMarkup.delete(cell);
       cell.classList.remove("at-inline-editing");
       cell.innerHTML = markup;
+      syncEditHint(cell);
       syncNativeSave();
       if (cell.tabIndex >= 0) cell.focus();
     };
@@ -1194,7 +1228,7 @@ function prepareDataFilterForm(form: HTMLFormElement): HTMLInputElement | null {
     if (!body) continue;
     if (body.id === "fieldset-select") {
       fieldset.classList.add("at-filter-select");
-      plainLegend(fieldset, "Columns");
+      plainLegend(fieldset, t("Columns"));
       body.classList.remove("hidden");
       for (const row of Array.from(body.children)) {
         if (!(row instanceof HTMLElement)) continue;
@@ -1208,7 +1242,7 @@ function prepareDataFilterForm(form: HTMLFormElement): HTMLInputElement | null {
       columnsFieldset = fieldset;
     } else if (body.id === "fieldset-sort") {
       fieldset.classList.add("at-filter-sort");
-      plainLegend(fieldset, "Sort");
+      plainLegend(fieldset, t("Sort"));
       body.classList.remove("hidden");
       sortFieldset = fieldset;
     } else if (fieldset.querySelector('input[name="text_length"]')) {
@@ -1227,19 +1261,19 @@ function prepareDataFilterForm(form: HTMLFormElement): HTMLInputElement | null {
   if (valueInput) {
     stripAdminerEvents(valueInput);
     valueInput.classList.add("at-search-input");
-    valueInput.placeholder = "Search\u2026";
-    valueInput.setAttribute("aria-label", "Search table");
+    valueInput.placeholder = t("Search\u2026");
+    valueInput.setAttribute("aria-label", t("Search table"));
   }
   if (submitInput) {
     stripAdminerEvents(submitInput);
     submitInput.classList.add("at-search-submit");
-    submitInput.value = "Search";
-    submitInput.setAttribute("aria-label", "Search table");
+    submitInput.value = t("Search");
+    submitInput.setAttribute("aria-label", t("Search table"));
   }
   if (columnSelect) {
     stripAdminerEvents(columnSelect);
     const emptyColumn = columnSelect.querySelector<HTMLOptionElement>('option[value=""]');
-    if (emptyColumn) emptyColumn.textContent = "All columns";
+    if (emptyColumn) emptyColumn.textContent = t("All columns");
   }
   if (operatorSelect) {
     stripAdminerEvents(operatorSelect);
@@ -1264,8 +1298,8 @@ function prepareDataFilterForm(form: HTMLFormElement): HTMLInputElement | null {
       label.append(caption, control);
       pair.appendChild(label);
     };
-    if (columnSelect) addField("Column", columnSelect);
-    if (operatorSelect) addField("Operator", operatorSelect);
+    if (columnSelect) addField(t("Column"), columnSelect);
+    if (operatorSelect) addField(t("Operator"), operatorSelect);
     morePanel.appendChild(pair);
   }
   for (const fieldset of advancedFields) morePanel.appendChild(fieldset);
@@ -1273,9 +1307,9 @@ function prepareDataFilterForm(form: HTMLFormElement): HTMLInputElement | null {
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.className = "at-filter-more-toggle";
-  toggle.textContent = "Advanced";
+  toggle.textContent = t("Advanced");
   toggle.setAttribute("aria-expanded", "false");
-  toggle.setAttribute("aria-label", "Advanced table filters");
+  toggle.setAttribute("aria-label", t("Advanced table filters"));
   toggle.addEventListener("click", (event) => {
     event.preventDefault();
     event.stopPropagation();
@@ -1297,7 +1331,7 @@ function prepareDataFilterForm(form: HTMLFormElement): HTMLInputElement | null {
     const fallback = document.createElement("input");
     fallback.type = "submit";
     fallback.className = "at-search-submit";
-    fallback.value = "Search";
+    fallback.value = t("Search");
     form.appendChild(fallback);
   }
   form.appendChild(toggle);
@@ -1332,8 +1366,8 @@ function prepareDataPage(
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "at-table-search-toggle";
-    toggle.title = "Search table";
-    toggle.setAttribute("aria-label", "Search table");
+    toggle.title = t("Search table");
+    toggle.setAttribute("aria-label", t("Search table"));
     toggle.setAttribute("aria-expanded", "false");
     toggle.addEventListener("click", (event) => {
       event.preventDefault();
@@ -1422,7 +1456,7 @@ function prepareDataPage(
         legend.classList.add("at-data-export-legend");
         const title = document.createElement("span");
         title.className = "at-data-export-title";
-        title.textContent = "Export";
+        title.textContent = t("Export");
         legend.replaceChildren(title);
         if (exportCount) {
           legend.append(document.createTextNode(" "));
@@ -1435,7 +1469,7 @@ function prepareDataPage(
         exportControls.classList.remove("hidden");
         exportControls.hidden = false;
         for (const input of Array.from(exportControls.querySelectorAll<HTMLInputElement>('input[type="submit"][name="export"]'))) {
-          input.title = "Export selected rows";
+          input.title = t("Export selected rows");
         }
       }
     }
@@ -1462,7 +1496,15 @@ function prepareDataPage(
           ),
         )) {
           const name = action.name || "row";
-          action.title = `${name.charAt(0).toUpperCase()}${name.slice(1)} selected rows`;
+          const label =
+            name === "edit"
+              ? t("Edit")
+              : name === "clone"
+                ? t("Clone")
+                : name === "delete"
+                  ? t("Delete")
+                  : name;
+          action.title = `${label} — ${t("Selected rows")}`;
         }
         const selectedCount = keptFieldset.querySelector<HTMLElement>("#selected");
         if (selectedCount) {
@@ -1491,7 +1533,7 @@ function prepareDataPage(
         // inline editor can still enable it; the visible per-cell actions
         // submit through the same endpoint via temporary forms.
         saveInput.classList.add("at-native-hidden");
-        saveInput.value = "Save changes";
+        saveInput.value = t("Save changes");
         saveInput.hidden = true;
         saveInput.tabIndex = -1;
         resultForm.appendChild(saveInput);
@@ -1513,7 +1555,7 @@ function prepareDataPage(
     if (message) {
       message.classList.add("at-data-empty");
       if (/^No rows\.?$/i.test((message.textContent || "").trim())) {
-        message.textContent = "No rows in this table.";
+        message.textContent = t("No rows in this table.");
       }
     }
     return null;
@@ -1549,9 +1591,9 @@ function prepareDataPage(
       if (!cell.id.startsWith("val[")) continue;
       cell.classList.add("at-data-cell");
       if (href) {
-        cell.title = "Click to edit value (Shift+click opens full edit form)";
         cell.setAttribute("data-at-edit-href", href);
         cell.tabIndex = 0;
+        syncEditHint(cell);
       } else {
         cell.removeAttribute("title");
         cell.removeAttribute("data-at-edit-href");
@@ -1749,7 +1791,7 @@ function prepareEditFormPage(content: HTMLElement): boolean {
   for (const select of Array.from(form.querySelectorAll<HTMLSelectElement>("table.layout select"))) {
     for (const option of Array.from(select.options)) {
       if (option.value === "" && !(option.textContent || "").trim()) {
-        option.textContent = "Value";
+        option.textContent = t("Value");
         break;
       }
     }
@@ -1783,7 +1825,7 @@ function prepareCreateTable(content: HTMLElement): void {
     });
     if (innodb) {
       innodb.value = "InnoDB";
-      innodb.textContent = "InnoDB (MySQL default)";
+      innodb.textContent = t("InnoDB (MySQL default)");
     }
     const selected = Array.from(engine.options).some((option) => option.value === engine.value);
     if (innodb && (!engine.value || !selected)) engine.value = "InnoDB";
@@ -1791,8 +1833,9 @@ function prepareCreateTable(content: HTMLElement): void {
   if (!isNewTable) return;
   const hint = document.createElement("p");
   hint.className = "at-create-hint";
-  hint.textContent =
-    "InnoDB is selected by default (MySQL-compatible storage engine). A_I selects the auto-increment column. Add at least one column before saving.";
+  hint.textContent = t(
+    "InnoDB is selected by default (MySQL-compatible storage engine). A_I selects the auto-increment column. Add at least one column before saving.",
+  );
   form.insertBefore(hint, form.firstChild);
   const error = document.createElement("p");
   error.id = "at-create-column-error";
@@ -1811,7 +1854,7 @@ function prepareCreateTable(content: HTMLElement): void {
       if (!hasColumn) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        error.textContent = "Add at least one column name before saving the table.";
+        error.textContent = t("Add at least one column name before saving the table.");
         error.hidden = false;
         inputs[0]?.focus();
       }
@@ -1878,12 +1921,12 @@ function prepareImportPage(content: HTMLElement): void {
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "at-query-expand";
-    toggle.textContent = "Expand full query";
+    toggle.textContent = t("Expand full query");
     toggle.setAttribute("aria-expanded", "false");
     toggle.addEventListener("click", () => {
       const expanded = wrapper.classList.toggle("expanded");
       toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
-      toggle.textContent = expanded ? "Collapse query" : "Expand full query";
+      toggle.textContent = expanded ? t("Collapse query") : t("Expand full query");
     });
     toolbar.appendChild(toggle);
     wrapper.appendChild(toolbar);
@@ -1925,8 +1968,8 @@ function prepareSqlPage(content: HTMLElement): void {
   const queryInput = form.querySelector<HTMLTextAreaElement>('textarea[name="query"]');
   if (queryInput) {
     queryInput.classList.add("at-sql-input");
-    queryInput.placeholder = "Enter SQL command\u2026";
-    queryInput.setAttribute("aria-label", "SQL command");
+    queryInput.placeholder = t("Enter SQL command\u2026");
+    queryInput.setAttribute("aria-label", t("SQL command"));
     if (queryInput.dataset.atSqlInput !== "1") {
       queryInput.dataset.atSqlInput = "1";
       queryInput.addEventListener("keydown", (event) => {
