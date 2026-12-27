@@ -234,7 +234,11 @@ export async function startStaticDemo({ basePath, deepLink = false }) {
       );
     }
     const expectedUrls = new Set([manifestCacheUrl]);
-    const entries = files.map((file) => createAssetEntry(file, baseUrl));
+    const entries = files.map((file) => {
+      const entry = createAssetEntry(file, baseUrl);
+      expectedUrls.add(entry.url);
+      return entry;
+    });
     if (status && entries.length) status.textContent = 'Checking cached assets…';
 
     const cachedChecks = await Promise.all(
