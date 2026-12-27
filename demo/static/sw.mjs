@@ -11,21 +11,55 @@ class DemoPhpCgiWorker extends PhpCgiWebBase {
     super(Promise.resolve({ default: Php84CgiWorker }), { version: '8.4', ...options });
   }
 
+  async _waitForPreloads(php) {
+    const required = [
+      '/preload/www/index.php',
+      '/preload/www/adminer.php',
+      '/preload/www/demo-shim.js',
+      '/preload/www/adminer.js',
+      '/preload/www/adminer.css',
+      '/preload/seed/demo.sqlite',
+    ];
+    const deadline = Date.now() + 20000;
+    for (;;) {
+      const missing = required.filter((path) => !php.FS.analyzePath(path).exists);
+      if (!missing.length) return;
+      if (Date.now() >= deadline) {
+        throw new Error('Timed out waiting for preloaded files: ' + missing.join(', '));
+      }
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  }
+
   async _beforeRequest(php) {
-    await super._beforeRequest(php);
-    const seed = '/preload/seed/demo.sqlite';
-    const persist = '/persist/demo.sqlite';
-    const live = '/preload/www/demo.sqlite';
-    const marker = '/config/demo-seed-version';
-    let version = '';
-    if (php.FS.analyzePath(marker).exists) {
-      version = new TextDecoder().decode(php.FS.readFile(marker)).trim();
+    let stage = 'wait-preloads';
+    try {
+      // php-cgi-wasm 0.2.0 starts FS.createPreloadedFile() asynchronously without
+      // awaiting it; wait for our demo files before touching them.
+      await this._waitForPreloads(php);
+      stage = 'super';
+      await super._beforeRequest(php);
+      const seed = '/preload/seed/demo.sqlite';
+      const persist = '/persist/demo.sqlite';
+      const live = '/preload/www/demo.sqlite';
+      const marker = '/config/demo-seed-version';
+      stage = 'read-marker';
+      let version = '';
+      if (php.FS.analyzePath(marker).exists) {
+        version = new TextDecoder().decode(php.FS.readFile(marker)).trim();
+      }
+      stage = 'seed-persist';
+      if (!php.FS.analyzePath(persist).exists || version !== ASSET_VERSION) {
+        php.FS.writeFile(persist, php.FS.readFile(seed));
+        stage = 'write-marker';
+        php.FS.writeFile(marker, ASSET_VERSION, { encoding: 'utf8' });
+      }
+      stage = 'copy-live';
+      php.FS.writeFile(live, php.FS.readFile(persist));
+    } catch (error) {
+      if (error && typeof error === 'object') error.demoStage = stage;
+      throw error;
     }
-    if (!php.FS.analyzePath(persist).exists || version !== ASSET_VERSION) {
-      php.FS.writeFile(persist, php.FS.readFile(seed));
-      php.FS.writeFile(marker, ASSET_VERSION, { encoding: 'utf8' });
-    }
-    php.FS.writeFile(live, php.FS.readFile(persist));
   }
 
   async _afterRequest(php) {
@@ -35,6 +69,22 @@ class DemoPhpCgiWorker extends PhpCgiWebBase {
       php.FS.writeFile(persist, php.FS.readFile(live));
     }
     await super._afterRequest(php);
+  }
+
+  _errorResponse(request, error) {
+    const details = {};
+    if (error && typeof error === 'object') {
+      for (const key of ['name', 'message', 'code', 'errno', 'demoStage']) {
+        if (error[key] !== undefined) details[key] = String(error[key]);
+      }
+    } else {
+      details.message = String(error);
+    }
+    console.error('php-wasm request failed', details);
+    return new Response(
+      '500: Internal Server Error.\n' + JSON.stringify(details, null, 2) + '\n',
+      { status: 500, headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' } },
+    );
   }
 }
 
