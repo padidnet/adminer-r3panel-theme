@@ -46,17 +46,18 @@ export async function startStaticDemo({ basePath, deepLink = false }) {
       throw new Error('This demo requires browser Cache Storage support.');
     }
     const baseUrl = new URL(basePath, location.origin);
-    const manifestResponse = await fetch(new URL('static/manifest.json', baseUrl), {
-      cache: 'no-store',
-    });
+    const manifestUrl = new URL('static/manifest.json', baseUrl).href;
+    const manifestResponse = await fetch(manifestUrl, { cache: 'no-store' });
     if (!manifestResponse.ok) {
       throw new Error(`Could not load the demo manifest (HTTP ${manifestResponse.status})`);
     }
+    const manifestCopy = manifestResponse.clone();
     const manifest = await manifestResponse.json();
     const files = Array.isArray(manifest.files) ? manifest.files : [];
     const total = files.reduce((sum, file) => sum + Number(file.bytes || 0), 0);
     const cacheName = PREFETCH_CACHE_PREFIX + manifest.version;
     const cache = await caches.open(cacheName);
+    await cache.put(manifestUrl, manifestCopy);
     let loaded = 0;
     setProgress(0, total);
 
@@ -83,6 +84,19 @@ export async function startStaticDemo({ basePath, deepLink = false }) {
     }
     setProgress(Math.max(loaded, total), total);
 
+    // Cache the small demo shell too, so later visits and offline reloads are
+    // served entirely by the service worker instead of GitHub Pages.
+    for (const path of ['index.html', '404.html', 'bootstrap.js']) {
+      const url = new URL(path, baseUrl).href;
+      if (await cache.match(url)) continue;
+      try {
+        const response = await fetch(url, { cache: 'no-store' });
+        if (response.ok) await cache.put(url, response);
+      } catch {
+        // The shell cache is an offline optimization; keep going if one file fails.
+      }
+    }
+
     const oldCaches = (await caches.keys()).filter(
       (name) => name.startsWith(PREFETCH_CACHE_PREFIX) && name !== cacheName,
     );
@@ -90,11 +104,24 @@ export async function startStaticDemo({ basePath, deepLink = false }) {
 
     status.textContent = 'Starting PHP runtime…';
     detail.textContent = 'Initializing the in-browser PHP 8.4 server and Adminer.';
-    const registration = await navigator.serviceWorker.register(
-      new URL('sw.mjs', baseUrl).href,
-      { scope: basePath, type: 'module' },
-    );
-    await navigator.serviceWorker.ready;
+    let registration = navigator.serviceWorker.controller
+      ? await navigator.serviceWorker.getRegistration(basePath)
+      : null;
+    if (!registration || !registration.active) {
+      registration = await navigator.serviceWorker.register(
+        new URL('sw.mjs', baseUrl).href,
+        { scope: basePath, type: 'module' },
+      );
+    } else if (navigator.onLine) {
+      // Revalidate the worker on root visits so deployments are picked up;
+      // Adminer's own requests stay local through the active service worker.
+      try {
+        await registration.update();
+      } catch {
+        // Offline or transient update failures keep the active worker usable.
+      }
+    }
+    registration = (await navigator.serviceWorker.ready) || registration;
     await waitForActiveWorker(registration);
 
     if (deepLink) {

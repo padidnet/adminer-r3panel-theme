@@ -3,7 +3,8 @@ import Php84CgiWorker from './vendor/php-cgi-wasm/php8.4-cgi-worker.mjs';
 
 const ASSET_VERSION = '__ASSET_VERSION__';
 const baseUrl = new URL('./', import.meta.url);
-const prefix = new URL('./', self.location.href).pathname + 'app/';
+const scopePath = new URL('./', self.location.href).pathname;
+const prefix = scopePath + 'app/';
 const assetUrl = (path) => new URL(path + '?v=' + ASSET_VERSION, baseUrl).href;
 const PREFETCH_CACHE_PREFIX = 'adminer-demo-prefetch-';
 
@@ -18,6 +19,15 @@ globalThis.fetch = async (input, init) => {
     const cache = await prefetchCache;
     const cached = await cache.match(request.url);
     if (cached) return cached;
+    const response = await networkFetch(input, init);
+    if (response.ok && request.url.includes('?v=' + ASSET_VERSION)) {
+      try {
+        await cache.put(request.url, response.clone());
+      } catch {
+        // A cache write failure should not prevent the runtime from loading.
+      }
+    }
+    return response;
   }
   return networkFetch(input, init);
 };
@@ -147,6 +157,26 @@ const resultPattern = new RegExp(
 self.addEventListener('install', (event) => php.handleInstallEvent(event));
 self.addEventListener('activate', (event) => php.handleActivateEvent(event));
 self.addEventListener('message', (event) => php.handleMessageEvent(event));
+async function serveCachedDemoFile(request, url) {
+  const cache = await prefetchCache;
+  const indexUrl = new URL('index.html', baseUrl).href;
+  const key =
+    url.pathname === scopePath || url.pathname === scopePath + 'index.html'
+      ? indexUrl
+      : url.href;
+  const cached = (await cache.match(key)) || (await cache.match(url.href));
+  if (cached) return cached;
+  const response = await networkFetch(request);
+  if (response.ok && response.type === 'basic') {
+    try {
+      await cache.put(key, response.clone());
+    } catch {
+      // The fallback response is still usable even when caching is unavailable.
+    }
+  }
+  return response;
+}
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method === 'GET' && resultPattern.test(url.pathname)) {
@@ -163,6 +193,18 @@ self.addEventListener('fetch', (event) => {
             }),
         ),
     );
+    return;
+  }
+  // Keep every demo-owned request off the GitHub network once the worker is
+  // active: Adminer routes go to the local PHP-WASM runtime, and shell/assets
+  // are served from Cache Storage.
+  if (
+    event.request.method === 'GET' &&
+    url.origin === self.location.origin &&
+    url.pathname.startsWith(scopePath) &&
+    !url.pathname.startsWith(prefix)
+  ) {
+    event.respondWith(serveCachedDemoFile(event.request, url));
     return;
   }
   php.handleFetchEvent(event);
