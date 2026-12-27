@@ -3163,7 +3163,7 @@ body.at-sidebar-collapsed .at-sidebar {
 }
 
 .at-data-workspace .at-data-grid-wrap {
-  max-height: calc(100vh - 330px);
+  max-height: max(320px, calc(100vh - 330px));
   margin: 0;
   overflow: auto;
   border: 0;
