@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adminer Theme Config Fixture</title>
+  <link rel="stylesheet" href="/adminer.css">
+</head>
+<body>
+<div id="content">
+  <div id="breadcrumb"><span>Demo database</span></div>
+  <p class="message">Configuration fixture</p>
+</div>
+<div id="menu">
+  <p class="links"><a href="index.php?sql=">SQL command</a></p>
+</div>
+<div id="foot">
+  <ul id="tables">
+    <li>
+      <a href="index.php?select=customers" class="select">customers</a>
+      <a href="index.php?table=customers" class="structure">customers</a>
+    </li>
+  </ul>
+  <form method="get"><select name="db"><option value="demo" selected>demo</option></select></form>
+  <form method="get"><select name="lang"><option value="en">English</option></select></form>
+  <div class="logout"><span>demo</span></div>
+</div>
+<script>
+window.AdminerThemeConfig = {
+  brand: { title: "Config Fixture", subtitle: "Configured sidebar" },
+  sidebarDefault: "collapsed",
+  density: "spacious",
+  defaultTheme: "light",
+  hiddenSections: ["server-links", "sql-history", "kill", "db-checkboxes", "drop-database"],
+  tokens: { primary: "#123456" }
+};
+</script>
+<script src="/adminer.js"></script>
+</body>
+</html>

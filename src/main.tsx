@@ -5,6 +5,8 @@ import { brandFavicon, initThemeConfig } from "./config";
 import { initI18n } from "./i18n";
 import { AdminerApp } from "./App";
 import { prepareModel } from "./adapter";
+import { announce, ensureLiveRegion } from "./a11y";
+import { t } from "./i18n";
 import {
   capturePageNonce,
   eligibleLink,
@@ -46,6 +48,7 @@ function finishNavigation(seq: number): void {
 function softNavigate(url: string, opts: { push?: boolean; scroll?: number } = {}): void {
   const seq = ++navSeq;
   document.documentElement.classList.add("at-navigating");
+  announce(t("Loading page\u2026"));
   fetchPage(url)
     .then((page) => {
       if (seq !== navSeq) return;
@@ -97,9 +100,13 @@ function softNavigate(url: string, opts: { push?: boolean; scroll?: number } = {
       executeBodyScripts();
       mountShell();
       window.scrollTo(0, typeof opts.scroll === "number" ? opts.scroll : 0);
+      announce(document.title ? t("Page loaded: {title}", { title: document.title }) : t("Page loaded"));
     })
     .catch(() => {
-      if (seq === navSeq) location.href = url;
+      if (seq === navSeq) {
+        announce(t("Navigation failed"));
+        location.href = url;
+      }
     })
     .finally(() => finishNavigation(seq));
 }
@@ -173,6 +180,7 @@ function installFavicon(): void {
 function boot(): void {
   initI18n();
   installFavicon();
+  ensureLiveRegion();
   markBaseGlobalsReady();
   mountShell();
 }

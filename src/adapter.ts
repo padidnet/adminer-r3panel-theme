@@ -1,5 +1,7 @@
 import { t } from "./i18n";
 import { fetchPage } from "./nav";
+import { announce, copyText } from "./a11y";
+import { isSectionHidden } from "./config";
 import type {
   ActionLink,
   AdminerModel,
@@ -1134,12 +1136,25 @@ function setupDataCellNavigation(
     return true;
   };
 
+  let pointerDown: { x: number; y: number; pointerType: string } | null = null;
+  table.addEventListener("pointerdown", (event) => {
+    pointerDown = { x: event.clientX, y: event.clientY, pointerType: event.pointerType };
+  });
+  table.addEventListener("pointercancel", () => {
+    pointerDown = null;
+  });
   table.addEventListener("click", (event) => {
+    const start = pointerDown;
+    pointerDown = null;
     const target = event.target instanceof Element ? event.target : null;
     const cell = target?.closest<HTMLTableCellElement>("td.at-data-cell");
     if (!cell || !target || !cell.hasAttribute("data-at-edit-href")) return;
     if (target.closest("a, button, input, select, textarea, label")) return;
-    if (window.getSelection && String(window.getSelection()).length) return;
+    const moved = start ? Math.hypot(event.clientX - start.x, event.clientY - start.y) : 0;
+    // A drag/long-press is a text-selection gesture, not a tap-to-edit.
+    if (moved > 8) return;
+    const selection = window.getSelection?.();
+    if (selection && !selection.isCollapsed && String(selection).length) return;
     // Native Ctrl/Cmd-click is handled by Adminer's own tableClick/selectClick.
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.shiftKey) {
@@ -1196,6 +1211,488 @@ function setupDataCellNavigation(
 function stripAdminerEvents(el: Element): void {
   for (const attr of Array.from(el.attributes)) {
     if (attr.name.startsWith("data-on")) el.removeAttribute(attr.name);
+  }
+}
+
+
+interface DataColumnMeta {
+  label: string;
+  typeText: string;
+}
+
+function readDataColumnMeta(headerRow: HTMLTableRowElement | null): DataColumnMeta[] {
+  if (!headerRow) return [];
+  return Array.from(headerRow.children).map((child) => {
+    if (!(child instanceof HTMLElement)) return { label: "", typeText: "" };
+    const clone = child.cloneNode(true) as HTMLElement;
+    for (const hidden of Array.from(clone.querySelectorAll(".column"))) hidden.remove();
+    const labelled = clone.querySelector<HTMLElement>("[title]");
+    const title = (
+      labelled?.getAttribute("title") ||
+      clone.getAttribute("title") ||
+      ""
+    ).toLowerCase();
+    const label = (clone.textContent || "").replace(/\s+/g, " ").trim();
+    return { label, typeText: `${label} ${title}`.toLowerCase() };
+  });
+}
+
+function formatByteCount(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes >= 10240 ? 0 : 1)} KiB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
+}
+
+function statusTone(value: string): "good" | "warn" | "danger" | "info" | "neutral" {
+  const lower = value.toLowerCase();
+  if (/^(completed|complete|active|enabled|success|shipped|paid|approved|done|pro|enterprise)$/.test(lower)) return "good";
+  if (/^(pending|processing|queued|draft|warning|warn|trial|free)$/.test(lower)) return "warn";
+  if (/^(cancelled|canceled|failed|error|disabled|inactive|rejected|blocked)$/.test(lower)) return "danger";
+  if (/^(open|new|info|review|scheduled)$/.test(lower)) return "info";
+  return "neutral";
+}
+
+function tsvCell(value: string): string {
+  return value.replace(/[\t\r\n]+/g, " ").trim();
+}
+
+function cellCopyValue(cell: HTMLTableCellElement): string {
+  if (cell.dataset.atCopyValue !== undefined) return cell.dataset.atCopyValue;
+  const clone = cell.cloneNode(true) as HTMLElement;
+  for (const extra of Array.from(
+    clone.querySelectorAll("button, .at-json-pretty, .at-inline-actions, .at-text-toggle"),
+  )) {
+    extra.remove();
+  }
+  if (clone.classList.contains("at-value-empty")) return "";
+  if (clone.classList.contains("at-value-null")) return "NULL";
+  return (clone.textContent || "").trim();
+}
+
+function copyGlyphButton(className: string, label: string): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.tabIndex = -1;
+  button.className = className;
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.innerHTML =
+    '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<rect x="5" y="5" width="8" height="8" rx="1.5"></rect>' +
+    '<path d="M3.5 10.5A1.5 1.5 0 0 1 2 9V3.5A1.5 1.5 0 0 1 3.5 2H9a1.5 1.5 0 0 1 1.5 1.5"></path>' +
+    "</svg>";
+  return button;
+}
+
+function enhanceDataCell(cell: HTMLTableCellElement, meta?: DataColumnMeta): void {
+  if (cell.dataset.atEnhanced === "1") return;
+  cell.dataset.atEnhanced = "1";
+
+  // Adminer auto-linkifies URL/email-looking values. Keep foreign-key links
+  // (relative Adminer URLs) clickable, but neutralize raw mailto/http values.
+  for (const anchor of Array.from(cell.querySelectorAll<HTMLAnchorElement>("a[href]"))) {
+    const href = anchor.getAttribute("href") || "";
+    if (/^(mailto:|https?:\/\/|\/\/)/i.test(href)) {
+      const fragment = document.createDocumentFragment();
+      while (anchor.firstChild) fragment.appendChild(anchor.firstChild);
+      anchor.replaceWith(fragment);
+    }
+  }
+
+  const rawTrim = (cell.textContent || "").trim();
+  const metaText = meta?.typeText || "";
+  const label = meta?.label || "";
+  const existingValue = cell.dataset.value;
+  let copyValue = rawTrim;
+  let skipCopyCache = false;
+
+  const nullElement = cell.querySelector<HTMLElement>("i");
+  const isNull = Boolean(
+    nullElement && (nullElement.textContent || "").trim().toUpperCase() === "NULL",
+  );
+
+  if (isNull) {
+    cell.classList.add("at-value-null");
+    copyValue = "NULL";
+    if (cell.dataset.value === undefined) cell.dataset.value = "";
+  } else if (
+    rawTrim === "" &&
+    !cell.querySelector("input, textarea, select, button")
+  ) {
+    cell.classList.add("at-value-empty");
+    const mark = document.createElement("span");
+    mark.className = "at-empty-mark";
+    mark.textContent = "\u2205";
+    mark.title = t("Empty string");
+    mark.setAttribute("aria-label", t("Empty string"));
+    cell.replaceChildren(mark);
+    copyValue = "";
+    if (cell.dataset.value === undefined) cell.dataset.value = "";
+  } else if (!cell.querySelector("input, textarea, select")) {
+    const valueForEdit = existingValue ?? rawTrim;
+    const isBool =
+      /\bbool(ean)?\b|tinyint\(1\)/.test(metaText) || /^(is|has)_/.test(label.toLowerCase());
+    const valueLower = rawTrim.toLowerCase();
+    const isBoolValue =
+      isBool && /^(0|1|true|false|yes|no)$/.test(valueLower);
+    const isStatusColumn = /\benum\b/.test(metaText) || /^(status|state|tier)$/i.test(label);
+    const isStatusValue =
+      isStatusColumn &&
+      rawTrim.length > 0 &&
+      rawTrim.length <= 28 &&
+      !/\s{2,}|\n/.test(rawTrim) &&
+      !cell.querySelector("a");
+    const blobMatch = /^(\d+)\s+bytes?$/i.exec(rawTrim);
+    let parsedJson: unknown = null;
+    let isJson = false;
+    if (
+      (/\bjson\b/.test(metaText) || Boolean(cell.querySelector("code.jush-json")) || /^[\[{]/.test(rawTrim)) &&
+      (rawTrim.startsWith("{") || rawTrim.startsWith("["))
+    ) {
+      try {
+        parsedJson = JSON.parse(rawTrim);
+        isJson = true;
+      } catch {
+        isJson = false;
+      }
+    }
+
+    if (isBoolValue) {
+      cell.classList.add("at-value-bool");
+      const truthy = valueLower === "1" || valueLower === "true" || valueLower === "yes";
+      const pill = document.createElement("span");
+      pill.className = `at-bool-pill ${truthy ? "at-bool-true" : "at-bool-false"}`;
+      pill.textContent = truthy ? "true" : "false";
+      cell.replaceChildren(pill);
+      copyValue = rawTrim;
+      if (cell.dataset.value === undefined) cell.dataset.value = valueForEdit;
+    } else if (blobMatch) {
+      const bytes = Number(blobMatch[1]);
+      cell.classList.add("at-value-blob");
+      const pill = document.createElement("span");
+      pill.className = "at-blob-pill";
+      pill.textContent = formatByteCount(bytes);
+      pill.title = t("{count} bytes", { count: bytes });
+      const downloadLink = cell.querySelector<HTMLAnchorElement>('a[href*="download="]');
+      if (downloadLink) {
+        downloadLink.replaceChildren(pill);
+        cell.replaceChildren(downloadLink);
+      } else {
+        cell.replaceChildren(pill);
+      }
+      copyValue = rawTrim;
+      if (cell.dataset.value === undefined) cell.dataset.value = valueForEdit;
+    } else if (isStatusValue) {
+      cell.classList.add("at-value-status");
+      const badge = document.createElement("span");
+      badge.className = "at-status-badge";
+      badge.dataset.tone = statusTone(rawTrim);
+      badge.textContent = rawTrim;
+      cell.replaceChildren(badge);
+      copyValue = rawTrim;
+      if (cell.dataset.value === undefined) cell.dataset.value = valueForEdit;
+    } else if (isJson && parsedJson !== null) {
+      cell.classList.add("at-value-json");
+      const source = document.createElement("span");
+      source.className = "at-json-source";
+      while (cell.firstChild) source.appendChild(cell.firstChild);
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "at-value-action at-json-toggle";
+      toggle.textContent = "{ }";
+      toggle.title = t("Expand JSON");
+      toggle.setAttribute("aria-label", t("Expand JSON"));
+      toggle.setAttribute("aria-expanded", "false");
+      const pretty = document.createElement("pre");
+      pretty.className = "at-json-pretty";
+      pretty.textContent = JSON.stringify(parsedJson, null, 2);
+      toggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const expanded = cell.classList.toggle("at-json-expanded");
+        toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+        const labelText = expanded ? t("Collapse JSON") : t("Expand JSON");
+        toggle.title = labelText;
+        toggle.setAttribute("aria-label", labelText);
+      });
+      cell.replaceChildren(source, toggle, pretty);
+      copyValue = rawTrim;
+      if (cell.dataset.value === undefined) cell.dataset.value = valueForEdit;
+    } else {
+      const truncatedLink = cell.querySelector<HTMLAnchorElement>(
+        'a[data-onclick*="selectLoadText"], a[href*="text_length="]',
+      );
+      const lineCount = rawTrim.split("\n").length;
+      const looksLikeUrlOrEmail =
+        /^https?:\/\//i.test(rawTrim) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawTrim);
+      if (truncatedLink) {
+        cell.classList.add("at-value-long", "at-value-truncated");
+        const expand = document.createElement("button");
+        expand.type = "button";
+        expand.className = "at-value-action at-text-toggle";
+        expand.textContent = t("More");
+        expand.title = t("Show full value");
+        expand.setAttribute("aria-label", t("Show full value"));
+        expand.setAttribute("aria-expanded", "false");
+        expand.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          expand.disabled = true;
+          expand.textContent = t("Loading\u2026");
+          const url = new URL(location.href);
+          url.searchParams.set("text_length", "");
+          void fetch(url.href, { credentials: "same-origin" })
+            .then((response) => (response.ok ? response.text() : Promise.reject(new Error("HTTP " + response.status))))
+            .then((html) => {
+              const doc = new DOMParser().parseFromString(html, "text/html");
+              const fresh = cell.id ? doc.getElementById(cell.id) : null;
+              const fullText = fresh ? (fresh.textContent || "").trim() : "";
+              if (!fullText) throw new Error("full value unavailable");
+              const copyChild = cell.querySelector(".at-copy-cell");
+              cell.replaceChildren(document.createTextNode(fullText));
+              if (copyChild) cell.appendChild(copyChild);
+              cell.classList.remove("at-value-truncated", "at-value-long");
+              cell.removeAttribute("data-at-copy-value");
+              cell.dataset.atCopyValue = fullText;
+              announce(t("Full value loaded"));
+            })
+            .catch(() => {
+              expand.disabled = false;
+              expand.textContent = t("More");
+              announce(t("Could not load full value"));
+            });
+        });
+        truncatedLink.replaceWith(expand);
+        skipCopyCache = true;
+      } else if (
+        !looksLikeUrlOrEmail &&
+        !cell.querySelector("a, button") &&
+        (rawTrim.length > 64 || lineCount > 2)
+      ) {
+        cell.classList.add("at-value-long");
+        const textWrap = document.createElement("span");
+        textWrap.className = "at-cell-text";
+        while (cell.firstChild) textWrap.appendChild(cell.firstChild);
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "at-value-action at-text-toggle";
+        toggle.textContent = t("More");
+        toggle.title = t("Show full value");
+        toggle.setAttribute("aria-label", t("Show full value"));
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const expanded = cell.classList.toggle("at-text-expanded");
+          toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+          toggle.textContent = expanded ? t("Less") : t("More");
+          const labelText = expanded ? t("Show less") : t("Show full value");
+          toggle.title = labelText;
+          toggle.setAttribute("aria-label", labelText);
+        });
+        cell.replaceChildren(textWrap, toggle);
+        copyValue = rawTrim;
+          skipCopyCache = true;
+        if (cell.dataset.value === undefined) cell.dataset.value = valueForEdit;
+      }
+    }
+  }
+
+  if (!skipCopyCache) cell.dataset.atCopyValue = copyValue;
+
+  const copyButton = copyGlyphButton("at-cell-action at-copy-cell", t("Copy cell value"));
+  copyButton.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    void copyText(cellCopyValue(cell)).then((ok) => {
+      announce(ok ? t("Copied cell value") : t("Copy failed"));
+    });
+  });
+  cell.appendChild(copyButton);
+}
+
+function rowDataCells(row: HTMLTableRowElement): HTMLTableCellElement[] {
+  return Array.from(row.children).filter(
+    (cell): cell is HTMLTableCellElement =>
+      cell instanceof HTMLTableCellElement && cell.id.startsWith("val["),
+  );
+}
+
+function rowToTsv(row: HTMLTableRowElement): string {
+  return rowDataCells(row).map((cell) => tsvCell(cellCopyValue(cell))).join("\t");
+}
+
+function installDataGridControls(
+  table: HTMLTableElement,
+  headerRow: HTMLTableRowElement | null,
+  rows: HTMLTableRowElement[],
+  headerMeta: DataColumnMeta[],
+  resultForm: HTMLFormElement,
+  hiddenColumns: Set<number>,
+): void {
+  const firstRow = rows[0];
+  if (!headerRow || !firstRow) return;
+  const firstRowCells = Array.from(firstRow.children);
+  const dataIndexes: number[] = [];
+  firstRowCells.forEach((cell, index) => {
+    if (cell instanceof HTMLTableCellElement && cell.id.startsWith("val[")) dataIndexes.push(index);
+  });
+  const headers = Array.from(headerRow.children);
+  const colElements: HTMLTableColElement[] = [];
+  const dataColumns = dataIndexes.map((childIndex, order) => ({
+    childIndex,
+    label: headerMeta[childIndex]?.label || headers[childIndex]?.textContent?.trim() || t("Column {number}", { number: order + 1 }),
+  }));
+
+  const wrap = table.closest<HTMLElement>(".scrollable");
+  const toolbar = document.createElement("div");
+  toolbar.className = "at-data-toolbar";
+  const hasRowSelection = Boolean(resultForm.querySelector('input[name="check[]"]'));
+  let copySelected: HTMLButtonElement | null = null;
+
+  if (hasRowSelection) {
+    copySelected = document.createElement("button");
+    copySelected.type = "button";
+    copySelected.className = "at-copy-selected";
+    copySelected.textContent = t("Copy selected as TSV");
+    copySelected.title = t("Copy selected rows as tab-separated values");
+    copySelected.disabled = true;
+    const syncSelected = () => {
+      if (copySelected) {
+        copySelected.disabled = !resultForm.querySelector('input[name="check[]"]:checked');
+      }
+    };
+    copySelected.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const selectedRows = Array.from(
+        resultForm.querySelectorAll<HTMLInputElement>('input[name="check[]"]:checked'),
+      )
+        .map((input) => input.closest<HTMLTableRowElement>("tr"))
+        .filter((row): row is HTMLTableRowElement => Boolean(row));
+      if (!selectedRows.length) return;
+      const headerLabels = dataColumns.map((column) => tsvCell(column.label));
+      const lines = [headerLabels.join("\t"), ...selectedRows.map((row) => rowToTsv(row))];
+      void copyText(lines.join("\n")).then((ok) => {
+        announce(ok ? t("Copied selected rows as TSV") : t("Copy failed"));
+      });
+    });
+    resultForm.addEventListener("change", syncSelected);
+    toolbar.appendChild(copySelected);
+  }
+
+  if (dataColumns.length) {
+    const details = document.createElement("details");
+    details.className = "at-columns-menu";
+    const summary = document.createElement("summary");
+    summary.textContent = t("Columns");
+    summary.title = t("Show or hide columns");
+    const panel = document.createElement("div");
+    panel.className = "at-columns-panel";
+    for (const column of dataColumns) {
+      const label = document.createElement("label");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = true;
+      checkbox.value = String(column.childIndex);
+      checkbox.setAttribute("aria-label", t("Show column {name}", { name: column.label }));
+      checkbox.addEventListener("change", () => {
+        const hide = !checkbox.checked;
+        if (hide) hiddenColumns.add(column.childIndex);
+        else hiddenColumns.delete(column.childIndex);
+        headerRow.children[column.childIndex]?.classList.toggle("at-col-hidden", hide);
+        colElements[column.childIndex]?.classList.toggle("at-col-hidden", hide);
+        for (const row of rows) {
+          row.children[column.childIndex]?.classList.toggle("at-col-hidden", hide);
+        }
+      });
+      const text = document.createElement("span");
+      text.textContent = column.label;
+      label.append(checkbox, text);
+      panel.appendChild(label);
+    }
+    details.append(summary, panel);
+    toolbar.appendChild(details);
+  }
+
+  const spacer = document.createElement("span");
+  spacer.className = "at-toolbar-spacer";
+  toolbar.appendChild(spacer);
+  if (wrap?.parentNode) wrap.parentNode.insertBefore(toolbar, wrap);
+  else table.parentNode?.insertBefore(toolbar, table);
+
+  // Column resize handles. Sizing starts from measured widths so nothing jumps.
+  const headerCells = Array.from(headerRow.children).filter(
+    (cell): cell is HTMLTableCellElement => cell instanceof HTMLTableCellElement,
+  );
+  if (headerCells.length) {
+    const colgroup = document.createElement("colgroup");
+    const cols = headerCells.map(() => {
+      const col = document.createElement("col");
+      colgroup.appendChild(col);
+      colElements.push(col);
+      return col;
+    });
+    table.insertBefore(colgroup, table.firstChild);
+    let widths: number[] | null = null;
+    let tableWidth = 0;
+    const ensureWidths = () => {
+      if (widths) return;
+      widths = headerCells.map((cell) => Math.max(48, Math.round(cell.getBoundingClientRect().width)));
+      tableWidth = widths.reduce((sum, value) => sum + value, 0);
+      table.style.tableLayout = "fixed";
+      table.style.width = `${tableWidth}px`;
+      cols.forEach((col, index) => {
+        col.style.width = `${widths![index]}px`;
+      });
+    };
+    const setColumnWidth = (index: number, nextWidth: number) => {
+      ensureWidths();
+      if (!widths) return;
+      const width = Math.max(56, Math.round(nextWidth));
+      const delta = width - widths[index];
+      widths[index] = width;
+      cols[index].style.width = `${width}px`;
+      tableWidth += delta;
+      table.style.width = `${Math.max(tableWidth, 160)}px`;
+    };
+    for (const [index, headerCell] of headerCells.entries()) {
+      if (headerCell.classList.contains("check") || headerCell.classList.contains("at-row-actions-head")) continue;
+      const resizer = document.createElement("span");
+      resizer.className = "at-col-resizer";
+      resizer.tabIndex = 0;
+      resizer.setAttribute("role", "separator");
+      resizer.setAttribute("aria-orientation", "vertical");
+      resizer.setAttribute("aria-label", t("Resize column {name}", { name: headerMeta[index]?.label || String(index + 1) }));
+      resizer.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        ensureWidths();
+        const startX = event.clientX;
+        const startWidth = widths?.[index] ?? headerCell.getBoundingClientRect().width;
+        table.classList.add("at-resizing");
+        const onMove = (moveEvent: PointerEvent) => {
+          setColumnWidth(index, startWidth + (moveEvent.clientX - startX));
+        };
+        const onUp = () => {
+          table.classList.remove("at-resizing");
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      });
+      resizer.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        event.stopPropagation();
+        ensureWidths();
+        const currentWidth = widths?.[index] ?? headerCell.getBoundingClientRect().width;
+        setColumnWidth(index, currentWidth + (event.key === "ArrowRight" ? 12 : -12));
+      });
+      headerCell.appendChild(resizer);
+    }
   }
 }
 
@@ -1563,11 +2060,17 @@ function prepareDataPage(
 
   table.classList.add("at-data-grid");
   const hasRowSelection = Boolean(resultForm.querySelector('input[name="check[]"]'));
+  table.dataset.atHasCheck = hasRowSelection ? "1" : "0";
   if (!hasRowSelection) table.classList.add("at-no-check");
   const wrap = table.closest<HTMLElement>(".scrollable");
   wrap?.classList.add("at-data-grid-wrap");
+  const headerRow = table.querySelector<HTMLTableRowElement>("thead tr");
+  const headerMeta = readDataColumnMeta(headerRow);
+  const hiddenColumns = new Set<number>();
   const rows = Array.from(table.querySelectorAll<HTMLTableRowElement>("tbody tr"));
   const decorateDataRow = (row: HTMLTableRowElement): void => {
+    if (row.dataset.atDecorated === "1") return;
+    row.dataset.atDecorated = "1";
     if (!hasRowSelection) {
       for (const input of Array.from(
         row.querySelectorAll<HTMLInputElement>('input[name="check[]"], input#all-page'),
@@ -1579,10 +2082,17 @@ function prepareDataPage(
     if (checkboxCell) checkboxCell.classList.add("at-check-cell");
     const edit = row.querySelector<HTMLAnchorElement>("a.edit");
     const href = edit?.getAttribute("href") || "";
-    for (const cell of Array.from(row.children)) {
+    let firstData = true;
+    const cells = Array.from(row.children);
+    for (const [childIndex, cell] of cells.entries()) {
       if (!(cell instanceof HTMLTableCellElement)) continue;
       if (!cell.id.startsWith("val[")) continue;
       cell.classList.add("at-data-cell");
+      if (hiddenColumns.has(childIndex)) cell.classList.add("at-col-hidden");
+      if (firstData) {
+        cell.classList.add("at-sticky-first");
+        firstData = false;
+      }
       if (href) {
         cell.setAttribute("data-at-edit-href", href);
         cell.tabIndex = 0;
@@ -1592,9 +2102,21 @@ function prepareDataPage(
         cell.removeAttribute("data-at-edit-href");
         cell.removeAttribute("tabindex");
       }
+      enhanceDataCell(cell, headerMeta[childIndex]);
     }
+    const actionCell = document.createElement("td");
+    actionCell.className = "at-row-actions";
+    const copyRow = copyGlyphButton("at-copy-row", t("Copy row as TSV"));
+    copyRow.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      void copyText(rowToTsv(row)).then((ok) => {
+        announce(ok ? t("Copied row as TSV") : t("Copy failed"));
+      });
+    });
+    actionCell.appendChild(copyRow);
+    row.appendChild(actionCell);
   };
-  const headerRow = table.querySelector<HTMLTableRowElement>("thead tr");
   rows.forEach((row) => decorateDataRow(row));
   if (headerRow && rows[0]) {
     const headerCells = Array.from(headerRow.children);
@@ -1608,7 +2130,18 @@ function prepareDataPage(
         }
       }
     });
+    const actionHead = document.createElement("th");
+    actionHead.className = "at-row-actions-head";
+    actionHead.scope = "col";
+    actionHead.setAttribute("aria-label", t("Row actions"));
+    headerRow.appendChild(actionHead);
+    const firstDataIndex = dataCells.findIndex(
+      (cell) => cell instanceof HTMLTableCellElement && cell.id.startsWith("val["),
+    );
+    const firstHeader = firstDataIndex >= 0 ? headerRow.children[firstDataIndex] : null;
+    if (firstHeader instanceof HTMLElement) firstHeader.classList.add("at-sticky-first");
   }
+  installDataGridControls(table, headerRow, rows, headerMeta, resultForm, hiddenColumns);
   setupDataCellNavigation(table, resultForm, navigate);
 
   const totalRows = Math.max(parsedTotalRows ?? rows.length, rows.length);
@@ -1915,6 +2448,99 @@ function prepareImportPage(content: HTMLElement): void {
   }
 }
 
+
+function prepareLoginForm(content: HTMLElement): void {
+  const form =
+    content.querySelector<HTMLFormElement>("form#login") ||
+    content.querySelector<HTMLFormElement>(
+      'form:has(input[name="auth[username]"]), form:has(input[name="auth[password]"])',
+    ) ||
+    content.querySelector<HTMLFormElement>("form[method='post']");
+  if (!form) return;
+
+  const errorEl = content.querySelector<HTMLElement>(".error, .message");
+  if (errorEl) {
+    errorEl.setAttribute("role", "alert");
+    if (!errorEl.id) errorEl.id = "at-login-error";
+  } else if (form.querySelector(".error")) {
+    const inlineError = form.querySelector<HTMLElement>(".error");
+    inlineError?.setAttribute("role", "alert");
+  }
+  const errorId = errorEl?.id || "";
+
+  const password = form.querySelector<HTMLInputElement>(
+    'input[name="auth[password]"], input[type="password"]',
+  );
+  if (password) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "at-password-field";
+    password.parentNode?.insertBefore(wrapper, password);
+    wrapper.appendChild(password);
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "at-password-toggle";
+    toggle.textContent = t("Show");
+    toggle.title = t("Show password");
+    toggle.setAttribute("aria-label", t("Show password"));
+    toggle.setAttribute("aria-pressed", "false");
+    toggle.addEventListener("click", (event) => {
+      event.preventDefault();
+      const showing = password.type === "text";
+      password.type = showing ? "password" : "text";
+      const label = showing ? t("Show password") : t("Hide password");
+      toggle.textContent = showing ? t("Show") : t("Hide");
+      toggle.title = label;
+      toggle.setAttribute("aria-label", label);
+      toggle.setAttribute("aria-pressed", showing ? "false" : "true");
+      password.focus();
+    });
+    wrapper.appendChild(toggle);
+
+    const capsHint = document.createElement("div");
+    capsHint.className = "at-capslock-hint";
+    capsHint.setAttribute("role", "status");
+    capsHint.setAttribute("aria-live", "polite");
+    capsHint.hidden = true;
+    capsHint.textContent = t("Caps Lock is on");
+    wrapper.parentNode?.insertBefore(capsHint, wrapper.nextSibling);
+
+    const syncCaps = (event: KeyboardEvent) => {
+      const caps = typeof event.getModifierState === "function" && event.getModifierState("CapsLock");
+      capsHint.hidden = !caps;
+    };
+    password.addEventListener("keydown", syncCaps);
+    password.addEventListener("keyup", syncCaps);
+    password.addEventListener("blur", () => {
+      capsHint.hidden = true;
+    });
+  }
+
+  for (const field of Array.from(
+    form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea"),
+  )) {
+    if (field.type === "hidden" || field.type === "submit") continue;
+    if (!field.hasAttribute("aria-label") && !field.hasAttribute("aria-labelledby")) {
+      const label = field.closest("label");
+      if (label) {
+        if (!field.id) field.id = `at-login-field-${Math.random().toString(36).slice(2, 8)}`;
+        const span = label.querySelector("span");
+        if (span && !span.id) span.id = `${field.id}-label`;
+        if (span) field.setAttribute("aria-labelledby", span.id);
+      } else if (field.name) {
+        field.setAttribute("aria-label", field.name.replace(/^auth\[|\]$/g, ""));
+      }
+    }
+    if (errorId) {
+      const described = (field.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+      if (!described.includes(errorId)) {
+        described.push(errorId);
+        field.setAttribute("aria-describedby", described.join(" "));
+      }
+    }
+  }
+}
+
 function prepareSqlPage(content: HTMLElement): void {
   const params = new URLSearchParams(location.search);
   if (!params.has("sql") || params.has("import")) return;
@@ -1938,7 +2564,8 @@ function prepareSqlPage(content: HTMLElement): void {
   for (const fieldset of Array.from(directChildren<HTMLFieldSetElement>(form, "fieldset"))) {
     const legend = (fieldset.querySelector(":scope > legend")?.textContent || "").trim();
     if (/^history$/i.test(legend)) {
-      fieldset.remove();
+      if (isSectionHidden("sql-history")) fieldset.remove();
+      else fieldset.classList.add("at-form-section", "at-sql-history");
       continue;
     }
     fieldset.classList.add("at-form-section");
@@ -2190,6 +2817,7 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
     'form input[name="auth[username]"], form input[name="auth[password]"]',
   );
   const loginPage = Boolean(loginForm) || !hasNavigation;
+  if (loginPage) prepareLoginForm(content);
 
   const breadcrumb = content.querySelector<HTMLElement>("#breadcrumb");
   const tablePage = loginPage ? null : prepareTablePage(content, breadcrumb, navigate);

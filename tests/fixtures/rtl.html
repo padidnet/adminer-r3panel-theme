@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>اختبار الاتجاه</title>
+  <link rel="stylesheet" href="/adminer.css">
+</head>
+<body>
+<div id="content">
+  <h2>تسجيل الدخول إلى لوحة الإدارة</h2>
+  <p class="error" id="login-error">رسالة خطأ طويلة جداً لاختبار الالتفاف داخل لوحة تسجيل الدخول على الشاشات الصغيرة والمتوسطة</p>
+  <form id="login" method="post" action="/__fixture/rtl.html">
+    <table class="layout">
+      <tr><th id="label-username">اسم المستخدم</th><td><input name="auth[username]" id="username" aria-labelledby="label-username" value="مدير"></td></tr>
+      <tr><th id="label-password">كلمة المرور</th><td><input type="password" name="auth[password]" aria-labelledby="label-password"></td></tr>
+    </table>
+    <p><input type="submit" value="دخول"></p>
+  </form>
+</div>
+<div id="menu"></div>
+<div id="foot"></div>
+<script>
+window.AdminerThemeConfig = {
+  brand: {
+    title: "لوحة إدارة قواعد البيانات المتقدمة",
+    subtitle: "نسخة تجريبية طويلة لاختبار التفاف النصوص والاتجاه من اليمين إلى اليسار"
+  },
+  tokens: { primary: "#1d4ed8" },
+  darkTokens: { primary: "#93c5fd" },
+  translations: {
+    "Adminer theme": "سمة أداة إدارة قواعد البيانات طويلة الاسم",
+    "Show": "إظهار كلمة المرور",
+    "Hide": "إخفاء كلمة المرور",
+    "Show password": "إظهار كلمة المرور",
+    "Caps Lock is on": "مفتاح الأحرف الكبيرة مفعّل الآن"
+  }
+};
+</script>
+<script src="/adminer.js"></script>
+</body>
+</html>

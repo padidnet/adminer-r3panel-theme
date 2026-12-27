@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adminer Login Fixture</title>
+  <link rel="stylesheet" href="/adminer.css">
+</head>
+<body>
+<div id="content">
+  <h2>Login</h2>
+  <p class="error" id="login-error">Invalid credentials</p>
+  <form id="login" method="post" action="/__fixture/login.html">
+    <table class="layout">
+      <tr><th id="label-system">System</th><td><select name="auth[driver]" aria-labelledby="label-system"><option value="sqlite">SQLite</option></select></td></tr>
+      <tr><th id="label-server">Server</th><td><input name="auth[server]" aria-labelledby="label-server" value="localhost"></td></tr>
+      <tr><th id="label-username">Username</th><td><input name="auth[username]" id="username" aria-labelledby="label-username" value="demo"></td></tr>
+      <tr><th id="label-password">Password</th><td><input type="password" name="auth[password]" aria-labelledby="label-password"></td></tr>
+      <tr><th id="label-db">Database</th><td><input name="auth[db]" aria-labelledby="label-db" value="demo"></td></tr>
+    </table>
+    <p><input type="submit" value="Login"><label><input type="checkbox" name="auth[permanent]" value="1"> Permanent login</label></p>
+  </form>
+</div>
+<div id="menu"></div>
+<div id="foot"><form method="post"><select name="lang"><option value="en">English</option></select></form></div>
+<script>
+window.AdminerThemeConfig = {
+  brand: { title: "Fixture Adminer", subtitle: "Login test" },
+  hiddenSections: ["server-links", "kill"],
+  density: "compact",
+  rowHeight: 44,
+  defaultTheme: "dark",
+  sidebarDefault: "collapsed",
+  tokens: { primary: "#2255aa" },
+  translations: { "Login": "Sign in" }
+};
+</script>
+<script src="/adminer.js"></script>
+</body>
+</html>

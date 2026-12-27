@@ -1225,14 +1225,18 @@
   };
   const THEME_MODE_KEY = "adminerThemeMode";
   const media = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  function validThemeMode(value) {
+    return value === "system" || value === "light" || value === "dark";
+  }
   function readStoredThemeMode() {
     if (typeof window === "undefined") return "system";
     try {
       const value = window.localStorage.getItem(THEME_MODE_KEY);
-      if (value === "system" || value === "light" || value === "dark") return value;
+      if (validThemeMode(value)) return value;
     } catch {
     }
-    return "system";
+    const configured = window.AdminerThemeConfig?.defaultTheme;
+    return validThemeMode(configured) ? configured : "system";
   }
   const [prefersDark, setPrefersDark] = createSignal(Boolean(media?.matches));
   const [themeModeSignal, setThemeModeSignal] = createSignal(readStoredThemeMode());
@@ -1268,8 +1272,26 @@
     root.style.colorScheme = dark ? "dark" : "light";
     applyTokens(config, dark);
   }
+  function applyLayoutConfig(config) {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    const density = config.density === "compact" || config.density === "spacious" ? config.density : "comfortable";
+    root.dataset.density = density;
+    const sections = Array.isArray(config.hiddenSections) ? config.hiddenSections.filter((value) => typeof value === "string" && value.trim() !== "") : [];
+    if (sections.length) root.dataset.atHiddenSections = sections.join(" ");
+    else delete root.dataset.atHiddenSections;
+    const defaults = density === "compact" ? { y: 4, x: 8, header: 6 } : density === "spacious" ? { y: 10, x: 12, header: 11 } : { y: 7, x: 10, header: 8 };
+    let paddedY = defaults.y;
+    if (typeof config.rowHeight === "number" && Number.isFinite(config.rowHeight) && config.rowHeight >= 16) {
+      paddedY = Math.max(2, Math.round((config.rowHeight - 20) / 2));
+    }
+    root.style.setProperty("--at-row-padding-y", `${paddedY}px`);
+    root.style.setProperty("--at-row-padding-x", `${defaults.x}px`);
+    root.style.setProperty("--at-header-padding-y", `${defaults.header}px`);
+  }
   function initThemeConfig() {
     currentConfig = typeof window === "undefined" ? {} : window.AdminerThemeConfig || {};
+    applyLayoutConfig(currentConfig);
     applyAppearance(currentConfig);
     if (media) {
       const onChange = (event) => {
@@ -1318,6 +1340,15 @@
   function showLogout() {
     const config = typeof window === "undefined" ? void 0 : window.AdminerThemeConfig;
     return config?.showLogout !== false;
+  }
+  function defaultSidebarCollapsed() {
+    const config = typeof window === "undefined" ? void 0 : window.AdminerThemeConfig;
+    return config?.sidebarDefault === "collapsed";
+  }
+  function isSectionHidden(name) {
+    const config = typeof window === "undefined" ? void 0 : window.AdminerThemeConfig;
+    const sections = config?.hiddenSections;
+    return Array.isArray(sections) && sections.includes(name);
   }
   const id = { "Select": "Pilih", "Account": "Akun", "System": "Sistem", "Light": "Ringan", "Dark": "Gelap", "Language": "Bahasa", "Theme": "Tema", "Donate": "Donasi", "Log out": "Keluar", "Query": "Pertanyaan", "New ...": "Baru ...", "New table": "meja baru", "New query": "Kueri baru", "Import": "Impor", "Export": "Ekspor", "No tables in this database.": "Tidak ada tabel dalam database ini.", "No matching tables.": "Tidak ada tabel yang cocok.", "Search databases": "Cari database", "Search tables": "Cari tabel", "Database navigation": "Navigasi basis data", "More actions": "Lebih banyak tindakan", "Actions": "Tindakan", "Create database": "Buat basis data", "Open database {name}": "Buka basis data {name}", "No matching databases.": "Tidak ada database yang cocok.", "Databases ({count})": "Basis Data ({count})", "Tables ({count})": "Tabel ({count})", "Logins": "Masuk", "Loading rows…": "Memuat baris…", "No rows": "Tidak ada baris", "Showing {start}–{end} of {total} rows": "Menampilkan {start}–{end} dari {total} baris", "Rows per page": "Baris per halaman", "Previous page": "Halaman sebelumnya", "Next page": "Halaman berikutnya", "Table structure sections": "Bagian struktur tabel", "Table": "Tabel", "Action": "Tindakan", "Database": "Basis data", "Search actions and tables…": "Tindakan pencarian dan tabel…", "Database:": "Basis Data:", "Select database": "Pilih basis data", "Browse {name}": "Jelajahi {name}", "Browse table {name}": "Telusuri tabel {name}", "Edit table {name}": "Sunting tabel {name}", "New Row": "Baris Baru", "Insert a new row": "Sisipkan baris baru", "Indexes": "Indeks", "Foreign keys": "Kunci asing", "Checks": "Cek", "Triggers": "Pemicu", "No secondary indexes defined.": "Tidak ada indeks sekunder yang ditentukan.", "No foreign keys defined.": "Tidak ada kunci asing yang ditentukan.", "No checks defined.": "Tidak ada pemeriksaan yang ditentukan.", "No triggers defined.": "Tidak ada pemicu yang ditentukan.", "Manage indexes": "Kelola indeks", "Add foreign key": "Tambahkan kunci asing", "Add check": "Tambahkan cek", "Add trigger": "Tambahkan pemicu", "Columns": "Kolom", "Sort": "Sortir", "No entries.": "Tidak ada entri.", "Row count": "Jumlah baris", "rows": "baris", "row": "baris", "{count} rows": "{count} baris", "{count} row": "{count} baris", "Tables per page": "Tabel per halaman", "Databases per page": "Database per halaman", "tables": "tabel", "databases": "database", "Showing {start}–{end} of {total} {unit}": "Menampilkan {start}–{end} dari {total} {unit}", "Page {number}": "Halaman {number}", "View": "Lihat", "No tables or views in this database.": "Tidak ada tabel atau tampilan dalam database ini.", "Select {name}": "Pilih {name}", "Select all tables": "Pilih semua tabel", "Table name": "Nama tabel", "Database schema for {name}": "Skema basis data untuk {name}", "Schema": "Skema", "Open {name}": "Buka {name}", "No databases available.": "Tidak ada database yang tersedia.", "Search operator": "Operator pencarian", "Search across table data…": "Telusuri seluruh data tabel…", "Search table data": "Cari data tabel", "Search": "Cari", "Search…": "Cari…", "Search table": "Tabel pencarian", "All columns": "Semua kolom", "Column": "Kolom", "Operator": "Operator", "Advanced": "Lanjutan", "Advanced table filters": "Filter tabel tingkat lanjut", "Export selected rows": "Ekspor baris yang dipilih", "Selected rows": "Baris yang dipilih", "Save changes": "Simpan perubahan", "Click to edit value (Shift+click opens full edit form)": "Klik untuk mengedit nilai (Shift+klik membuka formulir edit lengkap)", "Save": "Simpan", "Cancel": "Batalkan", "Cancel editing this cell": "Batalkan pengeditan sel ini", "No rows in this table.": "Tidak ada baris dalam tabel ini.", "Value": "Nilai", "InnoDB (MySQL default)": "InnoDB (default MySQL)", "InnoDB is selected by default (MySQL-compatible storage engine). A_I selects the auto-increment column. Add at least one column before saving.": "InnoDB dipilih secara default (mesin penyimpanan yang kompatibel dengan MySQL). A_I memilih kolom kenaikan otomatis. Tambahkan setidaknya satu kolom sebelum menyimpan.", "Add at least one column name before saving the table.": "Tambahkan setidaknya satu nama kolom sebelum menyimpan tabel.", "Enter SQL command…": "Masukkan perintah SQL…", "SQL command": "perintah SQL", "Expand full query": "Perluas kueri lengkap", "Collapse query": "Ciutkan kueri", "Tables": "Tabel", "New view": "Tampilan baru", "New procedure": "Prosedur baru", "New function": "Fungsi baru", "New event": "Acara baru", "Edit": "Sunting", "Clone": "Klon", "Delete": "Hapus", "Toggle sidebar": "Alihkan bilah sisi", "Adminer theme": "Tema Admin", "Adminer is free and developed by {author}. A donation helps support its development. {donate}": "Adminer gratis dan dikembangkan oleh {author}. Sumbangan membantu mendukung pengembangannya. {donate}" };
   const ms = { "Select": "Pilih", "Account": "Akaun", "System": "Sistem", "Light": "Cahaya", "Dark": "Gelap", "Language": "Bahasa", "Theme": "Tema", "Donate": "Menderma", "Log out": "Log keluar", "Query": "Pertanyaan", "New ...": "baru...", "New table": "Meja baru", "New query": "Pertanyaan baharu", "Import": "Import", "Export": "Eksport", "No tables in this database.": "Tiada jadual dalam pangkalan data ini.", "No matching tables.": "Tiada jadual yang sepadan.", "Search databases": "Cari pangkalan data", "Search tables": "Cari jadual", "Database navigation": "Navigasi pangkalan data", "More actions": "Lebih banyak tindakan", "Actions": "Tindakan", "Create database": "Buat pangkalan data", "Open database {name}": "Buka pangkalan data {name}", "No matching databases.": "Tiada pangkalan data yang sepadan.", "Databases ({count})": "Pangkalan data ({count})", "Tables ({count})": "Jadual ({count})", "Logins": "Log masuk", "Loading rows…": "Memuatkan baris…", "No rows": "Tiada baris", "Showing {start}–{end} of {total} rows": "Menunjukkan {start}–{end} daripada {total} baris", "Rows per page": "Baris setiap halaman", "Previous page": "Halaman sebelumnya", "Next page": "Halaman seterusnya", "Table structure sections": "Bahagian struktur jadual", "Table": "Jadual", "Action": "Tindakan", "Database": "Pangkalan data", "Search actions and tables…": "Cari tindakan dan jadual…", "Database:": "pangkalan data:", "Select database": "Pilih pangkalan data", "Browse {name}": "Semak imbas {name}", "Browse table {name}": "Semak imbas jadual {name}", "Edit table {name}": "Edit jadual {name}", "New Row": "Baris Baharu", "Insert a new row": "Sisipkan baris baharu", "Indexes": "Indeks", "Foreign keys": "Kunci asing", "Checks": "Cek", "Triggers": "Pencetus", "No secondary indexes defined.": "Tiada indeks sekunder ditakrifkan.", "No foreign keys defined.": "Tiada kunci asing ditakrifkan.", "No checks defined.": "Tiada cek ditentukan.", "No triggers defined.": "Tiada pencetus ditakrifkan.", "Manage indexes": "Urus indeks", "Add foreign key": "Tambah kunci asing", "Add check": "Tambah cek", "Add trigger": "Tambah pencetus", "Columns": "Lajur", "Sort": "Isih", "No entries.": "Tiada penyertaan.", "Row count": "Kiraan baris", "rows": "barisan", "row": "barisan", "{count} rows": "{count} baris", "{count} row": "{count} baris", "Tables per page": "Jadual setiap halaman", "Databases per page": "Pangkalan data setiap halaman", "tables": "meja", "databases": "pangkalan data", "Showing {start}–{end} of {total} {unit}": "Menunjukkan {start}–{end} daripada {total} {unit}", "Page {number}": "Halaman {number}", "View": "Lihat", "No tables or views in this database.": "Tiada jadual atau paparan dalam pangkalan data ini.", "Select {name}": "Pilih {name}", "Select all tables": "Pilih semua jadual", "Table name": "Nama jadual", "Database schema for {name}": "Skema pangkalan data untuk {name}", "Schema": "Skema", "Open {name}": "Buka {name}", "No databases available.": "Tiada pangkalan data tersedia.", "Search operator": "Operator carian", "Search across table data…": "Cari merentas data jadual…", "Search table data": "Cari data jadual", "Search": "Cari", "Search…": "Cari…", "Search table": "Cari jadual", "All columns": "Semua lajur", "Column": "Lajur", "Operator": "Operator", "Advanced": "Maju", "Advanced table filters": "Penapis jadual lanjutan", "Export selected rows": "Eksport baris yang dipilih", "Selected rows": "Baris yang dipilih", "Save changes": "Simpan perubahan", "Click to edit value (Shift+click opens full edit form)": "Klik untuk mengedit nilai (Shift+klik membuka borang edit penuh)", "Save": "Jimat", "Cancel": "Batal", "Cancel editing this cell": "Batalkan pengeditan sel ini", "No rows in this table.": "Tiada baris dalam jadual ini.", "Value": "Nilai", "InnoDB (MySQL default)": "InnoDB (lalai MySQL)", "InnoDB is selected by default (MySQL-compatible storage engine). A_I selects the auto-increment column. Add at least one column before saving.": "InnoDB dipilih secara lalai (enjin storan serasi MySQL). A_I memilih lajur autokenaikan. Tambahkan sekurang-kurangnya satu lajur sebelum menyimpan.", "Add at least one column name before saving the table.": "Tambahkan sekurang-kurangnya satu nama lajur sebelum menyimpan jadual.", "Enter SQL command…": "Masukkan arahan SQL…", "SQL command": "Perintah SQL", "Expand full query": "Kembangkan pertanyaan penuh", "Collapse query": "Runtuhkan pertanyaan", "Tables": "Meja", "New view": "Pandangan baru", "New procedure": "Prosedur baru", "New function": "Fungsi baharu", "New event": "Acara baru", "Edit": "Sunting", "Clone": "Klon", "Delete": "Padam", "Toggle sidebar": "Togol bar sisi", "Adminer theme": "Tema pentadbir", "Adminer is free and developed by {author}. A donation helps support its development. {donate}": "Pentadbir adalah percuma dan dibangunkan oleh {author}. Sumbangan membantu menyokong pembangunannya. {donate}" };
@@ -1538,7 +1569,57 @@
     })();
   }
   delegateEvents(["click"]);
-  var _tmpl$ = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><rect x=2 y=2.5 width=12 height=11 rx=2 stroke=currentColor stroke-width=1.6></rect><path d="M6 2.5v11"stroke=currentColor stroke-width=1.6>`), _tmpl$2 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><path d="m4 6 4 4 4-4"stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round>`), _tmpl$3 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=7 cy=7 r=4.2 stroke=currentColor stroke-width=1.6></circle><path d="m10.2 10.2 3.3 3.3"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$4 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><rect x=1.8 y=2.5 width=12.4 height=8.8 rx=1.5 stroke=currentColor stroke-width=1.6></rect><path d="M5.5 14h5M8 11.3V14"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$5 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=8 cy=8 r=2.8 stroke=currentColor stroke-width=1.6></circle><path d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$6 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><path d="M13.2 9.9A5.6 5.6 0 0 1 6.1 2.8a5.7 5.7 0 1 0 7.1 7.1z"stroke=currentColor stroke-width=1.6 stroke-linejoin=round>`), _tmpl$7 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><path d="M6 2.5H3.2v11H6M9 5l3 3-3 3M12 8H6"stroke=currentColor stroke-width=1.6 stroke-linecap=round stroke-linejoin=round>`), _tmpl$8 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=8 cy=8 r=6 stroke=currentColor stroke-width=1.6></circle><path d="M2 8h12M8 2c2 1.8 3 3.8 3 6s-1 4.2-3 6c-2-1.8-3-3.8-3-6s1-4.2 3-6z"stroke=currentColor stroke-width=1.6>`), _tmpl$9 = /* @__PURE__ */ template(`<div class="header-menu at-dropdown-menu"role=listbox>`), _tmpl$0 = /* @__PURE__ */ template(`<div><button type=button class="input at-dropdown-button"aria-haspopup=listbox><span class=at-dropdown-value></span><span class=at-dropdown-chevron>`), _tmpl$1 = /* @__PURE__ */ template(`<div class="user-menu-role-label at-dropdown-group">`), _tmpl$10 = /* @__PURE__ */ template(`<button type=button role=option>`), _tmpl$11 = /* @__PURE__ */ template(`<a href=https://www.vrana.cz/ target=_blank rel="noreferrer noopener">Jakub Vrana`), _tmpl$12 = /* @__PURE__ */ template(`<a target=_blank rel="noreferrer noopener">`), _tmpl$13 = /* @__PURE__ */ template(`<span class=user-menu-version>Adminer `), _tmpl$14 = /* @__PURE__ */ template(`<div class=user-menu-divider aria-hidden=true>`), _tmpl$15 = /* @__PURE__ */ template(`<p class=user-menu-note>`), _tmpl$16 = /* @__PURE__ */ template(`<button type=button class=user-menu-logout role=menuitem><span>`), _tmpl$17 = /* @__PURE__ */ template(`<div class="header-menu user-menu-panel"role=menu><div class="at-dropdown-row at-theme-row"><span class=user-menu-role-label></span><div class=at-theme-options role=group>`), _tmpl$18 = /* @__PURE__ */ template(`<div class="user-menu at-user-menu"><button type=button class=user-menu-trigger aria-haspopup=menu><span class=user-menu-copy><span class=user-menu-name></span></span><span class=user-menu-chevron>`), _tmpl$19 = /* @__PURE__ */ template(`<div class=at-dropdown-row><span class="user-menu-role-label at-menu-label">`), _tmpl$20 = /* @__PURE__ */ template(`<button type=button><span>`), _tmpl$21 = /* @__PURE__ */ template(`<div class="at-new-menu-list at-create-menu-list"role=menu>`), _tmpl$22 = /* @__PURE__ */ template(`<div class="at-new-menu at-breadcrumb-create-menu"><button type=button class="at-breadcrumb-action at-breadcrumb-create-button"aria-haspopup=menu><span class=at-breadcrumb-action-glyph aria-hidden=true>+</span><span class=at-breadcrumb-action-label></span><span class=at-breadcrumb-action-arrow aria-hidden=true>`), _tmpl$23 = /* @__PURE__ */ template(`<div class=at-breadcrumb-database-actions>`), _tmpl$24 = /* @__PURE__ */ template(`<a class="at-breadcrumb-action at-breadcrumb-query"><span class=at-query-glyph aria-hidden=true>&gt;_`), _tmpl$25 = /* @__PURE__ */ template(`<a class="at-breadcrumb-action at-breadcrumb-create-button"><span class=at-breadcrumb-action-glyph aria-hidden=true>+</span><span class=at-breadcrumb-action-label>`), _tmpl$26 = /* @__PURE__ */ template(`<a>`), _tmpl$27 = /* @__PURE__ */ template(`<span class=at-sidebar-search-icon aria-hidden=true>`), _tmpl$28 = /* @__PURE__ */ template(`<input type=search>`), _tmpl$29 = /* @__PURE__ */ template(`<span class=at-new-ellipsis aria-hidden=true>⋮`), _tmpl$30 = /* @__PURE__ */ template(`<div class=at-new-menu-list role=menu>`), _tmpl$31 = /* @__PURE__ */ template(`<div class=at-new-menu>`), _tmpl$32 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>`), _tmpl$33 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-databases"><div class=at-sidebar-section-heading><span></span><div class=at-sidebar-section-actions></div></div><div class=at-sidebar-section-body><ul class="at-sidebar-list at-sidebar-database-list">`), _tmpl$34 = /* @__PURE__ */ template(`<div class=at-sidebar-section><div class=at-sidebar-section-heading><span></span></div><div class=at-sidebar-section-body><div>`), _tmpl$35 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-logins"><button type=button class=at-sidebar-section-toggle><span></span></button><div class=at-sidebar-section-body>`), _tmpl$36 = /* @__PURE__ */ template(`<aside id=at-sidebar class=at-sidebar><div class=at-sidebar-tools><div class=at-sidebar-search>`), _tmpl$37 = /* @__PURE__ */ template(`<a class="at-sidebar-section-action at-sidebar-database-add"><span aria-hidden=true>+`), _tmpl$38 = /* @__PURE__ */ template(`<li><a class="at-table-link at-database-link at-database-open">`), _tmpl$39 = /* @__PURE__ */ template(`<span aria-hidden=true>‹`), _tmpl$40 = /* @__PURE__ */ template(`<span aria-hidden=true>›`), _tmpl$41 = /* @__PURE__ */ template(`<div class=at-data-pagination><span class=at-pagination-info></span><div class=at-pagination-controls><label class=at-page-size><select><option value=25>25</option><option value=50>50</option><option value=100>100</option></select></label><span class=at-page-nav><span class=at-page-numbers>`), _tmpl$42 = /* @__PURE__ */ template(`<span class=at-page-ellipsis>…`), _tmpl$43 = /* @__PURE__ */ template(`<div class=at-section-tabs-host role=tablist>`), _tmpl$44 = /* @__PURE__ */ template(`<div class=at-global-search-host>`), _tmpl$45 = /* @__PURE__ */ template(`<header class=at-adminer-header><div class=at-header-inner><div class=at-header-left><span class="header-brand at-brand"><span class=brand-mark></span></span></div><div class=at-header-right>`), _tmpl$46 = /* @__PURE__ */ template(`<div class=at-db-picker><span class=at-db-label>`), _tmpl$47 = /* @__PURE__ */ template(`<div class="login-screen at-login-shell"><div class=at-login-panel><div class=login-brand><span class="brand-mark login-brand-mark"></span><div><h1></h1><p></p></div></div><div class=at-login-content>`), _tmpl$48 = /* @__PURE__ */ template(`<div class=at-adminer><div class=at-adminer-body><div class=at-sidebar-backdrop></div><main class=at-adminer-main><div class=at-pagebar></div><div class=at-content-slot></div></main></div><div class=at-native-forms hidden>`);
+  let liveRegion = null;
+  let announceTimer = null;
+  function ensureLiveRegion() {
+    if (liveRegion?.isConnected) return liveRegion;
+    let region = document.getElementById("at-live-region");
+    if (!region) {
+      region = document.createElement("div");
+      region.id = "at-live-region";
+      region.className = "at-sr-only";
+      region.setAttribute("role", "status");
+      region.setAttribute("aria-live", "polite");
+      region.setAttribute("aria-atomic", "true");
+      document.body.appendChild(region);
+    }
+    liveRegion = region;
+    return region;
+  }
+  function announce(message) {
+    if (!message || typeof document === "undefined") return;
+    const region = ensureLiveRegion();
+    if (announceTimer) clearTimeout(announceTimer);
+    region.textContent = "";
+    announceTimer = setTimeout(() => {
+      region.textContent = message;
+      announceTimer = null;
+    }, 30);
+  }
+  async function copyText(value) {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+        return true;
+      }
+    } catch {
+    }
+    try {
+      const textarea = document.createElement("textarea");
+      textarea.value = value;
+      textarea.setAttribute("readonly", "true");
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand("copy");
+      textarea.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+  var _tmpl$ = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><rect x=2 y=2.5 width=12 height=11 rx=2 stroke=currentColor stroke-width=1.6></rect><path d="M6 2.5v11"stroke=currentColor stroke-width=1.6>`), _tmpl$2 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><path d="m4 6 4 4 4-4"stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round>`), _tmpl$3 = /* @__PURE__ */ template(`<svg viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=7 cy=7 r=4.2 stroke=currentColor stroke-width=1.6></circle><path d="m10.2 10.2 3.3 3.3"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$4 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><rect x=1.8 y=2.5 width=12.4 height=8.8 rx=1.5 stroke=currentColor stroke-width=1.6></rect><path d="M5.5 14h5M8 11.3V14"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$5 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=8 cy=8 r=2.8 stroke=currentColor stroke-width=1.6></circle><path d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M12.6 3.4l-1 1M4.4 11.6l-1 1"stroke=currentColor stroke-width=1.6 stroke-linecap=round>`), _tmpl$6 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><path d="M13.2 9.9A5.6 5.6 0 0 1 6.1 2.8a5.7 5.7 0 1 0 7.1 7.1z"stroke=currentColor stroke-width=1.6 stroke-linejoin=round>`), _tmpl$7 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><path d="M6 2.5H3.2v11H6M9 5l3 3-3 3M12 8H6"stroke=currentColor stroke-width=1.6 stroke-linecap=round stroke-linejoin=round>`), _tmpl$8 = /* @__PURE__ */ template(`<svg class=at-menu-icon viewBox="0 0 16 16"fill=none aria-hidden=true><circle cx=8 cy=8 r=6 stroke=currentColor stroke-width=1.6></circle><path d="M2 8h12M8 2c2 1.8 3 3.8 3 6s-1 4.2-3 6c-2-1.8-3-3.8-3-6s1-4.2 3-6z"stroke=currentColor stroke-width=1.6>`), _tmpl$9 = /* @__PURE__ */ template(`<div class="header-menu at-dropdown-menu"role=listbox>`), _tmpl$0 = /* @__PURE__ */ template(`<div><button type=button class="input at-dropdown-button"aria-haspopup=listbox><span class=at-dropdown-value></span><span class=at-dropdown-chevron>`), _tmpl$1 = /* @__PURE__ */ template(`<div class="user-menu-role-label at-dropdown-group">`), _tmpl$10 = /* @__PURE__ */ template(`<button type=button tabindex=-1 role=option>`), _tmpl$11 = /* @__PURE__ */ template(`<a href=https://www.vrana.cz/ target=_blank rel="noreferrer noopener">Jakub Vrana`), _tmpl$12 = /* @__PURE__ */ template(`<a target=_blank rel="noreferrer noopener">`), _tmpl$13 = /* @__PURE__ */ template(`<span class=user-menu-version>Adminer `), _tmpl$14 = /* @__PURE__ */ template(`<div class=user-menu-divider aria-hidden=true>`), _tmpl$15 = /* @__PURE__ */ template(`<p class=user-menu-note>`), _tmpl$16 = /* @__PURE__ */ template(`<button type=button class=user-menu-logout role=menuitem><span>`), _tmpl$17 = /* @__PURE__ */ template(`<div class="header-menu user-menu-panel"role=menu><div class="at-dropdown-row at-theme-row"><span class=user-menu-role-label></span><div class=at-theme-options role=group>`), _tmpl$18 = /* @__PURE__ */ template(`<div class="user-menu at-user-menu"><button type=button class=user-menu-trigger aria-haspopup=menu><span class=user-menu-copy><span class=user-menu-name></span></span><span class=user-menu-chevron>`), _tmpl$19 = /* @__PURE__ */ template(`<div class=at-dropdown-row><span class="user-menu-role-label at-menu-label">`), _tmpl$20 = /* @__PURE__ */ template(`<button type=button><span>`), _tmpl$21 = /* @__PURE__ */ template(`<div class="at-new-menu-list at-create-menu-list"role=menu>`), _tmpl$22 = /* @__PURE__ */ template(`<div class="at-new-menu at-breadcrumb-create-menu"><button type=button class="at-breadcrumb-action at-breadcrumb-create-button"aria-haspopup=menu><span class=at-breadcrumb-action-glyph aria-hidden=true>+</span><span class=at-breadcrumb-action-label></span><span class=at-breadcrumb-action-arrow aria-hidden=true>`), _tmpl$23 = /* @__PURE__ */ template(`<div class=at-breadcrumb-database-actions>`), _tmpl$24 = /* @__PURE__ */ template(`<a class="at-breadcrumb-action at-breadcrumb-query"><span class=at-query-glyph aria-hidden=true>&gt;_`), _tmpl$25 = /* @__PURE__ */ template(`<a class="at-breadcrumb-action at-breadcrumb-create-button"><span class=at-breadcrumb-action-glyph aria-hidden=true>+</span><span class=at-breadcrumb-action-label>`), _tmpl$26 = /* @__PURE__ */ template(`<a>`), _tmpl$27 = /* @__PURE__ */ template(`<span class=at-sidebar-search-icon aria-hidden=true>`), _tmpl$28 = /* @__PURE__ */ template(`<input type=search>`), _tmpl$29 = /* @__PURE__ */ template(`<span class=at-new-ellipsis aria-hidden=true>⋮`), _tmpl$30 = /* @__PURE__ */ template(`<div class=at-new-menu-list role=menu>`), _tmpl$31 = /* @__PURE__ */ template(`<div class=at-new-menu>`), _tmpl$32 = /* @__PURE__ */ template(`<div class=at-sidebar-empty>`), _tmpl$33 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-databases"><div class=at-sidebar-section-heading><span></span><div class=at-sidebar-section-actions></div></div><div class=at-sidebar-section-body><ul class="at-sidebar-list at-sidebar-database-list">`), _tmpl$34 = /* @__PURE__ */ template(`<div class=at-sidebar-section><div class=at-sidebar-section-heading><span></span></div><div class=at-sidebar-section-body><div>`), _tmpl$35 = /* @__PURE__ */ template(`<div class="at-sidebar-section at-sidebar-logins"><button type=button class=at-sidebar-section-toggle><span></span></button><div class=at-sidebar-section-body>`), _tmpl$36 = /* @__PURE__ */ template(`<aside id=at-sidebar class=at-sidebar><div class=at-sidebar-tools><div class=at-sidebar-search>`), _tmpl$37 = /* @__PURE__ */ template(`<a class="at-sidebar-section-action at-sidebar-database-add"><span aria-hidden=true>+`), _tmpl$38 = /* @__PURE__ */ template(`<li><a class="at-table-link at-database-link at-database-open">`), _tmpl$39 = /* @__PURE__ */ template(`<span aria-hidden=true>‹`), _tmpl$40 = /* @__PURE__ */ template(`<span aria-hidden=true>›`), _tmpl$41 = /* @__PURE__ */ template(`<div class=at-data-pagination><span class=at-pagination-info></span><div class=at-pagination-controls><label class=at-page-size><select><option value=10>10</option><option value=25>25</option><option value=50>50</option><option value=100>100</option></select></label><form class=at-page-jump><input type=number inputmode=numeric min=1></form><span class=at-page-nav><span class=at-page-numbers>`), _tmpl$42 = /* @__PURE__ */ template(`<span class=at-page-ellipsis>…`), _tmpl$43 = /* @__PURE__ */ template(`<div class=at-section-tabs-host role=tablist>`), _tmpl$44 = /* @__PURE__ */ template(`<div class=at-global-search-host>`), _tmpl$45 = /* @__PURE__ */ template(`<header class=at-adminer-header><div class=at-header-inner><div class=at-header-left><span class="header-brand at-brand"><span class=brand-mark></span></span></div><div class=at-header-right>`), _tmpl$46 = /* @__PURE__ */ template(`<div class=at-db-picker><span class=at-db-label>`), _tmpl$47 = /* @__PURE__ */ template(`<div class="login-screen at-login-shell"><div class=at-login-panel><div class=login-brand><span class="brand-mark login-brand-mark"></span><div><h1></h1><p></p></div></div><div class=at-login-content>`), _tmpl$48 = /* @__PURE__ */ template(`<div class=at-adminer><div class=at-adminer-body><div class=at-sidebar-backdrop></div><main class=at-adminer-main><div class=at-pagebar></div><div class=at-content-slot></div></main></div><div class=at-native-forms hidden>`);
   function SidebarIcon() {
     return _tmpl$();
   }
@@ -1586,15 +1667,57 @@
     }
     return result;
   }
+  let dropdownSeq = 0;
   function Dropdown(props) {
+    const uid = `at-dropdown-${++dropdownSeq}`;
     const [open, setOpen] = createSignal(false);
+    const [activeIndex, setActiveIndex] = createSignal(-1);
     let wrap;
+    let trigger;
+    const selectedIndex = () => props.options.findIndex((option) => option.value === props.value);
+    const optionId = (index) => `${uid}-option-${index}`;
+    const openMenu = (preferredIndex) => {
+      if (!props.options.length) {
+        setOpen(true);
+        setActiveIndex(-1);
+        return;
+      }
+      const initial = preferredIndex ?? selectedIndex();
+      const next = initial >= 0 && initial < props.options.length ? initial : 0;
+      setActiveIndex(next);
+      setOpen(true);
+    };
+    const closeMenu = (focusTrigger = false) => {
+      setOpen(false);
+      setActiveIndex(-1);
+      if (focusTrigger) trigger?.focus();
+    };
+    const chooseIndex = (index) => {
+      const option = props.options[index];
+      if (!option) return;
+      setOpen(false);
+      setActiveIndex(-1);
+      trigger?.focus();
+      if (option.value !== props.value) props.onChange(option.value);
+    };
+    const moveActive = (delta) => {
+      const count = props.options.length;
+      if (!count) return;
+      if (!open()) {
+        openMenu(delta < 0 ? count - 1 : 0);
+        setActiveIndex(delta < 0 ? count - 1 : 0);
+        return;
+      }
+      const current = activeIndex();
+      const next = current < 0 ? delta < 0 ? count - 1 : 0 : (current + delta + count) % count;
+      setActiveIndex(next);
+    };
     onMount(() => {
       const onDocClick = (event) => {
-        if (!wrap.contains(event.target)) setOpen(false);
+        if (!wrap.contains(event.target)) closeMenu();
       };
       const onKey = (event) => {
-        if (event.key === "Escape") setOpen(false);
+        if (event.key === "Escape" && open()) closeMenu();
       };
       document.addEventListener("click", onDocClick);
       document.addEventListener("keydown", onKey);
@@ -1612,10 +1735,41 @@
       var _el$9 = _tmpl$0(), _el$0 = _el$9.firstChild, _el$1 = _el$0.firstChild, _el$10 = _el$1.nextSibling;
       var _ref$ = wrap;
       typeof _ref$ === "function" ? use(_ref$, _el$9) : wrap = _el$9;
+      _el$0.$$keydown = (event) => {
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          moveActive(1);
+        } else if (event.key === "ArrowUp") {
+          event.preventDefault();
+          moveActive(-1);
+        } else if (event.key === "Home" && open()) {
+          event.preventDefault();
+          if (props.options.length) setActiveIndex(0);
+        } else if (event.key === "End" && open()) {
+          event.preventDefault();
+          if (props.options.length) setActiveIndex(props.options.length - 1);
+        } else if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          if (open() && activeIndex() >= 0) chooseIndex(activeIndex());
+          else openMenu();
+        } else if (event.key === "Escape") {
+          if (open()) {
+            event.preventDefault();
+            event.stopPropagation();
+            closeMenu(true);
+          }
+        } else if (event.key === "Tab" && open()) {
+          closeMenu();
+        }
+      };
       _el$0.$$click = (event) => {
         event.stopPropagation();
-        setOpen(!open());
+        if (open()) closeMenu();
+        else openMenu();
       };
+      var _ref$2 = trigger;
+      typeof _ref$2 === "function" ? use(_ref$2, _el$0) : trigger = _el$0;
+      setAttribute(_el$0, "id", `${uid}-trigger`);
       insert(_el$1, currentLabel);
       insert(_el$10, createComponent(ChevronIcon, {}));
       insert(_el$9, createComponent(Show, {
@@ -1625,11 +1779,13 @@
         get children() {
           var _el$11 = _tmpl$9();
           _el$11.$$click = (event) => event.stopPropagation();
+          setAttribute(_el$11, "id", `${uid}-list`);
+          setAttribute(_el$11, "aria-labelledby", `${uid}-trigger`);
           insert(_el$11, createComponent(For, {
             get each() {
               return props.options;
             },
-            children: (option) => {
+            children: (option, index) => {
               const hasGroup = Boolean(option.group);
               const showGroup = hasGroup && option.group !== lastGroup;
               if (hasGroup && showGroup) lastGroup = option.group || "";
@@ -1643,19 +1799,22 @@
                 }
               }), (() => {
                 var _el$13 = _tmpl$10();
-                _el$13.$$click = () => {
-                  setOpen(false);
-                  if (option.value !== props.value) props.onChange(option.value);
+                _el$13.$$click = (event) => {
+                  event.stopPropagation();
+                  chooseIndex(index());
                 };
+                _el$13.addEventListener("mouseenter", () => setActiveIndex(index()));
                 insert(_el$13, () => option.label);
                 createRenderEffect((_p$) => {
-                  var _v$4 = `menu-item at-dropdown-option${option.value === props.value ? " selected" : ""}`, _v$5 = option.value === props.value ? "true" : "false";
-                  _v$4 !== _p$.e && className(_el$13, _p$.e = _v$4);
-                  _v$5 !== _p$.t && setAttribute(_el$13, "aria-selected", _p$.t = _v$5);
+                  var _v$6 = optionId(index()), _v$7 = `menu-item at-dropdown-option${option.value === props.value ? " selected" : ""}${index() === activeIndex() ? " active" : ""}`, _v$8 = option.value === props.value ? "true" : "false";
+                  _v$6 !== _p$.e && setAttribute(_el$13, "id", _p$.e = _v$6);
+                  _v$7 !== _p$.t && className(_el$13, _p$.t = _v$7);
+                  _v$8 !== _p$.a && setAttribute(_el$13, "aria-selected", _p$.a = _v$8);
                   return _p$;
                 }, {
                   e: void 0,
-                  t: void 0
+                  t: void 0,
+                  a: void 0
                 });
                 return _el$13;
               })()];
@@ -1665,15 +1824,19 @@
         }
       }), null);
       createRenderEffect((_p$) => {
-        var _v$ = `at-dropdown${props.class ? ` ${props.class}` : ""}${open() ? " open" : ""}`, _v$2 = open() ? "true" : "false", _v$3 = props.ariaLabel;
+        var _v$ = `at-dropdown${props.class ? ` ${props.class}` : ""}${open() ? " open" : ""}`, _v$2 = open() ? "true" : "false", _v$3 = open() ? `${uid}-list` : void 0, _v$4 = open() && activeIndex() >= 0 ? optionId(activeIndex()) : void 0, _v$5 = props.ariaLabel;
         _v$ !== _p$.e && className(_el$9, _p$.e = _v$);
         _v$2 !== _p$.t && setAttribute(_el$0, "aria-expanded", _p$.t = _v$2);
-        _v$3 !== _p$.a && setAttribute(_el$0, "aria-label", _p$.a = _v$3);
+        _v$3 !== _p$.a && setAttribute(_el$0, "aria-controls", _p$.a = _v$3);
+        _v$4 !== _p$.o && setAttribute(_el$0, "aria-activedescendant", _p$.o = _v$4);
+        _v$5 !== _p$.i && setAttribute(_el$0, "aria-label", _p$.i = _v$5);
         return _p$;
       }, {
         e: void 0,
         t: void 0,
-        a: void 0
+        a: void 0,
+        o: void 0,
+        i: void 0
       });
       return _el$9;
     })();
@@ -1762,8 +1925,8 @@
     };
     return (() => {
       var _el$16 = _tmpl$18(), _el$17 = _el$16.firstChild, _el$18 = _el$17.firstChild, _el$19 = _el$18.firstChild, _el$22 = _el$18.nextSibling;
-      var _ref$2 = wrap;
-      typeof _ref$2 === "function" ? use(_ref$2, _el$16) : wrap = _el$16;
+      var _ref$3 = wrap;
+      typeof _ref$3 === "function" ? use(_ref$3, _el$16) : wrap = _el$16;
       _el$17.$$click = (event) => {
         event.stopPropagation();
         setOpen(!open());
@@ -1830,9 +1993,9 @@
               })(), _el$35);
               insert(_el$35, () => option.label);
               createRenderEffect((_p$) => {
-                var _v$6 = `at-theme-option${themeMode() === option.value ? " active" : ""}`, _v$7 = themeMode() === option.value ? "true" : "false";
-                _v$6 !== _p$.e && className(_el$34, _p$.e = _v$6);
-                _v$7 !== _p$.t && setAttribute(_el$34, "aria-pressed", _p$.t = _v$7);
+                var _v$9 = `at-theme-option${themeMode() === option.value ? " active" : ""}`, _v$0 = themeMode() === option.value ? "true" : "false";
+                _v$9 !== _p$.e && className(_el$34, _p$.e = _v$9);
+                _v$0 !== _p$.t && setAttribute(_el$34, "aria-pressed", _p$.t = _v$0);
                 return _p$;
               }, {
                 e: void 0,
@@ -1910,10 +2073,10 @@
         children: (action) => (() => {
           var _el$43 = _tmpl$24();
           createRenderEffect((_p$) => {
-            var _v$1 = action().href, _v$10 = t("Query"), _v$11 = t("Query");
-            _v$1 !== _p$.e && setAttribute(_el$43, "href", _p$.e = _v$1);
-            _v$10 !== _p$.t && setAttribute(_el$43, "title", _p$.t = _v$10);
-            _v$11 !== _p$.a && setAttribute(_el$43, "aria-label", _p$.a = _v$11);
+            var _v$12 = action().href, _v$13 = t("Query"), _v$14 = t("Query");
+            _v$12 !== _p$.e && setAttribute(_el$43, "href", _p$.e = _v$12);
+            _v$13 !== _p$.t && setAttribute(_el$43, "title", _p$.t = _v$13);
+            _v$14 !== _p$.a && setAttribute(_el$43, "aria-label", _p$.a = _v$14);
             return _p$;
           }, {
             e: void 0,
@@ -1931,10 +2094,10 @@
           var _el$44 = _tmpl$25(), _el$45 = _el$44.firstChild, _el$46 = _el$45.nextSibling;
           insert(_el$46, () => t("New ..."));
           createRenderEffect((_p$) => {
-            var _v$12 = action().href, _v$13 = action().label || t("New ..."), _v$14 = action().label || t("New ...");
-            _v$12 !== _p$.e && setAttribute(_el$44, "href", _p$.e = _v$12);
-            _v$13 !== _p$.t && setAttribute(_el$44, "title", _p$.t = _v$13);
-            _v$14 !== _p$.a && setAttribute(_el$44, "aria-label", _p$.a = _v$14);
+            var _v$15 = action().href, _v$16 = action().label || t("New ..."), _v$17 = action().label || t("New ...");
+            _v$15 !== _p$.e && setAttribute(_el$44, "href", _p$.e = _v$15);
+            _v$16 !== _p$.t && setAttribute(_el$44, "title", _p$.t = _v$16);
+            _v$17 !== _p$.a && setAttribute(_el$44, "aria-label", _p$.a = _v$17);
             return _p$;
           }, {
             e: void 0,
@@ -1950,8 +2113,8 @@
         },
         get children() {
           var _el$37 = _tmpl$22(), _el$38 = _el$37.firstChild, _el$39 = _el$38.firstChild, _el$40 = _el$39.nextSibling, _el$41 = _el$40.nextSibling;
-          var _ref$3 = createWrap;
-          typeof _ref$3 === "function" ? use(_ref$3, _el$37) : createWrap = _el$37;
+          var _ref$4 = createWrap;
+          typeof _ref$4 === "function" ? use(_ref$4, _el$37) : createWrap = _el$37;
           _el$38.$$click = (event) => {
             event.preventDefault();
             event.stopPropagation();
@@ -1974,9 +2137,9 @@
                   _el$47.$$click = () => setCreateOpen(false);
                   insert(_el$47, () => action.label);
                   createRenderEffect((_p$) => {
-                    var _v$15 = `at-action-link at-action-${action.kind}`, _v$16 = action.href;
-                    _v$15 !== _p$.e && className(_el$47, _p$.e = _v$15);
-                    _v$16 !== _p$.t && setAttribute(_el$47, "href", _p$.t = _v$16);
+                    var _v$18 = `at-action-link at-action-${action.kind}`, _v$19 = action.href;
+                    _v$18 !== _p$.e && className(_el$47, _p$.e = _v$18);
+                    _v$19 !== _p$.t && setAttribute(_el$47, "href", _p$.t = _v$19);
                     return _p$;
                   }, {
                     e: void 0,
@@ -1989,10 +2152,10 @@
             }
           }), null);
           createRenderEffect((_p$) => {
-            var _v$8 = createOpen() ? "true" : "false", _v$9 = t("New ..."), _v$0 = t("New ...");
-            _v$8 !== _p$.e && setAttribute(_el$38, "aria-expanded", _p$.e = _v$8);
-            _v$9 !== _p$.t && setAttribute(_el$38, "aria-label", _p$.t = _v$9);
-            _v$0 !== _p$.a && setAttribute(_el$38, "title", _p$.a = _v$0);
+            var _v$1 = createOpen() ? "true" : "false", _v$10 = t("New ..."), _v$11 = t("New ...");
+            _v$1 !== _p$.e && setAttribute(_el$38, "aria-expanded", _p$.e = _v$1);
+            _v$10 !== _p$.t && setAttribute(_el$38, "aria-label", _p$.t = _v$10);
+            _v$11 !== _p$.a && setAttribute(_el$38, "title", _p$.a = _v$11);
             return _p$;
           }, {
             e: void 0,
@@ -2050,6 +2213,9 @@
         if (match) count++;
       }
       setShown(count);
+      if (needle) announce(t("{count} tables match the search", {
+        count
+      }));
     };
     const emptyText = () => {
       if (props.model.tableCount === 0) return t("No tables in this database.");
@@ -2070,9 +2236,9 @@
       };
       insert(_el$48, () => action.label);
       createRenderEffect((_p$) => {
-        var _v$17 = `at-action-link at-action-${action.kind}`, _v$18 = action.href;
-        _v$17 !== _p$.e && className(_el$48, _p$.e = _v$17);
-        _v$18 !== _p$.t && setAttribute(_el$48, "href", _p$.t = _v$18);
+        var _v$20 = `at-action-link at-action-${action.kind}`, _v$21 = action.href;
+        _v$20 !== _p$.e && className(_el$48, _p$.e = _v$20);
+        _v$21 !== _p$.t && setAttribute(_el$48, "href", _p$.t = _v$21);
         return _p$;
       }, {
         e: void 0,
@@ -2095,9 +2261,9 @@
             var _el$53 = _tmpl$28();
             _el$53.$$input = (event) => filterTables(event.currentTarget.value);
             createRenderEffect((_p$) => {
-              var _v$19 = searchLabel(), _v$20 = searchLabel();
-              _v$19 !== _p$.e && setAttribute(_el$53, "placeholder", _p$.e = _v$19);
-              _v$20 !== _p$.t && setAttribute(_el$53, "aria-label", _p$.t = _v$20);
+              var _v$22 = searchLabel(), _v$23 = searchLabel();
+              _v$22 !== _p$.e && setAttribute(_el$53, "placeholder", _p$.e = _v$22);
+              _v$23 !== _p$.t && setAttribute(_el$53, "aria-label", _p$.t = _v$23);
               return _p$;
             }, {
               e: void 0,
@@ -2114,8 +2280,8 @@
         },
         get children() {
           var _el$54 = _tmpl$31();
-          var _ref$4 = actionsWrap;
-          typeof _ref$4 === "function" ? use(_ref$4, _el$54) : actionsWrap = _el$54;
+          var _ref$5 = actionsWrap;
+          typeof _ref$5 === "function" ? use(_ref$5, _el$54) : actionsWrap = _el$54;
           insert(_el$54, createComponent(Button, {
             type: "button",
             variant: "ghost",
@@ -2173,10 +2339,10 @@
             children: (action) => (() => {
               var _el$74 = _tmpl$37();
               createRenderEffect((_p$) => {
-                var _v$23 = action().href, _v$24 = action().label || t("Create database"), _v$25 = action().label || t("Create database");
-                _v$23 !== _p$.e && setAttribute(_el$74, "href", _p$.e = _v$23);
-                _v$24 !== _p$.t && setAttribute(_el$74, "title", _p$.t = _v$24);
-                _v$25 !== _p$.a && setAttribute(_el$74, "aria-label", _p$.a = _v$25);
+                var _v$26 = action().href, _v$27 = action().label || t("Create database"), _v$28 = action().label || t("Create database");
+                _v$26 !== _p$.e && setAttribute(_el$74, "href", _p$.e = _v$26);
+                _v$27 !== _p$.t && setAttribute(_el$74, "title", _p$.t = _v$27);
+                _v$28 !== _p$.a && setAttribute(_el$74, "aria-label", _p$.a = _v$28);
                 return _p$;
               }, {
                 e: void 0,
@@ -2194,14 +2360,14 @@
               var _el$75 = _tmpl$38(), _el$76 = _el$75.firstChild;
               insert(_el$76, () => db.name);
               createRenderEffect((_p$) => {
-                var _v$26 = db.href, _v$27 = t("Open database {name}", {
+                var _v$29 = db.href, _v$30 = t("Open database {name}", {
                   name: db.name
-                }), _v$28 = t("Open database {name}", {
+                }), _v$31 = t("Open database {name}", {
                   name: db.name
                 });
-                _v$26 !== _p$.e && setAttribute(_el$76, "href", _p$.e = _v$26);
-                _v$27 !== _p$.t && setAttribute(_el$76, "title", _p$.t = _v$27);
-                _v$28 !== _p$.a && setAttribute(_el$76, "aria-label", _p$.a = _v$28);
+                _v$29 !== _p$.e && setAttribute(_el$76, "href", _p$.e = _v$29);
+                _v$30 !== _p$.t && setAttribute(_el$76, "title", _p$.t = _v$30);
+                _v$31 !== _p$.a && setAttribute(_el$76, "aria-label", _p$.a = _v$31);
                 return _p$;
               }, {
                 e: void 0,
@@ -2233,8 +2399,8 @@
           insert(_el$66, () => t("Tables ({count})", {
             count: props.model.tableCount
           }));
-          var _ref$5 = tablesHost;
-          typeof _ref$5 === "function" ? use(_ref$5, _el$68) : tablesHost = _el$68;
+          var _ref$6 = tablesHost;
+          typeof _ref$6 === "function" ? use(_ref$6, _el$68) : tablesHost = _el$68;
           insert(_el$67, createComponent(Show, {
             get when() {
               return emptyText();
@@ -2256,12 +2422,12 @@
           var _el$70 = _tmpl$35(), _el$71 = _el$70.firstChild, _el$72 = _el$71.firstChild, _el$73 = _el$71.nextSibling;
           _el$71.$$click = () => setLoginsCollapsed(!loginsCollapsed());
           insert(_el$72, () => t("Logins"));
-          var _ref$6 = loginsHost;
-          typeof _ref$6 === "function" ? use(_ref$6, _el$73) : loginsHost = _el$73;
+          var _ref$7 = loginsHost;
+          typeof _ref$7 === "function" ? use(_ref$7, _el$73) : loginsHost = _el$73;
           createRenderEffect((_p$) => {
-            var _v$21 = loginsCollapsed() ? "false" : "true", _v$22 = loginsCollapsed();
-            _v$21 !== _p$.e && setAttribute(_el$71, "aria-expanded", _p$.e = _v$21);
-            _v$22 !== _p$.t && (_el$73.hidden = _p$.t = _v$22);
+            var _v$24 = loginsCollapsed() ? "false" : "true", _v$25 = loginsCollapsed();
+            _v$24 !== _p$.e && setAttribute(_el$71, "aria-expanded", _p$.e = _v$24);
+            _v$25 !== _p$.t && (_el$73.hidden = _p$.t = _v$25);
             return _p$;
           }, {
             e: void 0,
@@ -2290,6 +2456,7 @@
   function Pagination(props) {
     const [pageSize, setPageSize] = createSignal(25);
     const [page, setPage] = createSignal(0);
+    let jumpInput;
     const [loadedRows, setLoadedRows] = createSignal(props.rows.length);
     const [loading, setLoading] = createSignal(false);
     const total = () => Math.max(props.totalRows, props.rows.length);
@@ -2320,14 +2487,34 @@
       });
     };
     return (() => {
-      var _el$77 = _tmpl$41(), _el$78 = _el$77.firstChild, _el$79 = _el$78.nextSibling, _el$80 = _el$79.firstChild, _el$81 = _el$80.firstChild, _el$82 = _el$80.nextSibling, _el$84 = _el$82.firstChild;
+      var _el$77 = _tmpl$41(), _el$78 = _el$77.firstChild, _el$79 = _el$78.nextSibling, _el$80 = _el$79.firstChild, _el$81 = _el$80.firstChild, _el$82 = _el$80.nextSibling, _el$83 = _el$82.firstChild, _el$84 = _el$82.nextSibling, _el$86 = _el$84.firstChild;
       insert(_el$78, info);
       insert(_el$80, () => t("Rows per page"), _el$81);
       _el$81.addEventListener("change", (event) => {
         setPageSize(Number(event.currentTarget.value) || 25);
         setPage(0);
       });
+      _el$82.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const value = Number(jumpInput?.value);
+        if (!Number.isFinite(value)) return;
+        setPage(Math.min(Math.max(1, Math.trunc(value)), pages()) - 1);
+        if (jumpInput) jumpInput.value = "";
+      });
+      var _ref$8 = jumpInput;
+      typeof _ref$8 === "function" ? use(_ref$8, _el$83) : jumpInput = _el$83;
       insert(_el$82, createComponent(Button, {
+        type: "submit",
+        variant: "secondary",
+        size: "sm",
+        get disabled() {
+          return loading();
+        },
+        get children() {
+          return t("Go");
+        }
+      }), null);
+      insert(_el$84, createComponent(Button, {
         type: "button",
         variant: "secondary",
         size: "sm",
@@ -2345,8 +2532,8 @@
         get children() {
           return _tmpl$39();
         }
-      }), _el$84);
-      insert(_el$84, createComponent(For, {
+      }), _el$86);
+      insert(_el$86, createComponent(For, {
         get each() {
           return items();
         },
@@ -2369,7 +2556,7 @@
           children: item + 1
         })
       }));
-      insert(_el$82, createComponent(Button, {
+      insert(_el$84, createComponent(Button, {
         type: "button",
         variant: "secondary",
         size: "sm",
@@ -2389,17 +2576,25 @@
         }
       }), null);
       createRenderEffect((_p$) => {
-        var _v$29 = pages() <= 1, _v$30 = loading() ? "true" : "false", _v$31 = t("Rows per page"), _v$32 = loading();
-        _v$29 !== _p$.e && (_el$77.hidden = _p$.e = _v$29);
-        _v$30 !== _p$.t && setAttribute(_el$77, "aria-busy", _p$.t = _v$30);
-        _v$31 !== _p$.a && setAttribute(_el$81, "aria-label", _p$.a = _v$31);
-        _v$32 !== _p$.o && (_el$81.disabled = _p$.o = _v$32);
+        var _v$32 = total() <= 10, _v$33 = loading() ? "true" : "false", _v$34 = t("Rows per page"), _v$35 = loading(), _v$36 = pages(), _v$37 = t("Page"), _v$38 = t("Go to page"), _v$39 = t("Go to page");
+        _v$32 !== _p$.e && (_el$77.hidden = _p$.e = _v$32);
+        _v$33 !== _p$.t && setAttribute(_el$77, "aria-busy", _p$.t = _v$33);
+        _v$34 !== _p$.a && setAttribute(_el$81, "aria-label", _p$.a = _v$34);
+        _v$35 !== _p$.o && (_el$81.disabled = _p$.o = _v$35);
+        _v$36 !== _p$.i && setAttribute(_el$83, "max", _p$.i = _v$36);
+        _v$37 !== _p$.n && setAttribute(_el$83, "placeholder", _p$.n = _v$37);
+        _v$38 !== _p$.s && setAttribute(_el$83, "aria-label", _p$.s = _v$38);
+        _v$39 !== _p$.h && setAttribute(_el$83, "title", _p$.h = _v$39);
         return _p$;
       }, {
         e: void 0,
         t: void 0,
         a: void 0,
-        o: void 0
+        o: void 0,
+        i: void 0,
+        n: void 0,
+        s: void 0,
+        h: void 0
       });
       createRenderEffect(() => _el$81.value = String(pageSize()));
       return _el$77;
@@ -2420,8 +2615,8 @@
       badge: section.count
     }));
     return (() => {
-      var _el$87 = _tmpl$43();
-      insert(_el$87, createComponent(TabBar, {
+      var _el$89 = _tmpl$43();
+      insert(_el$89, createComponent(TabBar, {
         get tabs() {
           return tabs();
         },
@@ -2430,8 +2625,8 @@
         },
         onSelect: (id2) => setActive(id2)
       }));
-      createRenderEffect(() => setAttribute(_el$87, "aria-label", t("Table structure sections")));
-      return _el$87;
+      createRenderEffect(() => setAttribute(_el$89, "aria-label", t("Table structure sections")));
+      return _el$89;
     })();
   }
   function GlobalSearch(props) {
@@ -2531,6 +2726,9 @@
       });
       listEl.hidden = matches.length === 0;
       highlight();
+      if (query) announce(t("{count} search results", {
+        count: matches.length
+      }));
     };
     const focusInput = () => {
       input?.focus();
@@ -2617,24 +2815,24 @@
     });
     if (!props.element || !props.breadcrumb) return null;
     return (() => {
-      var _el$88 = _tmpl$44();
-      var _ref$7 = host;
-      typeof _ref$7 === "function" ? use(_ref$7, _el$88) : host = _el$88;
-      return _el$88;
+      var _el$90 = _tmpl$44();
+      var _ref$9 = host;
+      typeof _ref$9 === "function" ? use(_ref$9, _el$90) : host = _el$90;
+      return _el$90;
     })();
   }
   function Header(props) {
     return (() => {
-      var _el$89 = _tmpl$45(), _el$90 = _el$89.firstChild, _el$91 = _el$90.firstChild, _el$92 = _el$91.firstChild, _el$93 = _el$92.firstChild, _el$94 = _el$91.nextSibling;
-      insert(_el$93, createComponent(BrandMark, {}));
-      insert(_el$91, createComponent(Show, {
+      var _el$91 = _tmpl$45(), _el$92 = _el$91.firstChild, _el$93 = _el$92.firstChild, _el$94 = _el$93.firstChild, _el$95 = _el$94.firstChild, _el$96 = _el$93.nextSibling;
+      insert(_el$95, createComponent(BrandMark, {}));
+      insert(_el$93, createComponent(Show, {
         get when() {
           return props.model.dbSelect;
         },
         children: (select) => (() => {
-          var _el$95 = _tmpl$46(), _el$96 = _el$95.firstChild;
-          insert(_el$96, () => t("Database:"));
-          insert(_el$95, createComponent(NativeSelectPicker, {
+          var _el$97 = _tmpl$46(), _el$98 = _el$97.firstChild;
+          insert(_el$98, () => t("Database:"));
+          insert(_el$97, createComponent(NativeSelectPicker, {
             get select() {
               return select();
             },
@@ -2647,10 +2845,10 @@
             skipEmpty: true,
             "class": "at-db-picker-select"
           }), null);
-          return _el$95;
+          return _el$97;
         })()
       }), null);
-      insert(_el$94, createComponent(GlobalSearch, {
+      insert(_el$96, createComponent(GlobalSearch, {
         get element() {
           return props.model.jumpSearch;
         },
@@ -2661,7 +2859,7 @@
           return props.model.actions;
         }
       }), null);
-      insert(_el$94, createComponent(Show, {
+      insert(_el$96, createComponent(Show, {
         get when() {
           return props.model.username;
         },
@@ -2689,8 +2887,8 @@
           });
         }
       }), null);
-      createRenderEffect(() => setAttribute(_el$92, "aria-label", themeBrand().title));
-      return _el$89;
+      createRenderEffect(() => setAttribute(_el$94, "aria-label", themeBrand().title));
+      return _el$91;
     })();
   }
   function AdminerApp(props) {
@@ -2701,8 +2899,10 @@
     let contentHost;
     let hiddenFormsHost;
     try {
-      setSidebarCollapsed(localStorage.getItem("adminerThemeSidebarCollapsed") === "1");
+      const stored = localStorage.getItem("adminerThemeSidebarCollapsed");
+      setSidebarCollapsed(stored === "1" || stored === "0" ? stored === "1" : defaultSidebarCollapsed());
     } catch {
+      setSidebarCollapsed(defaultSidebarCollapsed());
     }
     createEffect(() => {
       document.body.classList.add("at-has-sidebar");
@@ -2735,24 +2935,24 @@
     });
     if (model.loginPage) {
       return (() => {
-        var _el$97 = _tmpl$47(), _el$98 = _el$97.firstChild, _el$99 = _el$98.firstChild, _el$100 = _el$99.firstChild, _el$101 = _el$100.nextSibling, _el$102 = _el$101.firstChild, _el$103 = _el$102.nextSibling, _el$104 = _el$99.nextSibling;
-        insert(_el$100, createComponent(BrandMark, {
+        var _el$99 = _tmpl$47(), _el$100 = _el$99.firstChild, _el$101 = _el$100.firstChild, _el$102 = _el$101.firstChild, _el$103 = _el$102.nextSibling, _el$104 = _el$103.firstChild, _el$105 = _el$104.nextSibling, _el$106 = _el$101.nextSibling;
+        insert(_el$102, createComponent(BrandMark, {
           "class": "login-logo"
         }));
-        insert(_el$102, () => themeBrand().title);
-        insert(_el$103, () => themeBrand().subtitle);
-        var _ref$8 = contentHost;
-        typeof _ref$8 === "function" ? use(_ref$8, _el$104) : contentHost = _el$104;
-        createRenderEffect(() => setAttribute(_el$99, "aria-label", t("Adminer theme")));
-        return _el$97;
+        insert(_el$104, () => themeBrand().title);
+        insert(_el$105, () => themeBrand().subtitle);
+        var _ref$0 = contentHost;
+        typeof _ref$0 === "function" ? use(_ref$0, _el$106) : contentHost = _el$106;
+        createRenderEffect(() => setAttribute(_el$101, "aria-label", t("Adminer theme")));
+        return _el$99;
       })();
     }
     return (() => {
-      var _el$105 = _tmpl$48(), _el$106 = _el$105.firstChild, _el$107 = _el$106.firstChild, _el$108 = _el$107.nextSibling, _el$109 = _el$108.firstChild, _el$110 = _el$109.nextSibling, _el$111 = _el$106.nextSibling;
-      insert(_el$105, createComponent(Header, {
+      var _el$107 = _tmpl$48(), _el$108 = _el$107.firstChild, _el$109 = _el$108.firstChild, _el$110 = _el$109.nextSibling, _el$111 = _el$110.firstChild, _el$112 = _el$111.nextSibling, _el$113 = _el$108.nextSibling;
+      insert(_el$107, createComponent(Header, {
         model
-      }), _el$106);
-      insert(_el$105, createComponent(Show, {
+      }), _el$108);
+      insert(_el$107, createComponent(Show, {
         get when() {
           return model.breadcrumb;
         },
@@ -2782,18 +2982,18 @@
             });
           }
         })
-      }), _el$106);
-      insert(_el$106, createComponent(Sidebar, {
+      }), _el$108);
+      insert(_el$108, createComponent(Sidebar, {
         model
-      }), _el$107);
-      _el$107.$$click = () => setSidebarOpen(false);
-      var _ref$9 = breadcrumbHost;
-      typeof _ref$9 === "function" ? use(_ref$9, _el$109) : breadcrumbHost = _el$109;
-      var _ref$0 = contentHost;
-      typeof _ref$0 === "function" ? use(_ref$0, _el$110) : contentHost = _el$110;
-      var _ref$1 = hiddenFormsHost;
-      typeof _ref$1 === "function" ? use(_ref$1, _el$111) : hiddenFormsHost = _el$111;
-      insert(_el$105, createComponent(Show, {
+      }), _el$109);
+      _el$109.$$click = () => setSidebarOpen(false);
+      var _ref$1 = breadcrumbHost;
+      typeof _ref$1 === "function" ? use(_ref$1, _el$111) : breadcrumbHost = _el$111;
+      var _ref$10 = contentHost;
+      typeof _ref$10 === "function" ? use(_ref$10, _el$112) : contentHost = _el$112;
+      var _ref$11 = hiddenFormsHost;
+      typeof _ref$11 === "function" ? use(_ref$11, _el$113) : hiddenFormsHost = _el$113;
+      insert(_el$107, createComponent(Show, {
         get when() {
           return model.breadcrumbActionsHost;
         },
@@ -2808,7 +3008,7 @@
           }
         })
       }), null);
-      insert(_el$105, createComponent(Show, {
+      insert(_el$107, createComponent(Show, {
         get when() {
           return model.dataPage;
         },
@@ -2838,7 +3038,7 @@
           }
         })
       }), null);
-      insert(_el$105, createComponent(Show, {
+      insert(_el$107, createComponent(Show, {
         get when() {
           return model.structurePage;
         },
@@ -2855,10 +3055,10 @@
           }
         })
       }), null);
-      return _el$105;
+      return _el$107;
     })();
   }
-  delegateEvents(["click", "input"]);
+  delegateEvents(["click", "keydown", "input"]);
   const prefetchCache = /* @__PURE__ */ new Map();
   const loadedExternalScripts = /* @__PURE__ */ new Set();
   let baseGlobalsReady = false;
@@ -3980,12 +4180,24 @@
       decorateInlineCell(cell);
       return true;
     };
+    let pointerDown = null;
+    table.addEventListener("pointerdown", (event) => {
+      pointerDown = { x: event.clientX, y: event.clientY, pointerType: event.pointerType };
+    });
+    table.addEventListener("pointercancel", () => {
+      pointerDown = null;
+    });
     table.addEventListener("click", (event) => {
+      const start = pointerDown;
+      pointerDown = null;
       const target = event.target instanceof Element ? event.target : null;
       const cell = target?.closest("td.at-data-cell");
       if (!cell || !target || !cell.hasAttribute("data-at-edit-href")) return;
       if (target.closest("a, button, input, select, textarea, label")) return;
-      if (window.getSelection && String(window.getSelection()).length) return;
+      const moved = start ? Math.hypot(event.clientX - start.x, event.clientY - start.y) : 0;
+      if (moved > 8) return;
+      const selection = window.getSelection?.();
+      if (selection && !selection.isCollapsed && String(selection).length) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.shiftKey) {
         if (openCell(cell)) {
@@ -4040,6 +4252,418 @@
   function stripAdminerEvents(el2) {
     for (const attr of Array.from(el2.attributes)) {
       if (attr.name.startsWith("data-on")) el2.removeAttribute(attr.name);
+    }
+  }
+  function readDataColumnMeta(headerRow) {
+    if (!headerRow) return [];
+    return Array.from(headerRow.children).map((child) => {
+      if (!(child instanceof HTMLElement)) return { label: "", typeText: "" };
+      const clone = child.cloneNode(true);
+      for (const hidden of Array.from(clone.querySelectorAll(".column"))) hidden.remove();
+      const labelled = clone.querySelector("[title]");
+      const title = (labelled?.getAttribute("title") || clone.getAttribute("title") || "").toLowerCase();
+      const label = (clone.textContent || "").replace(/\s+/g, " ").trim();
+      return { label, typeText: `${label} ${title}`.toLowerCase() };
+    });
+  }
+  function formatByteCount(bytes) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes >= 10240 ? 0 : 1)} KiB`;
+    return `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
+  }
+  function statusTone(value) {
+    const lower = value.toLowerCase();
+    if (/^(completed|complete|active|enabled|success|shipped|paid|approved|done|pro|enterprise)$/.test(lower)) return "good";
+    if (/^(pending|processing|queued|draft|warning|warn|trial|free)$/.test(lower)) return "warn";
+    if (/^(cancelled|canceled|failed|error|disabled|inactive|rejected|blocked)$/.test(lower)) return "danger";
+    if (/^(open|new|info|review|scheduled)$/.test(lower)) return "info";
+    return "neutral";
+  }
+  function tsvCell(value) {
+    return value.replace(/[\t\r\n]+/g, " ").trim();
+  }
+  function cellCopyValue(cell) {
+    if (cell.dataset.atCopyValue !== void 0) return cell.dataset.atCopyValue;
+    const clone = cell.cloneNode(true);
+    for (const extra of Array.from(
+      clone.querySelectorAll("button, .at-json-pretty, .at-inline-actions, .at-text-toggle")
+    )) {
+      extra.remove();
+    }
+    if (clone.classList.contains("at-value-empty")) return "";
+    if (clone.classList.contains("at-value-null")) return "NULL";
+    return (clone.textContent || "").trim();
+  }
+  function copyGlyphButton(className2, label) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.tabIndex = -1;
+    button.className = className2;
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1.5"></rect><path d="M3.5 10.5A1.5 1.5 0 0 1 2 9V3.5A1.5 1.5 0 0 1 3.5 2H9a1.5 1.5 0 0 1 1.5 1.5"></path></svg>';
+    return button;
+  }
+  function enhanceDataCell(cell, meta) {
+    if (cell.dataset.atEnhanced === "1") return;
+    cell.dataset.atEnhanced = "1";
+    for (const anchor of Array.from(cell.querySelectorAll("a[href]"))) {
+      const href = anchor.getAttribute("href") || "";
+      if (/^(mailto:|https?:\/\/|\/\/)/i.test(href)) {
+        const fragment = document.createDocumentFragment();
+        while (anchor.firstChild) fragment.appendChild(anchor.firstChild);
+        anchor.replaceWith(fragment);
+      }
+    }
+    const rawTrim = (cell.textContent || "").trim();
+    const metaText = meta?.typeText || "";
+    const label = meta?.label || "";
+    const existingValue = cell.dataset.value;
+    let copyValue = rawTrim;
+    let skipCopyCache = false;
+    const nullElement = cell.querySelector("i");
+    const isNull = Boolean(
+      nullElement && (nullElement.textContent || "").trim().toUpperCase() === "NULL"
+    );
+    if (isNull) {
+      cell.classList.add("at-value-null");
+      copyValue = "NULL";
+      if (cell.dataset.value === void 0) cell.dataset.value = "";
+    } else if (rawTrim === "" && !cell.querySelector("input, textarea, select, button")) {
+      cell.classList.add("at-value-empty");
+      const mark = document.createElement("span");
+      mark.className = "at-empty-mark";
+      mark.textContent = "∅";
+      mark.title = t("Empty string");
+      mark.setAttribute("aria-label", t("Empty string"));
+      cell.replaceChildren(mark);
+      copyValue = "";
+      if (cell.dataset.value === void 0) cell.dataset.value = "";
+    } else if (!cell.querySelector("input, textarea, select")) {
+      const valueForEdit = existingValue ?? rawTrim;
+      const isBool = /\bbool(ean)?\b|tinyint\(1\)/.test(metaText) || /^(is|has)_/.test(label.toLowerCase());
+      const valueLower = rawTrim.toLowerCase();
+      const isBoolValue = isBool && /^(0|1|true|false|yes|no)$/.test(valueLower);
+      const isStatusColumn = /\benum\b/.test(metaText) || /^(status|state|tier)$/i.test(label);
+      const isStatusValue = isStatusColumn && rawTrim.length > 0 && rawTrim.length <= 28 && !/\s{2,}|\n/.test(rawTrim) && !cell.querySelector("a");
+      const blobMatch = /^(\d+)\s+bytes?$/i.exec(rawTrim);
+      let parsedJson = null;
+      let isJson = false;
+      if ((/\bjson\b/.test(metaText) || Boolean(cell.querySelector("code.jush-json")) || /^[\[{]/.test(rawTrim)) && (rawTrim.startsWith("{") || rawTrim.startsWith("["))) {
+        try {
+          parsedJson = JSON.parse(rawTrim);
+          isJson = true;
+        } catch {
+          isJson = false;
+        }
+      }
+      if (isBoolValue) {
+        cell.classList.add("at-value-bool");
+        const truthy = valueLower === "1" || valueLower === "true" || valueLower === "yes";
+        const pill = document.createElement("span");
+        pill.className = `at-bool-pill ${truthy ? "at-bool-true" : "at-bool-false"}`;
+        pill.textContent = truthy ? "true" : "false";
+        cell.replaceChildren(pill);
+        copyValue = rawTrim;
+        if (cell.dataset.value === void 0) cell.dataset.value = valueForEdit;
+      } else if (blobMatch) {
+        const bytes = Number(blobMatch[1]);
+        cell.classList.add("at-value-blob");
+        const pill = document.createElement("span");
+        pill.className = "at-blob-pill";
+        pill.textContent = formatByteCount(bytes);
+        pill.title = t("{count} bytes", { count: bytes });
+        const downloadLink = cell.querySelector('a[href*="download="]');
+        if (downloadLink) {
+          downloadLink.replaceChildren(pill);
+          cell.replaceChildren(downloadLink);
+        } else {
+          cell.replaceChildren(pill);
+        }
+        copyValue = rawTrim;
+        if (cell.dataset.value === void 0) cell.dataset.value = valueForEdit;
+      } else if (isStatusValue) {
+        cell.classList.add("at-value-status");
+        const badge = document.createElement("span");
+        badge.className = "at-status-badge";
+        badge.dataset.tone = statusTone(rawTrim);
+        badge.textContent = rawTrim;
+        cell.replaceChildren(badge);
+        copyValue = rawTrim;
+        if (cell.dataset.value === void 0) cell.dataset.value = valueForEdit;
+      } else if (isJson && parsedJson !== null) {
+        cell.classList.add("at-value-json");
+        const source = document.createElement("span");
+        source.className = "at-json-source";
+        while (cell.firstChild) source.appendChild(cell.firstChild);
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "at-value-action at-json-toggle";
+        toggle.textContent = "{ }";
+        toggle.title = t("Expand JSON");
+        toggle.setAttribute("aria-label", t("Expand JSON"));
+        toggle.setAttribute("aria-expanded", "false");
+        const pretty = document.createElement("pre");
+        pretty.className = "at-json-pretty";
+        pretty.textContent = JSON.stringify(parsedJson, null, 2);
+        toggle.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const expanded = cell.classList.toggle("at-json-expanded");
+          toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+          const labelText = expanded ? t("Collapse JSON") : t("Expand JSON");
+          toggle.title = labelText;
+          toggle.setAttribute("aria-label", labelText);
+        });
+        cell.replaceChildren(source, toggle, pretty);
+        copyValue = rawTrim;
+        if (cell.dataset.value === void 0) cell.dataset.value = valueForEdit;
+      } else {
+        const truncatedLink = cell.querySelector(
+          'a[data-onclick*="selectLoadText"], a[href*="text_length="]'
+        );
+        const lineCount = rawTrim.split("\n").length;
+        const looksLikeUrlOrEmail = /^https?:\/\//i.test(rawTrim) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawTrim);
+        if (truncatedLink) {
+          cell.classList.add("at-value-long", "at-value-truncated");
+          const expand = document.createElement("button");
+          expand.type = "button";
+          expand.className = "at-value-action at-text-toggle";
+          expand.textContent = t("More");
+          expand.title = t("Show full value");
+          expand.setAttribute("aria-label", t("Show full value"));
+          expand.setAttribute("aria-expanded", "false");
+          expand.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            expand.disabled = true;
+            expand.textContent = t("Loading…");
+            const url = new URL(location.href);
+            url.searchParams.set("text_length", "");
+            void fetch(url.href, { credentials: "same-origin" }).then((response) => response.ok ? response.text() : Promise.reject(new Error("HTTP " + response.status))).then((html) => {
+              const doc = new DOMParser().parseFromString(html, "text/html");
+              const fresh = cell.id ? doc.getElementById(cell.id) : null;
+              const fullText = fresh ? (fresh.textContent || "").trim() : "";
+              if (!fullText) throw new Error("full value unavailable");
+              const copyChild = cell.querySelector(".at-copy-cell");
+              cell.replaceChildren(document.createTextNode(fullText));
+              if (copyChild) cell.appendChild(copyChild);
+              cell.classList.remove("at-value-truncated", "at-value-long");
+              cell.removeAttribute("data-at-copy-value");
+              cell.dataset.atCopyValue = fullText;
+              announce(t("Full value loaded"));
+            }).catch(() => {
+              expand.disabled = false;
+              expand.textContent = t("More");
+              announce(t("Could not load full value"));
+            });
+          });
+          truncatedLink.replaceWith(expand);
+          skipCopyCache = true;
+        } else if (!looksLikeUrlOrEmail && !cell.querySelector("a, button") && (rawTrim.length > 64 || lineCount > 2)) {
+          cell.classList.add("at-value-long");
+          const textWrap = document.createElement("span");
+          textWrap.className = "at-cell-text";
+          while (cell.firstChild) textWrap.appendChild(cell.firstChild);
+          const toggle = document.createElement("button");
+          toggle.type = "button";
+          toggle.className = "at-value-action at-text-toggle";
+          toggle.textContent = t("More");
+          toggle.title = t("Show full value");
+          toggle.setAttribute("aria-label", t("Show full value"));
+          toggle.setAttribute("aria-expanded", "false");
+          toggle.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            const expanded = cell.classList.toggle("at-text-expanded");
+            toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+            toggle.textContent = expanded ? t("Less") : t("More");
+            const labelText = expanded ? t("Show less") : t("Show full value");
+            toggle.title = labelText;
+            toggle.setAttribute("aria-label", labelText);
+          });
+          cell.replaceChildren(textWrap, toggle);
+          copyValue = rawTrim;
+          skipCopyCache = true;
+          if (cell.dataset.value === void 0) cell.dataset.value = valueForEdit;
+        }
+      }
+    }
+    if (!skipCopyCache) cell.dataset.atCopyValue = copyValue;
+    const copyButton = copyGlyphButton("at-cell-action at-copy-cell", t("Copy cell value"));
+    copyButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      void copyText(cellCopyValue(cell)).then((ok) => {
+        announce(ok ? t("Copied cell value") : t("Copy failed"));
+      });
+    });
+    cell.appendChild(copyButton);
+  }
+  function rowDataCells(row) {
+    return Array.from(row.children).filter(
+      (cell) => cell instanceof HTMLTableCellElement && cell.id.startsWith("val[")
+    );
+  }
+  function rowToTsv(row) {
+    return rowDataCells(row).map((cell) => tsvCell(cellCopyValue(cell))).join("	");
+  }
+  function installDataGridControls(table, headerRow, rows, headerMeta, resultForm, hiddenColumns) {
+    const firstRow = rows[0];
+    if (!headerRow || !firstRow) return;
+    const firstRowCells = Array.from(firstRow.children);
+    const dataIndexes = [];
+    firstRowCells.forEach((cell, index) => {
+      if (cell instanceof HTMLTableCellElement && cell.id.startsWith("val[")) dataIndexes.push(index);
+    });
+    const headers = Array.from(headerRow.children);
+    const colElements = [];
+    const dataColumns = dataIndexes.map((childIndex, order) => ({
+      childIndex,
+      label: headerMeta[childIndex]?.label || headers[childIndex]?.textContent?.trim() || t("Column {number}", { number: order + 1 })
+    }));
+    const wrap = table.closest(".scrollable");
+    const toolbar = document.createElement("div");
+    toolbar.className = "at-data-toolbar";
+    const hasRowSelection = Boolean(resultForm.querySelector('input[name="check[]"]'));
+    let copySelected = null;
+    if (hasRowSelection) {
+      copySelected = document.createElement("button");
+      copySelected.type = "button";
+      copySelected.className = "at-copy-selected";
+      copySelected.textContent = t("Copy selected as TSV");
+      copySelected.title = t("Copy selected rows as tab-separated values");
+      copySelected.disabled = true;
+      const syncSelected = () => {
+        if (copySelected) {
+          copySelected.disabled = !resultForm.querySelector('input[name="check[]"]:checked');
+        }
+      };
+      copySelected.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const selectedRows = Array.from(
+          resultForm.querySelectorAll('input[name="check[]"]:checked')
+        ).map((input) => input.closest("tr")).filter((row) => Boolean(row));
+        if (!selectedRows.length) return;
+        const headerLabels = dataColumns.map((column) => tsvCell(column.label));
+        const lines = [headerLabels.join("	"), ...selectedRows.map((row) => rowToTsv(row))];
+        void copyText(lines.join("\n")).then((ok) => {
+          announce(ok ? t("Copied selected rows as TSV") : t("Copy failed"));
+        });
+      });
+      resultForm.addEventListener("change", syncSelected);
+      toolbar.appendChild(copySelected);
+    }
+    if (dataColumns.length) {
+      const details = document.createElement("details");
+      details.className = "at-columns-menu";
+      const summary = document.createElement("summary");
+      summary.textContent = t("Columns");
+      summary.title = t("Show or hide columns");
+      const panel = document.createElement("div");
+      panel.className = "at-columns-panel";
+      for (const column of dataColumns) {
+        const label = document.createElement("label");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = true;
+        checkbox.value = String(column.childIndex);
+        checkbox.setAttribute("aria-label", t("Show column {name}", { name: column.label }));
+        checkbox.addEventListener("change", () => {
+          const hide = !checkbox.checked;
+          if (hide) hiddenColumns.add(column.childIndex);
+          else hiddenColumns.delete(column.childIndex);
+          headerRow.children[column.childIndex]?.classList.toggle("at-col-hidden", hide);
+          colElements[column.childIndex]?.classList.toggle("at-col-hidden", hide);
+          for (const row of rows) {
+            row.children[column.childIndex]?.classList.toggle("at-col-hidden", hide);
+          }
+        });
+        const text = document.createElement("span");
+        text.textContent = column.label;
+        label.append(checkbox, text);
+        panel.appendChild(label);
+      }
+      details.append(summary, panel);
+      toolbar.appendChild(details);
+    }
+    const spacer = document.createElement("span");
+    spacer.className = "at-toolbar-spacer";
+    toolbar.appendChild(spacer);
+    if (wrap?.parentNode) wrap.parentNode.insertBefore(toolbar, wrap);
+    else table.parentNode?.insertBefore(toolbar, table);
+    const headerCells = Array.from(headerRow.children).filter(
+      (cell) => cell instanceof HTMLTableCellElement
+    );
+    if (headerCells.length) {
+      const colgroup = document.createElement("colgroup");
+      const cols = headerCells.map(() => {
+        const col = document.createElement("col");
+        colgroup.appendChild(col);
+        colElements.push(col);
+        return col;
+      });
+      table.insertBefore(colgroup, table.firstChild);
+      let widths = null;
+      let tableWidth = 0;
+      const ensureWidths = () => {
+        if (widths) return;
+        widths = headerCells.map((cell) => Math.max(48, Math.round(cell.getBoundingClientRect().width)));
+        tableWidth = widths.reduce((sum, value) => sum + value, 0);
+        table.style.tableLayout = "fixed";
+        table.style.width = `${tableWidth}px`;
+        cols.forEach((col, index) => {
+          col.style.width = `${widths[index]}px`;
+        });
+      };
+      const setColumnWidth = (index, nextWidth) => {
+        ensureWidths();
+        if (!widths) return;
+        const width = Math.max(56, Math.round(nextWidth));
+        const delta = width - widths[index];
+        widths[index] = width;
+        cols[index].style.width = `${width}px`;
+        tableWidth += delta;
+        table.style.width = `${Math.max(tableWidth, 160)}px`;
+      };
+      for (const [index, headerCell] of headerCells.entries()) {
+        if (headerCell.classList.contains("check") || headerCell.classList.contains("at-row-actions-head")) continue;
+        const resizer = document.createElement("span");
+        resizer.className = "at-col-resizer";
+        resizer.tabIndex = 0;
+        resizer.setAttribute("role", "separator");
+        resizer.setAttribute("aria-orientation", "vertical");
+        resizer.setAttribute("aria-label", t("Resize column {name}", { name: headerMeta[index]?.label || String(index + 1) }));
+        resizer.addEventListener("pointerdown", (event) => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          event.stopPropagation();
+          ensureWidths();
+          const startX = event.clientX;
+          const startWidth = widths?.[index] ?? headerCell.getBoundingClientRect().width;
+          table.classList.add("at-resizing");
+          const onMove = (moveEvent) => {
+            setColumnWidth(index, startWidth + (moveEvent.clientX - startX));
+          };
+          const onUp = () => {
+            table.classList.remove("at-resizing");
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+          };
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+        });
+        resizer.addEventListener("keydown", (event) => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          event.stopPropagation();
+          ensureWidths();
+          const currentWidth = widths?.[index] ?? headerCell.getBoundingClientRect().width;
+          setColumnWidth(index, currentWidth + (event.key === "ArrowRight" ? 12 : -12));
+        });
+        headerCell.appendChild(resizer);
+      }
     }
   }
   function prepareDataFilterForm(form) {
@@ -4358,11 +4982,17 @@
     }
     table.classList.add("at-data-grid");
     const hasRowSelection = Boolean(resultForm.querySelector('input[name="check[]"]'));
+    table.dataset.atHasCheck = hasRowSelection ? "1" : "0";
     if (!hasRowSelection) table.classList.add("at-no-check");
     const wrap = table.closest(".scrollable");
     wrap?.classList.add("at-data-grid-wrap");
+    const headerRow = table.querySelector("thead tr");
+    const headerMeta = readDataColumnMeta(headerRow);
+    const hiddenColumns = /* @__PURE__ */ new Set();
     const rows = Array.from(table.querySelectorAll("tbody tr"));
     const decorateDataRow = (row) => {
+      if (row.dataset.atDecorated === "1") return;
+      row.dataset.atDecorated = "1";
       if (!hasRowSelection) {
         for (const input of Array.from(
           row.querySelectorAll('input[name="check[]"], input#all-page')
@@ -4374,10 +5004,17 @@
       if (checkboxCell) checkboxCell.classList.add("at-check-cell");
       const edit = row.querySelector("a.edit");
       const href = edit?.getAttribute("href") || "";
-      for (const cell of Array.from(row.children)) {
+      let firstData = true;
+      const cells = Array.from(row.children);
+      for (const [childIndex, cell] of cells.entries()) {
         if (!(cell instanceof HTMLTableCellElement)) continue;
         if (!cell.id.startsWith("val[")) continue;
         cell.classList.add("at-data-cell");
+        if (hiddenColumns.has(childIndex)) cell.classList.add("at-col-hidden");
+        if (firstData) {
+          cell.classList.add("at-sticky-first");
+          firstData = false;
+        }
         if (href) {
           cell.setAttribute("data-at-edit-href", href);
           cell.tabIndex = 0;
@@ -4387,9 +5024,21 @@
           cell.removeAttribute("data-at-edit-href");
           cell.removeAttribute("tabindex");
         }
+        enhanceDataCell(cell, headerMeta[childIndex]);
       }
+      const actionCell = document.createElement("td");
+      actionCell.className = "at-row-actions";
+      const copyRow = copyGlyphButton("at-copy-row", t("Copy row as TSV"));
+      copyRow.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        void copyText(rowToTsv(row)).then((ok) => {
+          announce(ok ? t("Copied row as TSV") : t("Copy failed"));
+        });
+      });
+      actionCell.appendChild(copyRow);
+      row.appendChild(actionCell);
     };
-    const headerRow = table.querySelector("thead tr");
     rows.forEach((row) => decorateDataRow(row));
     if (headerRow && rows[0]) {
       const headerCells = Array.from(headerRow.children);
@@ -4403,7 +5052,18 @@
           }
         }
       });
+      const actionHead = document.createElement("th");
+      actionHead.className = "at-row-actions-head";
+      actionHead.scope = "col";
+      actionHead.setAttribute("aria-label", t("Row actions"));
+      headerRow.appendChild(actionHead);
+      const firstDataIndex = dataCells.findIndex(
+        (cell) => cell instanceof HTMLTableCellElement && cell.id.startsWith("val[")
+      );
+      const firstHeader = firstDataIndex >= 0 ? headerRow.children[firstDataIndex] : null;
+      if (firstHeader instanceof HTMLElement) firstHeader.classList.add("at-sticky-first");
     }
+    installDataGridControls(table, headerRow, rows, headerMeta, resultForm, hiddenColumns);
     setupDataCellNavigation(table, resultForm, navigate);
     const totalRows = Math.max(parsedTotalRows ?? rows.length, rows.length);
     let nextPageUrl = null;
@@ -4665,6 +5325,88 @@
       wrapper.appendChild(toolbar);
     }
   }
+  function prepareLoginForm(content) {
+    const form = content.querySelector("form#login") || content.querySelector(
+      'form:has(input[name="auth[username]"]), form:has(input[name="auth[password]"])'
+    ) || content.querySelector("form[method='post']");
+    if (!form) return;
+    const errorEl = content.querySelector(".error, .message");
+    if (errorEl) {
+      errorEl.setAttribute("role", "alert");
+      if (!errorEl.id) errorEl.id = "at-login-error";
+    } else if (form.querySelector(".error")) {
+      const inlineError = form.querySelector(".error");
+      inlineError?.setAttribute("role", "alert");
+    }
+    const errorId = errorEl?.id || "";
+    const password = form.querySelector(
+      'input[name="auth[password]"], input[type="password"]'
+    );
+    if (password) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "at-password-field";
+      password.parentNode?.insertBefore(wrapper, password);
+      wrapper.appendChild(password);
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "at-password-toggle";
+      toggle.textContent = t("Show");
+      toggle.title = t("Show password");
+      toggle.setAttribute("aria-label", t("Show password"));
+      toggle.setAttribute("aria-pressed", "false");
+      toggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        const showing = password.type === "text";
+        password.type = showing ? "password" : "text";
+        const label = showing ? t("Show password") : t("Hide password");
+        toggle.textContent = showing ? t("Show") : t("Hide");
+        toggle.title = label;
+        toggle.setAttribute("aria-label", label);
+        toggle.setAttribute("aria-pressed", showing ? "false" : "true");
+        password.focus();
+      });
+      wrapper.appendChild(toggle);
+      const capsHint = document.createElement("div");
+      capsHint.className = "at-capslock-hint";
+      capsHint.setAttribute("role", "status");
+      capsHint.setAttribute("aria-live", "polite");
+      capsHint.hidden = true;
+      capsHint.textContent = t("Caps Lock is on");
+      wrapper.parentNode?.insertBefore(capsHint, wrapper.nextSibling);
+      const syncCaps = (event) => {
+        const caps = typeof event.getModifierState === "function" && event.getModifierState("CapsLock");
+        capsHint.hidden = !caps;
+      };
+      password.addEventListener("keydown", syncCaps);
+      password.addEventListener("keyup", syncCaps);
+      password.addEventListener("blur", () => {
+        capsHint.hidden = true;
+      });
+    }
+    for (const field of Array.from(
+      form.querySelectorAll("input, select, textarea")
+    )) {
+      if (field.type === "hidden" || field.type === "submit") continue;
+      if (!field.hasAttribute("aria-label") && !field.hasAttribute("aria-labelledby")) {
+        const label = field.closest("label");
+        if (label) {
+          if (!field.id) field.id = `at-login-field-${Math.random().toString(36).slice(2, 8)}`;
+          const span = label.querySelector("span");
+          if (span && !span.id) span.id = `${field.id}-label`;
+          if (span) field.setAttribute("aria-labelledby", span.id);
+        } else if (field.name) {
+          field.setAttribute("aria-label", field.name.replace(/^auth\[|\]$/g, ""));
+        }
+      }
+      if (errorId) {
+        const described = (field.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!described.includes(errorId)) {
+          described.push(errorId);
+          field.setAttribute("aria-describedby", described.join(" "));
+        }
+      }
+    }
+  }
   function prepareSqlPage(content) {
     const params = new URLSearchParams(location.search);
     if (!params.has("sql") || params.has("import")) return;
@@ -4686,7 +5428,8 @@
     for (const fieldset of Array.from(directChildren(form, "fieldset"))) {
       const legend = (fieldset.querySelector(":scope > legend")?.textContent || "").trim();
       if (/^history$/i.test(legend)) {
-        fieldset.remove();
+        if (isSectionHidden("sql-history")) fieldset.remove();
+        else fieldset.classList.add("at-form-section", "at-sql-history");
         continue;
       }
       fieldset.classList.add("at-form-section");
@@ -4892,6 +5635,7 @@
       'form input[name="auth[username]"], form input[name="auth[password]"]'
     );
     const loginPage = Boolean(loginForm) || !hasNavigation;
+    if (loginPage) prepareLoginForm(content);
     const breadcrumb = content.querySelector("#breadcrumb");
     const tablePage = loginPage ? null : prepareTablePage(content, breadcrumb, navigate);
     const databaseActions = !loginPage && (!tablePage || tablePage.kind === "generic") ? prepareDatabasePage(content) : null;
@@ -5001,6 +5745,7 @@
   function softNavigate(url, opts = {}) {
     const seq = ++navSeq;
     document.documentElement.classList.add("at-navigating");
+    announce(t("Loading page…"));
     fetchPage(url).then((page) => {
       if (seq !== navSeq) return;
       if (!page.ok || !page.html) {
@@ -5050,8 +5795,14 @@
       executeBodyScripts();
       mountShell();
       window.scrollTo(0, typeof opts.scroll === "number" ? opts.scroll : 0);
+      announce(document.title ? t("Page loaded: {title}", {
+        title: document.title
+      }) : t("Page loaded"));
     }).catch(() => {
-      if (seq === navSeq) location.href = url;
+      if (seq === navSeq) {
+        announce(t("Navigation failed"));
+        location.href = url;
+      }
     }).finally(() => finishNavigation(seq));
   }
   function installNavigation() {
@@ -5118,6 +5869,7 @@
   function boot() {
     initI18n();
     installFavicon();
+    ensureLiveRegion();
     markBaseGlobalsReady();
     mountShell();
   }

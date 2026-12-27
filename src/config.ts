@@ -6,10 +6,25 @@ export interface ThemeBrand {
   logo?: string;
 }
 
+export type ThemeDensity = "compact" | "comfortable" | "spacious";
+export type ThemeSidebarDefault = "expanded" | "collapsed";
+
 export interface ThemeConfig {
   brand?: ThemeBrand;
+  /** Light-theme token overrides (CSS custom property names with or without `--`). */
   tokens?: Record<string, string>;
+  /** Dark-theme token overrides. Falls back to `tokens` when omitted. */
   darkTokens?: Record<string, string>;
+  /** Initial theme when the visitor has not chosen one. Defaults to "system". */
+  defaultTheme?: ThemeMode;
+  /** Table/form spacing preset. Defaults to "comfortable". */
+  density?: ThemeDensity;
+  /** Optional data-grid row height in pixels (overrides row padding). */
+  rowHeight?: number;
+  /** Initial sidebar state on desktop when no stored preference exists. */
+  sidebarDefault?: ThemeSidebarDefault;
+  /** Optional Adminer sections/features to hide. Defaults to none. */
+  hiddenSections?: string[];
   /** Show the small Adminer author/donation note in the account menu. Defaults to true. */
   showDonationNote?: boolean;
   /** Show the database creation "+" action when Adminer exposes it. Defaults to true. */
@@ -39,15 +54,20 @@ const media = typeof window !== "undefined" && window.matchMedia
   ? window.matchMedia("(prefers-color-scheme: dark)")
   : null;
 
+function validThemeMode(value: unknown): value is ThemeMode {
+  return value === "system" || value === "light" || value === "dark";
+}
+
 function readStoredThemeMode(): ThemeMode {
   if (typeof window === "undefined") return "system";
   try {
     const value = window.localStorage.getItem(THEME_MODE_KEY);
-    if (value === "system" || value === "light" || value === "dark") return value;
+    if (validThemeMode(value)) return value;
   } catch {
     // Storage may be unavailable in hardened contexts.
   }
-  return "system";
+  const configured = window.AdminerThemeConfig?.defaultTheme;
+  return validThemeMode(configured) ? configured : "system";
 }
 
 const [prefersDark, setPrefersDark] = createSignal(Boolean(media?.matches));
@@ -88,8 +108,36 @@ function applyAppearance(config: ThemeConfig): void {
   applyTokens(config, dark);
 }
 
+function applyLayoutConfig(config: ThemeConfig): void {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  const density: ThemeDensity =
+    config.density === "compact" || config.density === "spacious"
+      ? config.density
+      : "comfortable";
+  root.dataset.density = density;
+  const sections = Array.isArray(config.hiddenSections)
+    ? config.hiddenSections.filter((value): value is string => typeof value === "string" && value.trim() !== "")
+    : [];
+  if (sections.length) root.dataset.atHiddenSections = sections.join(" ");
+  else delete root.dataset.atHiddenSections;
+  const defaults = density === "compact"
+    ? { y: 4, x: 8, header: 6 }
+    : density === "spacious"
+      ? { y: 10, x: 12, header: 11 }
+      : { y: 7, x: 10, header: 8 };
+  let paddedY = defaults.y;
+  if (typeof config.rowHeight === "number" && Number.isFinite(config.rowHeight) && config.rowHeight >= 16) {
+    paddedY = Math.max(2, Math.round((config.rowHeight - 20) / 2));
+  }
+  root.style.setProperty("--at-row-padding-y", `${paddedY}px`);
+  root.style.setProperty("--at-row-padding-x", `${defaults.x}px`);
+  root.style.setProperty("--at-header-padding-y", `${defaults.header}px`);
+}
+
 export function initThemeConfig(): void {
   currentConfig = typeof window === "undefined" ? {} : window.AdminerThemeConfig || {};
+  applyLayoutConfig(currentConfig);
   applyAppearance(currentConfig);
   if (media) {
     const onChange = (event: MediaQueryListEvent) => {
@@ -152,4 +200,15 @@ export function brandFavicon(): string {
 export function showLogout(): boolean {
   const config = typeof window === "undefined" ? undefined : window.AdminerThemeConfig;
   return config?.showLogout !== false;
+}
+
+export function defaultSidebarCollapsed(): boolean {
+  const config = typeof window === "undefined" ? undefined : window.AdminerThemeConfig;
+  return config?.sidebarDefault === "collapsed";
+}
+
+export function isSectionHidden(name: string): boolean {
+  const config = typeof window === "undefined" ? undefined : window.AdminerThemeConfig;
+  const sections = config?.hiddenSections;
+  return Array.isArray(sections) && sections.includes(name);
 }

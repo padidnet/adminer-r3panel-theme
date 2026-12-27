@@ -54,6 +54,12 @@ small `php-wasm.config.mjs` and built with the generic
 CLI. Changes persist only in that visitor's browser (IndexedDB); clear site
 data or bump the seed to reset.
 
+The demo schema includes `customers`, `products`, `orders`, `order_items`, and
+`reviews`. Sample rows cover URL/email cells, NULL vs empty strings, booleans,
+JSON objects, binary blobs, long multi-line labels, Persian/Arabic/Japanese
+Unicode, and related foreign keys so the theme's rendering and interactions
+can be exercised end to end.
+
 Runtime assets are cached by per-file SHA-256 content hash, so later theme or
 demo updates only download changed files while unchanged PHP/WASM dependencies
 stay cached. The loading screen downloads up to five assets in parallel and
@@ -83,6 +89,19 @@ Open <http://127.0.0.1:8080/>. `npx php-wasm-static publish
 dist-static-demo gh-pages "Update static Adminer demo"` publishes the built
 demo branch. The loader/template configuration lives in `php-wasm.config.mjs`;
 the Adminer wrapper, schema, and theme build remain in this repo.
+
+Playwright smoke tests cover desktop and mobile data grids, type rendering,
+copy/TSV actions, column controls, inline editing, filtering, export, theme
+switching, RTL/long translations, login helpers, config options, and console
+errors:
+
+```sh
+npx playwright install chromium
+npm test
+```
+
+The tests use `dist-static-demo/` built above (and the fixture pages under
+`tests/fixtures/`).
 
 ## Build
 
@@ -177,8 +196,20 @@ interface AdminerThemeConfig {
   showCreateDatabase?: boolean;         // default true; false hides the database creation "+"
   showLogout?: boolean;                 // default true; false hides the account-menu logout action
   translations?: Record<string, string>; // optional overrides keyed by English source string
+  defaultTheme?: "system" | "light" | "dark"; // initial theme when none is stored (default "system")
+  density?: "compact" | "comfortable" | "spacious"; // table/form spacing preset (default "comfortable")
+  rowHeight?: number;                          // optional data-grid row height in pixels
+  sidebarDefault?: "expanded" | "collapsed";   // desktop sidebar default (default "expanded")
+  hiddenSections?: Array<               // optional Adminer sections to hide; empty by default
+    "server-links" | "kill" | "db-checkboxes" | "drop-database" | "sql-history"
+  >;
 }
 ```
+
+`tokens` / `darkTokens` may override brand colors and any other theme custom
+property (with or without the leading `--`). By default Adminer's server links,
+kill/drop controls, and SQL history fieldset are shown; use `hiddenSections` to
+hide only the ones a deployment does not want.
 
 Theme labels follow Adminer's selected language automatically from the page's
 `<html lang>` attribute; built-in translations cover all Adminer languages.

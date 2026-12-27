@@ -36,19 +36,19 @@ jobs:
             git push
           fi
       - name: download latest Adminer for static demo
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/fetch-adminer.mjs demo/adminer.php
       - name: install php-wasm runtime packages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: npx php-wasm-static install
       - name: build static php-wasm demo
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: npx php-wasm-static build
       - name: validate static php-wasm demo
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: npx php-wasm-static validate
+      - name: install Playwright Chromium for smoke tests
+        run: npx playwright install --with-deps chromium
+      - name: run Playwright smoke tests
+        run: npm test
       - name: publish static demo to gh-pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: npx php-wasm-static publish dist-static-demo gh-pages "Update static Adminer demo"

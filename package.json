@@ -14,7 +14,8 @@
     "demo:adminer": "node scripts/fetch-adminer.mjs demo/adminer.php",
     "demo:build": "php-wasm-static build",
     "demo:validate": "php-wasm-static validate",
-    "demo:serve": "php-wasm-static serve"
+    "demo:serve": "php-wasm-static serve",
+    "test": "node tests/smoke.mjs"
   },
   "dependencies": {
     "solid-js": "^1.9.21"

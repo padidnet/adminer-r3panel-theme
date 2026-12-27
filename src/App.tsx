@@ -14,6 +14,7 @@ import { BrandMark } from "./ui/Brand";
 import { Button } from "./ui/Button";
 import { TabBar } from "./ui/Feedback";
 import {
+  defaultSidebarCollapsed,
   setThemeMode,
   showCreateDatabase,
   showDonationNote,
@@ -22,6 +23,7 @@ import {
   themeMode,
   type ThemeMode,
 } from "./config";
+import { announce } from "./a11y";
 import { t } from "./i18n";
 import type { ActionLink, AdminerModel, StructureSection } from "./types";
 
@@ -117,6 +119,8 @@ function readOptions(select: HTMLSelectElement, skipEmpty = false): DropdownOpti
   return result;
 }
 
+let dropdownSeq = 0;
+
 function Dropdown(props: {
   options: DropdownOption[];
   value: string;
@@ -125,14 +129,59 @@ function Dropdown(props: {
   class?: string;
   onChange: (value: string) => void;
 }) {
+  const uid = `at-dropdown-${++dropdownSeq}`;
   const [open, setOpen] = createSignal(false);
+  const [activeIndex, setActiveIndex] = createSignal(-1);
   let wrap!: HTMLDivElement;
+  let trigger!: HTMLButtonElement;
+
+  const selectedIndex = () =>
+    props.options.findIndex((option) => option.value === props.value);
+  const optionId = (index: number) => `${uid}-option-${index}`;
+
+  const openMenu = (preferredIndex?: number) => {
+    if (!props.options.length) {
+      setOpen(true);
+      setActiveIndex(-1);
+      return;
+    }
+    const initial = preferredIndex ?? selectedIndex();
+    const next = initial >= 0 && initial < props.options.length ? initial : 0;
+    setActiveIndex(next);
+    setOpen(true);
+  };
+  const closeMenu = (focusTrigger = false) => {
+    setOpen(false);
+    setActiveIndex(-1);
+    if (focusTrigger) trigger?.focus();
+  };
+  const chooseIndex = (index: number) => {
+    const option = props.options[index];
+    if (!option) return;
+    setOpen(false);
+    setActiveIndex(-1);
+    trigger?.focus();
+    if (option.value !== props.value) props.onChange(option.value);
+  };
+  const moveActive = (delta: number) => {
+    const count = props.options.length;
+    if (!count) return;
+    if (!open()) {
+      openMenu(delta < 0 ? count - 1 : 0);
+      setActiveIndex(delta < 0 ? count - 1 : 0);
+      return;
+    }
+    const current = activeIndex();
+    const next = current < 0 ? (delta < 0 ? count - 1 : 0) : (current + delta + count) % count;
+    setActiveIndex(next);
+  };
+
   onMount(() => {
     const onDocClick = (event: MouseEvent) => {
-      if (!wrap.contains(event.target as Node)) setOpen(false);
+      if (!wrap.contains(event.target as Node)) closeMenu();
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape" && open()) closeMenu();
     };
     document.addEventListener("click", onDocClick);
     document.addEventListener("keydown", onKey);
@@ -141,6 +190,7 @@ function Dropdown(props: {
       document.removeEventListener("keydown", onKey);
     });
   });
+
   const currentLabel = () => {
     const found = props.options.find((option) => option.value === props.value);
     return found ? found.label : props.placeholder || t("Select");
@@ -149,23 +199,61 @@ function Dropdown(props: {
   return (
     <div class={`at-dropdown${props.class ? ` ${props.class}` : ""}${open() ? " open" : ""}`} ref={wrap}>
       <button
+        ref={trigger}
+        id={`${uid}-trigger`}
         type="button"
         class="input at-dropdown-button"
         aria-haspopup="listbox"
         aria-expanded={open() ? "true" : "false"}
+        aria-controls={open() ? `${uid}-list` : undefined}
+        aria-activedescendant={open() && activeIndex() >= 0 ? optionId(activeIndex()) : undefined}
         aria-label={props.ariaLabel}
         onClick={(event) => {
           event.stopPropagation();
-          setOpen(!open());
+          if (open()) closeMenu();
+          else openMenu();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            moveActive(1);
+          } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            moveActive(-1);
+          } else if (event.key === "Home" && open()) {
+            event.preventDefault();
+            if (props.options.length) setActiveIndex(0);
+          } else if (event.key === "End" && open()) {
+            event.preventDefault();
+            if (props.options.length) setActiveIndex(props.options.length - 1);
+          } else if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            if (open() && activeIndex() >= 0) chooseIndex(activeIndex());
+            else openMenu();
+          } else if (event.key === "Escape") {
+            if (open()) {
+              event.preventDefault();
+              event.stopPropagation();
+              closeMenu(true);
+            }
+          } else if (event.key === "Tab" && open()) {
+            closeMenu();
+          }
         }}
       >
         <span class="at-dropdown-value">{currentLabel()}</span>
         <span class="at-dropdown-chevron"><ChevronIcon /></span>
       </button>
       <Show when={open()}>
-        <div class="header-menu at-dropdown-menu" role="listbox" onClick={(event) => event.stopPropagation()}>
+        <div
+          id={`${uid}-list`}
+          class="header-menu at-dropdown-menu"
+          role="listbox"
+          aria-labelledby={`${uid}-trigger`}
+          onClick={(event) => event.stopPropagation()}
+        >
           <For each={props.options}>
-            {(option) => {
+            {(option, index) => {
               const hasGroup = Boolean(option.group);
               const showGroup = hasGroup && option.group !== lastGroup;
               if (hasGroup && showGroup) lastGroup = option.group || "";
@@ -176,13 +264,16 @@ function Dropdown(props: {
                     <div class="user-menu-role-label at-dropdown-group">{option.group}</div>
                   </Show>
                   <button
+                    id={optionId(index())}
                     type="button"
-                    class={`menu-item at-dropdown-option${option.value === props.value ? " selected" : ""}`}
+                    tabIndex={-1}
+                    class={`menu-item at-dropdown-option${option.value === props.value ? " selected" : ""}${index() === activeIndex() ? " active" : ""}`}
                     role="option"
                     aria-selected={option.value === props.value ? "true" : "false"}
-                    onClick={() => {
-                      setOpen(false);
-                      if (option.value !== props.value) props.onChange(option.value);
+                    onMouseEnter={() => setActiveIndex(index())}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      chooseIndex(index());
                     }}
                   >
                     {option.label}
@@ -502,6 +593,7 @@ function Sidebar(props: { model: AdminerModel }) {
       if (match) count++;
     }
     setShown(count);
+    if (needle) announce(t("{count} tables match the search", { count }));
   };
   const emptyText = () => {
     if (props.model.tableCount === 0) return t("No tables in this database.");
@@ -662,6 +754,7 @@ function Pagination(props: {
 }) {
   const [pageSize, setPageSize] = createSignal(25);
   const [page, setPage] = createSignal(0);
+  let jumpInput: HTMLInputElement | undefined;
   const [loadedRows, setLoadedRows] = createSignal(props.rows.length);
   const [loading, setLoading] = createSignal(false);
   const total = () => Math.max(props.totalRows, props.rows.length);
@@ -701,7 +794,7 @@ function Pagination(props: {
   return (
     <div
       class="at-data-pagination"
-      hidden={pages() <= 1}
+      hidden={total() <= 10}
       aria-busy={loading() ? "true" : "false"}
     >
       <span class="at-pagination-info">{info()}</span>
@@ -717,11 +810,36 @@ function Pagination(props: {
               setPage(0);
             }}
           >
+            <option value="10">10</option>
             <option value="25">25</option>
             <option value="50">50</option>
             <option value="100">100</option>
           </select>
         </label>
+        <form
+          class="at-page-jump"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const value = Number(jumpInput?.value);
+            if (!Number.isFinite(value)) return;
+            setPage(Math.min(Math.max(1, Math.trunc(value)), pages()) - 1);
+            if (jumpInput) jumpInput.value = "";
+          }}
+        >
+          <input
+            ref={jumpInput}
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max={pages()}
+            placeholder={t("Page")}
+            aria-label={t("Go to page")}
+            title={t("Go to page")}
+          />
+          <Button type="submit" variant="secondary" size="sm" disabled={loading()}>
+            {t("Go")}
+          </Button>
+        </form>
         <span class="at-page-nav">
           <Button
             type="button"
@@ -907,6 +1025,7 @@ function GlobalSearch(props: {
     });
     listEl.hidden = matches.length === 0;
     highlight();
+    if (query) announce(t("{count} search results", { count: matches.length }));
   };
 
   const focusInput = () => {
@@ -1064,9 +1183,10 @@ export function AdminerApp(props: { model: AdminerModel }): JSX.Element {
   let hiddenFormsHost!: HTMLDivElement;
 
   try {
-    setSidebarCollapsed(localStorage.getItem("adminerThemeSidebarCollapsed") === "1");
+    const stored = localStorage.getItem("adminerThemeSidebarCollapsed");
+    setSidebarCollapsed(stored === "1" || stored === "0" ? stored === "1" : defaultSidebarCollapsed());
   } catch {
-    // Follow the default when storage is unavailable.
+    setSidebarCollapsed(defaultSidebarCollapsed());
   }
 
   createEffect(() => {
