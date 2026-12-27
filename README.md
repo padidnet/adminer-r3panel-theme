@@ -50,9 +50,44 @@ artifacts to match the source build.
 
 ## Install
 
-Copy the two root artifacts beside Adminer's entry PHP file (the wrapper or
-index file that includes `adminer.php`) and emit a nonce-protected script tag
-before Adminer's stylesheet loads:
+The theme does not require modifying `adminer.php`. Choose the method that
+matches your Adminer entry point.
+
+### Stock Adminer — official plugin (no PHP edits)
+
+Adminer already loads `adminer.css` automatically from the directory it runs
+in, and the official `adminer.js` plugin loads `adminer.js` with the request's
+CSP nonce:
+
+1. Copy `adminer.css` and `adminer.js` beside `adminer.php`.
+2. Download the official `adminer.js` plugin (`adminer.js.php`) from the
+   [Adminer plugins page](https://www.adminer.org/en/plugins/#adminer.js) and
+   place it in an `adminer-plugins/` directory beside `adminer.php`:
+
+```text
+adminer.php
+adminer.css
+adminer.js
+adminer-plugins/
+└── adminer.js.php
+```
+
+No PHP edits are needed. Adminer's runtime auto-loader scans
+`adminer-plugins/*.php` (the upstream source repository's `plugins/` folder
+name is not used at runtime). This loads the theme with its default
+configuration.
+
+**Wrapper caveat:** Adminer skips automatic plugin loading when the entry PHP
+file defines `adminer_object()` (for example a custom authentication or login
+hand-off wrapper). In that case, placing the plugin alone in `adminer-plugins/`
+has no effect; use the wrapper method below instead.
+
+### Custom wrapper or theme configuration
+
+Copy `adminer.css` and `adminer.js` beside your entry PHP file (the wrapper or
+index file that includes `adminer.php`) and emit the theme configuration and
+nonce-protected script tag from its Adminer `head()` hook, before Adminer's
+stylesheet loads:
 
 ```php
 echo \Adminer\script(
@@ -69,9 +104,12 @@ echo \Adminer\script(
 echo \Adminer\script_src('adminer.js?v=' . filemtime(__DIR__ . '/adminer.js'), true);
 ```
 
-Adminer automatically loads `adminer.css` beside `adminer.php` when present.
-The theme script can be served directly beside `adminer.php` (same origin is
-recommended so a strict CSP can keep `script-src` nonce/self-only).
+Adminer automatically loads `adminer.css` beside `adminer.php`; the wrapper
+only needs to emit `window.AdminerThemeConfig` when customizing the theme and
+the `adminer.js` script tag. This is the method used by wrappers that define
+`adminer_object()` so the official plugin auto-loader is bypassed. The theme
+script can be served directly beside `adminer.php` (same origin is recommended
+so a strict CSP can keep `script-src` nonce/self-only).
 
 ## Configuration
 
