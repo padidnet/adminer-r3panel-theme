@@ -1712,7 +1712,35 @@
       const next = current < 0 ? delta < 0 ? count - 1 : 0 : (current + delta + count) % count;
       setActiveIndex(next);
     };
+    const handleKeyDown = (event) => {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        moveActive(1);
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        moveActive(-1);
+      } else if (event.key === "Home" && open()) {
+        event.preventDefault();
+        if (props.options.length) setActiveIndex(0);
+      } else if (event.key === "End" && open()) {
+        event.preventDefault();
+        if (props.options.length) setActiveIndex(props.options.length - 1);
+      } else if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        if (open() && activeIndex() >= 0) chooseIndex(activeIndex());
+        else openMenu();
+      } else if (event.key === "Escape") {
+        if (open()) {
+          event.preventDefault();
+          event.stopPropagation();
+          closeMenu(true);
+        }
+      } else if (event.key === "Tab" && open()) {
+        closeMenu();
+      }
+    };
     onMount(() => {
+      trigger?.addEventListener("keydown", handleKeyDown);
       const onDocClick = (event) => {
         if (!wrap.contains(event.target)) closeMenu();
       };
@@ -1722,6 +1750,7 @@
       document.addEventListener("click", onDocClick);
       document.addEventListener("keydown", onKey);
       onCleanup(() => {
+        trigger?.removeEventListener("keydown", handleKeyDown);
         document.removeEventListener("click", onDocClick);
         document.removeEventListener("keydown", onKey);
       });
@@ -1735,33 +1764,6 @@
       var _el$9 = _tmpl$0(), _el$0 = _el$9.firstChild, _el$1 = _el$0.firstChild, _el$10 = _el$1.nextSibling;
       var _ref$ = wrap;
       typeof _ref$ === "function" ? use(_ref$, _el$9) : wrap = _el$9;
-      _el$0.$$keydown = (event) => {
-        if (event.key === "ArrowDown") {
-          event.preventDefault();
-          moveActive(1);
-        } else if (event.key === "ArrowUp") {
-          event.preventDefault();
-          moveActive(-1);
-        } else if (event.key === "Home" && open()) {
-          event.preventDefault();
-          if (props.options.length) setActiveIndex(0);
-        } else if (event.key === "End" && open()) {
-          event.preventDefault();
-          if (props.options.length) setActiveIndex(props.options.length - 1);
-        } else if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          if (open() && activeIndex() >= 0) chooseIndex(activeIndex());
-          else openMenu();
-        } else if (event.key === "Escape") {
-          if (open()) {
-            event.preventDefault();
-            event.stopPropagation();
-            closeMenu(true);
-          }
-        } else if (event.key === "Tab" && open()) {
-          closeMenu();
-        }
-      };
       _el$0.$$click = (event) => {
         event.stopPropagation();
         if (open()) closeMenu();
@@ -3058,7 +3060,7 @@
       return _el$107;
     })();
   }
-  delegateEvents(["click", "keydown", "input"]);
+  delegateEvents(["click", "input"]);
   const prefetchCache = /* @__PURE__ */ new Map();
   const loadedExternalScripts = /* @__PURE__ */ new Set();
   let baseGlobalsReady = false;

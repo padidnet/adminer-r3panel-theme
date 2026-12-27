@@ -327,6 +327,24 @@ try {
     );
     assert.notEqual(lightSyntax, "");
     await page.locator(".user-menu-trigger").click();
+    const langButton = page.locator(".at-lang-picker .at-dropdown-button");
+    await langButton.click();
+    assert.equal(await langButton.getAttribute("aria-expanded"), "true");
+    const optionCount = await page.locator('.at-lang-picker [role="option"]').count();
+    assert(optionCount > 1);
+    const initialActive = await langButton.getAttribute("aria-activedescendant");
+    assert(initialActive);
+    assert.equal(await page.locator(`#${initialActive}`).count(), 1);
+    await langButton.press("ArrowDown");
+    assert.notEqual(await langButton.getAttribute("aria-activedescendant"), initialActive);
+    await langButton.press("End");
+    const lastActive = await langButton.getAttribute("aria-activedescendant");
+    assert(lastActive.endsWith(`-option-${optionCount - 1}`));
+    await langButton.press("Home");
+    assert((await langButton.getAttribute("aria-activedescendant")).endsWith("-option-0"));
+    await langButton.press("Escape");
+    assert.equal(await langButton.getAttribute("aria-expanded"), "false");
+    assert.equal(await langButton.evaluate((el) => document.activeElement === el), true);
     await page.locator(".at-theme-option").filter({ hasText: "Dark" }).click();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
     const darkSyntax = await page.evaluate(() =>

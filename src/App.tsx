@@ -176,7 +176,36 @@ function Dropdown(props: {
     setActiveIndex(next);
   };
 
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      moveActive(1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      moveActive(-1);
+    } else if (event.key === "Home" && open()) {
+      event.preventDefault();
+      if (props.options.length) setActiveIndex(0);
+    } else if (event.key === "End" && open()) {
+      event.preventDefault();
+      if (props.options.length) setActiveIndex(props.options.length - 1);
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      if (open() && activeIndex() >= 0) chooseIndex(activeIndex());
+      else openMenu();
+    } else if (event.key === "Escape") {
+      if (open()) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeMenu(true);
+      }
+    } else if (event.key === "Tab" && open()) {
+      closeMenu();
+    }
+  };
+
   onMount(() => {
+    trigger?.addEventListener("keydown", handleKeyDown);
     const onDocClick = (event: MouseEvent) => {
       if (!wrap.contains(event.target as Node)) closeMenu();
     };
@@ -186,6 +215,7 @@ function Dropdown(props: {
     document.addEventListener("click", onDocClick);
     document.addEventListener("keydown", onKey);
     onCleanup(() => {
+      trigger?.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("click", onDocClick);
       document.removeEventListener("keydown", onKey);
     });
@@ -212,33 +242,6 @@ function Dropdown(props: {
           event.stopPropagation();
           if (open()) closeMenu();
           else openMenu();
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "ArrowDown") {
-            event.preventDefault();
-            moveActive(1);
-          } else if (event.key === "ArrowUp") {
-            event.preventDefault();
-            moveActive(-1);
-          } else if (event.key === "Home" && open()) {
-            event.preventDefault();
-            if (props.options.length) setActiveIndex(0);
-          } else if (event.key === "End" && open()) {
-            event.preventDefault();
-            if (props.options.length) setActiveIndex(props.options.length - 1);
-          } else if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            if (open() && activeIndex() >= 0) chooseIndex(activeIndex());
-            else openMenu();
-          } else if (event.key === "Escape") {
-            if (open()) {
-              event.preventDefault();
-              event.stopPropagation();
-              closeMenu(true);
-            }
-          } else if (event.key === "Tab" && open()) {
-            closeMenu();
-          }
         }}
       >
         <span class="at-dropdown-value">{currentLabel()}</span>
