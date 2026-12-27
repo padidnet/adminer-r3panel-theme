@@ -58,7 +58,7 @@ try {
     assert.match(await footerImport.getAttribute("href"), /import=/);
     assert.match(await footerExport.getAttribute("href"), /dump=/);
 
-    // Sidebar height adapts to content and snaps to available height when close to it.
+    // Sidebar fills the available viewport height with a fixed header/footer and independently scrolling list.
     const heightAt = async (height) => {
       await page.setViewportSize({ width: 1280, height });
       await page.waitForTimeout(160);
@@ -81,13 +81,15 @@ try {
       });
     };
     const tall = await heightAt(900);
-    assert(tall.height < 600, `sidebar should shrink to content on tall screens, got ${tall.height}`);
+    assert(Math.abs(tall.height - tall.available) <= 1, `sidebar should fill available height on tall screens: ${JSON.stringify(tall)}`);
     assert.equal(tall.overflowY, "hidden");
     assert(tall.footerGap >= 0 && tall.footerGap <= 2, `footer should sit at sidebar bottom: ${JSON.stringify(tall)}`);
     const near = await heightAt(500);
-    assert(near.height > near.available * 0.9 && near.height <= near.available + 1, `sidebar should snap near available height: ${JSON.stringify(near)}`);
+    assert(Math.abs(near.height - near.available) <= 1, `sidebar should fill available height on medium screens: ${JSON.stringify(near)}`);
+    assert(near.footerGap >= 0 && near.footerGap <= 2, `footer should sit at sidebar bottom on medium screens: ${JSON.stringify(near)}`);
     const short = await heightAt(400);
-    assert(short.height <= short.available + 1 && short.scrollOverflowY === "auto" && short.scrollHeight > short.scrollClientHeight, `sidebar should cap and scroll its list on short screens: ${JSON.stringify(short)}`);
+    assert(Math.abs(short.height - short.available) <= 1, `sidebar should fill available height on short screens: ${JSON.stringify(short)}`);
+    assert(short.scrollOverflowY === "auto" && short.scrollHeight > short.scrollClientHeight, `sidebar should scroll its list on short screens: ${JSON.stringify(short)}`);
     assert(short.footerGap >= 0 && short.footerGap <= 2, `footer should remain fixed at sidebar bottom: ${JSON.stringify(short)}`);
     const scrollFixed = await page.evaluate(() => {
       const scroller = document.querySelector(".at-sidebar-scroll");

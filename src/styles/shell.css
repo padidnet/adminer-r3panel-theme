@@ -863,9 +863,11 @@ body.at-sidebar-collapsed .at-adminer-body {
   display: flex;
   width: 100%;
   max-width: 260px;
-  height: auto;
-  min-height: min(260px, calc(100vh - 100px));
+  height: calc(100vh - 100px);
+  height: calc(100dvh - 100px);
   max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px);
+  min-height: 0;
   min-width: 0;
   align-self: start;
   flex-direction: column;

@@ -248,11 +248,10 @@ current cell, row copy column, and selected rows as TSV.
 
 Import and Export are labeled actions pinned to the bottom of the sidebar
 footer, keeping the sidebar `...` menu for remaining secondary actions. The
-search header and footer stay fixed while the sidebar's database/table list
-scrolls independently, including in the mobile drawer. Database table listings
-use visible action labels (for example `Edit`), and the desktop sidebar grows
-adaptively with its content up to the viewport height, snapping near the bottom
-when content is within 10% of the available height.
+desktop sidebar fills the available viewport height and the mobile drawer fills
+the space between the header and bottom edge; the search header and footer stay
+fixed while the sidebar's database/table list scrolls independently. Database
+table listings use visible action labels (for example `Edit`).
 
 Theme labels follow Adminer's selected language automatically from the page's
 `<html lang>` attribute; built-in translations cover all Adminer languages.

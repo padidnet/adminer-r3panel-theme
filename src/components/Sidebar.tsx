@@ -17,10 +17,6 @@ export function Sidebar(props: { model: AdminerModel }) {
   let actionsMenu: HTMLDivElement | undefined;
   let tablesHost!: HTMLDivElement;
   let loginsHost!: HTMLDivElement;
-  let sidebarEl!: HTMLElement;
-  let toolsEl!: HTMLDivElement;
-  let scrollEl!: HTMLDivElement;
-  let footerEl: HTMLDivElement | undefined;
   const closeActions = (focusTrigger = false) => {
     setActionsOpen(false);
     if (focusTrigger) requestAnimationFrame(() => actionsButton?.focus());
@@ -55,58 +51,12 @@ export function Sidebar(props: { model: AdminerModel }) {
     }
     if (props.model.logins) loginsHost.appendChild(props.model.logins);
 
-    let frame = 0;
-    const clearSidebarStyles = () => {
-      sidebarEl.style.removeProperty("height");
-      sidebarEl.style.removeProperty("min-height");
-      sidebarEl.style.removeProperty("max-height");
-    };
-    const syncSidebarHeight = () => {
-      if (frame) cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        if (window.matchMedia("(max-width: 900px)").matches) {
-          clearSidebarStyles();
-          return;
-        }
-        const computed = getComputedStyle(sidebarEl);
-        const stickyTop = parseFloat(computed.top) || 80;
-        const available = Math.max(220, window.innerHeight - stickyTop - 20);
-        const chrome =
-          toolsEl.offsetHeight +
-          (footerEl?.offsetHeight || 0) +
-          (sidebarEl.offsetHeight - sidebarEl.clientHeight);
-        const natural = Math.ceil(chrome + scrollEl.scrollHeight);
-        const minHeight = Math.min(260, available);
-        const snapToBottom = natural >= available * 0.9;
-        const target = Math.max(minHeight, Math.min(available, snapToBottom ? available : natural));
-        sidebarEl.style.minHeight = `${minHeight}px`;
-        sidebarEl.style.maxHeight = `${available}px`;
-        sidebarEl.style.height = `${target}px`;
-      });
-    };
-    const observer = new MutationObserver(syncSidebarHeight);
-    observer.observe(sidebarEl, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["hidden", "class", "open"],
-    });
-    window.addEventListener("resize", syncSidebarHeight);
-    if (document.fonts?.ready) void document.fonts.ready.then(syncSidebarHeight).catch(() => undefined);
-    syncSidebarHeight();
-
     const onDocClick = (event: MouseEvent) => {
       const target = event.target as Node;
       if (!actionsWrap?.contains(target)) closeActions();
     };
     document.addEventListener("click", onDocClick);
-    onCleanup(() => {
-      observer.disconnect();
-      window.removeEventListener("resize", syncSidebarHeight);
-      if (frame) cancelAnimationFrame(frame);
-      document.removeEventListener("click", onDocClick);
-    });
+    onCleanup(() => document.removeEventListener("click", onDocClick));
   });
 
   const filterTables = (value: string) => {
@@ -152,8 +102,8 @@ export function Sidebar(props: { model: AdminerModel }) {
   );
 
   return (
-    <aside id="at-sidebar" class="at-sidebar" ref={sidebarEl} aria-label={t("Database navigation")}>
-      <div class="at-sidebar-tools" ref={toolsEl}>
+    <aside id="at-sidebar" class="at-sidebar" aria-label={t("Database navigation")}>
+      <div class="at-sidebar-tools">
         <div class="at-sidebar-search">
           <Show when={hasSearchableNav()}>
             <span class="at-sidebar-search-icon" aria-hidden="true"><SearchIcon /></span>
@@ -219,7 +169,7 @@ export function Sidebar(props: { model: AdminerModel }) {
         </div>
       </div>
 
-      <div class="at-sidebar-scroll" ref={scrollEl}>
+      <div class="at-sidebar-scroll">
       <Show when={props.model.databases}>
         <div class="at-sidebar-section at-sidebar-databases">
           <div class="at-sidebar-section-heading">
@@ -293,7 +243,7 @@ export function Sidebar(props: { model: AdminerModel }) {
       </div>
 
       <Show when={importAction() || exportAction()}>
-        <div class="at-sidebar-footer" ref={footerEl}>
+        <div class="at-sidebar-footer">
           <Show when={importAction()}>
             {(action) => (
               <a
