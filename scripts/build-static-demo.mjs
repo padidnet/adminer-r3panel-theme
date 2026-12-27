@@ -59,6 +59,7 @@ mkdirSync(join(outDir, "static", "files"), { recursive: true });
 mkdirSync(join(outDir, "vendor"), { recursive: true });
 
 copy(join(root, "demo", "static", "index.html"), join(outDir, "index.html"));
+copy(join(root, "demo", "static", "404.html"), join(outDir, "404.html"));
 copy(join(root, "demo", "static", "sw.mjs"), join(outDir, "sw.mjs"));
 copy(join(root, "demo", "static", "files", "index.php"), join(outDir, "static", "files", "index.php.txt"));
 copy(join(root, "demo", "static", "files", "demo-shim.js"), join(outDir, "static", "files", "demo-shim.js"));
@@ -147,7 +148,13 @@ const walkFiles = (dir, base = dir) => {
   return result;
 };
 
+const swPath = join(outDir, "sw.mjs");
+const swTemplate = readFileSync(swPath, "utf8");
 const versionHash = createHash("sha256");
+versionHash.update("sw-template");
+versionHash.update("\0");
+versionHash.update(swTemplate);
+versionHash.update("\0");
 for (const file of walkFiles(outDir)) {
   if (file.path === "sw.mjs") continue;
   versionHash.update(file.path);
@@ -156,8 +163,7 @@ for (const file of walkFiles(outDir)) {
   versionHash.update("\0");
 }
 const assetVersion = versionHash.digest("hex").slice(0, 12);
-const swPath = join(outDir, "sw.mjs");
-writeFileSync(swPath, readFileSync(swPath, "utf8").replaceAll("__ASSET_VERSION__", assetVersion));
+writeFileSync(swPath, swTemplate.replaceAll("__ASSET_VERSION__", assetVersion));
 
 const files = walkFiles(outDir);
 const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
