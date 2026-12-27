@@ -427,6 +427,7 @@ function BreadcrumbActions(props: { model: AdminerModel }) {
           >
             <span class="at-breadcrumb-action-glyph" aria-hidden="true">+</span>
             <span class="at-breadcrumb-action-label">{t("New ...")}</span>
+            <span class="at-breadcrumb-action-arrow" aria-hidden="true"><ChevronIcon /></span>
           </button>
           <Show when={createOpen()}>
             <div class="at-new-menu-list at-create-menu-list" role="menu">

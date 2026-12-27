@@ -1567,7 +1567,7 @@ function prepareDataPage(
   const wrap = table.closest<HTMLElement>(".scrollable");
   wrap?.classList.add("at-data-grid-wrap");
   const rows = Array.from(table.querySelectorAll<HTMLTableRowElement>("tbody tr"));
-  const decorateDataRow = (row: HTMLTableRowElement, rowIndex: number): void => {
+  const decorateDataRow = (row: HTMLTableRowElement): void => {
     if (!hasRowSelection) {
       for (const input of Array.from(
         row.querySelectorAll<HTMLInputElement>('input[name="check[]"], input#all-page'),
@@ -1577,13 +1577,6 @@ function prepareDataPage(
     }
     const checkboxCell = row.querySelector<HTMLTableCellElement>("td:first-child");
     if (checkboxCell) checkboxCell.classList.add("at-check-cell");
-    const numberCell = document.createElement("td");
-    numberCell.className = "at-row-number";
-    numberCell.textContent = String(rowIndex + 1);
-    row.insertBefore(
-      numberCell,
-      checkboxCell ? checkboxCell.nextSibling : row.firstChild,
-    );
     const edit = row.querySelector<HTMLAnchorElement>("a.edit");
     const href = edit?.getAttribute("href") || "";
     for (const cell of Array.from(row.children)) {
@@ -1602,18 +1595,7 @@ function prepareDataPage(
     }
   };
   const headerRow = table.querySelector<HTMLTableRowElement>("thead tr");
-  if (headerRow) {
-    const rowNumberHeader = document.createElement("th");
-    rowNumberHeader.className = "at-row-number";
-    rowNumberHeader.scope = "col";
-    rowNumberHeader.textContent = "#";
-    const checkboxHeader = headerRow.firstElementChild;
-    headerRow.insertBefore(
-      rowNumberHeader,
-      checkboxHeader ? checkboxHeader.nextSibling : headerRow.firstChild,
-    );
-  }
-  rows.forEach((row, rowIndex) => decorateDataRow(row, rowIndex));
+  rows.forEach((row) => decorateDataRow(row));
   if (headerRow && rows[0]) {
     const headerCells = Array.from(headerRow.children);
     const dataCells = Array.from(rows[0].children);
@@ -1668,7 +1650,7 @@ function prepareDataPage(
           const row = document.importNode(sourceRow, true);
           row.hidden = true;
           tbody?.appendChild(row);
-          decorateDataRow(row, rows.length);
+          decorateDataRow(row);
           rows.push(row);
         }
         nextPageUrl = rows.length >= totalRows ? null : following.href;
