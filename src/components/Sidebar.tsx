@@ -17,6 +17,7 @@ export function Sidebar(props: { model: AdminerModel }) {
   let actionsMenu: HTMLDivElement | undefined;
   let tablesHost!: HTMLDivElement;
   let loginsHost!: HTMLDivElement;
+  let sidebarEl!: HTMLElement;
   const closeActions = (focusTrigger = false) => {
     setActionsOpen(false);
     if (focusTrigger) requestAnimationFrame(() => actionsButton?.focus());
@@ -35,7 +36,11 @@ export function Sidebar(props: { model: AdminerModel }) {
     showCreateDatabase() ? props.model.databaseCreate : null;
   const moreActions = () =>
     props.model.actions.filter(
-      (action) => action.kind !== "create" && action.kind !== "query",
+      (action) =>
+        action.kind !== "create" &&
+        action.kind !== "query" &&
+        action.kind !== "import" &&
+        action.kind !== "export",
     );
   const hasSearchableNav = () =>
     Boolean(props.model.tables || props.model.databases || props.model.logins);
@@ -46,12 +51,68 @@ export function Sidebar(props: { model: AdminerModel }) {
       props.model.tables.hidden = props.model.tableCount === 0;
     }
     if (props.model.logins) loginsHost.appendChild(props.model.logins);
+
+    let frame = 0;
+    const clearSidebarStyles = () => {
+      sidebarEl.style.removeProperty("height");
+      sidebarEl.style.removeProperty("min-height");
+      sidebarEl.style.removeProperty("max-height");
+      sidebarEl.style.removeProperty("overflow-y");
+    };
+    const syncSidebarHeight = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (window.matchMedia("(max-width: 900px)").matches) {
+          clearSidebarStyles();
+          return;
+        }
+        const computed = getComputedStyle(sidebarEl);
+        const stickyTop = parseFloat(computed.top) || 80;
+        const available = Math.max(220, window.innerHeight - stickyTop - 20);
+        const previous = {
+          height: sidebarEl.style.height,
+          maxHeight: sidebarEl.style.maxHeight,
+          overflowY: sidebarEl.style.overflowY,
+        };
+        sidebarEl.style.height = "auto";
+        sidebarEl.style.maxHeight = "none";
+        sidebarEl.style.overflowY = "hidden";
+        const natural = Math.ceil(sidebarEl.scrollHeight);
+        sidebarEl.style.height = previous.height;
+        sidebarEl.style.maxHeight = previous.maxHeight;
+        sidebarEl.style.overflowY = previous.overflowY;
+        const minHeight = Math.min(260, available);
+        const snapToBottom = natural >= available * 0.9;
+        const target = Math.max(minHeight, Math.min(available, snapToBottom ? available : natural));
+        sidebarEl.style.minHeight = `${Math.min(minHeight, available)}px`;
+        sidebarEl.style.maxHeight = `${available}px`;
+        sidebarEl.style.height = `${target}px`;
+        sidebarEl.style.overflowY = natural > available ? "auto" : "hidden";
+      });
+    };
+    const observer = new MutationObserver(syncSidebarHeight);
+    observer.observe(sidebarEl, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["hidden", "class", "open"],
+    });
+    window.addEventListener("resize", syncSidebarHeight);
+    if (document.fonts?.ready) void document.fonts.ready.then(syncSidebarHeight).catch(() => undefined);
+    syncSidebarHeight();
+
     const onDocClick = (event: MouseEvent) => {
       const target = event.target as Node;
-      if (!actionsWrap.contains(target)) closeActions();
+      if (!actionsWrap?.contains(target)) closeActions();
     };
     document.addEventListener("click", onDocClick);
-    onCleanup(() => document.removeEventListener("click", onDocClick));
+    onCleanup(() => {
+      observer.disconnect();
+      window.removeEventListener("resize", syncSidebarHeight);
+      if (frame) cancelAnimationFrame(frame);
+      document.removeEventListener("click", onDocClick);
+    });
   });
 
   const filterTables = (value: string) => {
@@ -97,7 +158,7 @@ export function Sidebar(props: { model: AdminerModel }) {
   );
 
   return (
-    <aside id="at-sidebar" class="at-sidebar" aria-label={t("Database navigation")}>
+    <aside id="at-sidebar" class="at-sidebar" ref={sidebarEl} aria-label={t("Database navigation")}>
       <div class="at-sidebar-tools">
         <div class="at-sidebar-search">
           <Show when={hasSearchableNav()}>

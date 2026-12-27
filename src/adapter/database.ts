@@ -349,6 +349,10 @@ export function prepareDatabasePage(content: HTMLElement): ActionLink[] | null {
     editLink.href = entry.editHref;
     editLink.title = t("Edit table {name}", { name: entry.name });
     editLink.setAttribute("aria-label", t("Edit table {name}", { name: entry.name }));
+    const editLabel = document.createElement("span");
+    editLabel.className = "at-database-action-label";
+    editLabel.textContent = t("Edit");
+    editLink.appendChild(editLabel);
     item.appendChild(editLink);
     list.appendChild(item);
   }

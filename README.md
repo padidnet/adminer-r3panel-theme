@@ -95,8 +95,8 @@ Playwright smoke tests cover desktop and mobile data grids, keyboard grid
 navigation, batch editing, type rendering, copy/TSV actions, column controls,
 inline editing, filtering, export, success/error-free navigation, theme
 switching, RTL layout, login helpers, config/API options, and console errors.
-Visual regression baselines cover desktop light/dark, mobile orders, and RTL
-login:
+Visual regression baselines cover the desktop database view, desktop data
+view in light/dark, mobile orders, and RTL login:
 
 ```sh
 npx playwright install chromium
@@ -245,6 +245,12 @@ Home/End moves within a row, Ctrl/Cmd+Home/End jumps to grid corners, F2/Enter
 edits, Escape cancels, and Space toggles row selection. Multiple edited cells
 stay pending in a batch bar with Save changes/Discard. Copy actions cover the
 current cell, row copy column, and selected rows as TSV.
+
+Import and Export are labeled actions in the breadcrumb action row (alongside
+Query/New), keeping the sidebar `...` menu for remaining secondary actions.
+Database table listings use visible action labels (for example `Edit`), and the
+desktop sidebar grows adaptively with its content up to the viewport height,
+snapping near the bottom when content is within 10% of the available height.
 
 Theme labels follow Adminer's selected language automatically from the page's
 `<html lang>` attribute; built-in translations cover all Adminer languages.

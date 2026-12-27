@@ -297,6 +297,37 @@ a.at-add-row-button:hover {
   transform: rotate(180deg);
 }
 
+#breadcrumb .at-breadcrumb-action.at-breadcrumb-secondary {
+  border-color: var(--at-border-strong);
+  background: var(--at-surface);
+  color: var(--at-text);
+  font-weight: 600;
+  padding: 0 9px;
+  gap: 5px;
+}
+#breadcrumb .at-breadcrumb-action.at-breadcrumb-secondary::before {
+  content: "";
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  background-color: currentColor;
+  -webkit-mask-image: var(--at-icon, var(--at-icon-generic));
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-image: var(--at-icon, var(--at-icon-generic));
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+#breadcrumb .at-breadcrumb-action.at-action-import { --at-icon: var(--at-icon-upload); }
+#breadcrumb .at-breadcrumb-action.at-action-export { --at-icon: var(--at-icon-download); }
+#breadcrumb .at-breadcrumb-action.at-breadcrumb-secondary:hover {
+  border-color: var(--at-primary);
+  background: var(--at-primary-soft);
+  color: var(--at-primary-hover);
+}
 #breadcrumb .at-breadcrumb-action:hover,
 #breadcrumb .at-breadcrumb-action[aria-expanded="true"] {
   border-color: var(--primary-hover);
@@ -807,8 +838,8 @@ a.at-add-row-button:hover {
 }
 
 .at-database-list-header .at-database-col-actions {
-  flex: 0 0 64px;
-  width: 64px;
+  flex: 0 0 88px;
+  width: 88px;
   text-align: center;
 }
 
@@ -1084,10 +1115,24 @@ a.at-add-row-button:hover {
 }
 
 .at-database-bulk-list .at-database-edit {
-  flex: 0 0 64px;
-  width: 64px;
+  flex: 0 0 88px;
+  width: 88px;
   margin-inline-start: 0;
-  justify-content: center;
+  justify-content: flex-end;
+  gap: 5px;
+  padding: 0 8px;
+  color: var(--at-text-muted);
+  font: 600 11.5px/1 var(--font);
+  opacity: 1;
+}
+.at-database-bulk-list .at-database-edit:hover {
+  border-radius: 6px;
+  background: var(--at-surface);
+  color: var(--at-text);
+  text-decoration: none;
+}
+.at-database-action-label {
+  white-space: nowrap;
 }
 
 .at-databases-workspace .at-database-list .at-database-tables {

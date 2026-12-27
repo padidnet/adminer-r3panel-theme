@@ -76,6 +76,15 @@ async function loadDemo(page) {
 }
 
 try {
+  await capture("desktop-database", async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${server.url}/`, { waitUntil: "domcontentloaded", timeout: 120000 });
+    await page.waitForURL(/\/app\/index\.php/, { timeout: 120000 });
+    await page.waitForSelector(".at-database-bulk-list .at-database-edit", { timeout: 30000 });
+    await page.evaluate(() => document.fonts.ready);
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(400);
+  });
   await capture("desktop-light", async (page) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await loadDemo(page);

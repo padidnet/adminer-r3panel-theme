@@ -42,6 +42,39 @@ try {
     await page.waitForTimeout(400);
     assert.equal(await page.locator("#at-live-region").count(), 1);
     assert.equal(await page.locator("#at-live-region").getAttribute("aria-live"), "polite");
+    // Database table list shows visible action labels and Import/Export moved to breadcrumb actions.
+    const editAction = page.locator(".at-database-bulk-list .at-database-edit").first();
+    assert.equal((await editAction.innerText()).trim(), "Edit");
+    assert((await editAction.boundingBox()).width >= 60);
+    assert.equal(await page.locator(".at-sidebar .at-new-button").count(), 0);
+    assert.equal(await page.locator(".at-breadcrumb-actions .at-action-import").count(), 1);
+    assert.equal(await page.locator(".at-breadcrumb-actions .at-action-export").count(), 1);
+    assert.equal((await page.locator(".at-breadcrumb-actions .at-action-import").innerText()).trim(), "Import");
+    assert.equal((await page.locator(".at-breadcrumb-actions .at-action-export").innerText()).trim(), "Export");
+
+    // Sidebar height adapts to content and snaps to available height when close to it.
+    const heightAt = async (height) => {
+      await page.setViewportSize({ width: 1280, height });
+      await page.waitForTimeout(160);
+      return page.evaluate(() => {
+        const el = document.querySelector(".at-sidebar");
+        return {
+          height: Math.round(el.getBoundingClientRect().height),
+          clientHeight: el.clientHeight,
+          scrollHeight: el.scrollHeight,
+          overflowY: getComputedStyle(el).overflowY,
+          available: window.innerHeight - 100,
+        };
+      });
+    };
+    const tall = await heightAt(900);
+    assert(tall.height < 600, `sidebar should shrink to content on tall screens, got ${tall.height}`);
+    const near = await heightAt(500);
+    assert(near.height > near.available * 0.9 && near.height <= near.available + 1, `sidebar should snap near available height: ${JSON.stringify(near)}`);
+    const short = await heightAt(400);
+    assert(short.height <= short.available + 1 && short.overflowY === "auto" && short.scrollHeight > short.clientHeight, `sidebar should cap and scroll on short screens: ${JSON.stringify(short)}`);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.waitForTimeout(160);
     assert.deepEqual(errors, []);
   });
 
@@ -182,6 +215,9 @@ try {
     assert.equal(a11y.rowCheckLabels, true);
     assert.equal(a11y.tabStops, 1);
     assert.equal(a11y.skip, true);
+    assert.equal(await page.locator(".at-sidebar .at-new-button").count(), 0);
+    assert.equal((await page.locator(".at-breadcrumb-actions .at-action-import").innerText()).trim(), "Import");
+    assert.equal((await page.locator(".at-breadcrumb-actions .at-action-export").innerText()).trim(), "Export");
 
     const firstRow = page.locator("#table.at-data-grid tbody tr").first();
     const nameCell = firstRow.locator("td.at-data-cell").nth(2);

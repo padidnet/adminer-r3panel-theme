@@ -78,9 +78,11 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
   let breadcrumbActionsHost: HTMLElement | null = null;
   if (
     !loginPage &&
-    databasePage &&
     breadcrumb &&
-    (actions.some((action) => action.kind === "query") || createActions.length > 0)
+    (["query", "import", "export"].some((kind) =>
+      actions.some((action) => action.kind === kind),
+    ) ||
+      createActions.length > 0)
   ) {
     breadcrumbActionsHost = document.createElement("div");
     breadcrumbActionsHost.className = "at-breadcrumb-actions";

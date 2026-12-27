@@ -25,6 +25,10 @@ export function BreadcrumbActions(props: { model: AdminerModel }) {
   };
   const queryAction = () =>
     props.model.actions.find((action) => action.kind === "query") || null;
+  const importAction = () =>
+    props.model.actions.find((action) => action.kind === "import") || null;
+  const exportAction = () =>
+    props.model.actions.find((action) => action.kind === "export") || null;
   const createActions = () => props.model.createActions;
   const singleCreateAction = () =>
     createActions().length === 1 ? createActions()[0] : null;
@@ -128,6 +132,30 @@ export function BreadcrumbActions(props: { model: AdminerModel }) {
             </div>
           </Show>
         </div>
+      </Show>
+      <Show when={importAction()}>
+        {(action) => (
+          <a
+            class="at-breadcrumb-action at-breadcrumb-secondary at-action-import"
+            href={action().href}
+            title={action().label}
+            aria-label={action().label}
+          >
+            <span class="at-breadcrumb-action-label">{action().label}</span>
+          </a>
+        )}
+      </Show>
+      <Show when={exportAction()}>
+        {(action) => (
+          <a
+            class="at-breadcrumb-action at-breadcrumb-secondary at-action-export"
+            href={action().href}
+            title={action().label}
+            aria-label={action().label}
+          >
+            <span class="at-breadcrumb-action-label">{action().label}</span>
+          </a>
+        )}
       </Show>
     </div>
   );
