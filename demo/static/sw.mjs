@@ -5,6 +5,22 @@ const ASSET_VERSION = '__ASSET_VERSION__';
 const baseUrl = new URL('./', import.meta.url);
 const prefix = new URL('./', self.location.href).pathname + 'app/';
 const assetUrl = (path) => new URL(path + '?v=' + ASSET_VERSION, baseUrl).href;
+const PREFETCH_CACHE_PREFIX = 'adminer-demo-prefetch-';
+
+// The page prefetches the large runtime assets into Cache Storage with visible
+// progress. Serve those responses to the PHP runtime so they are not fetched
+// from the network a second time when this worker initializes.
+const prefetchCache = caches.open(PREFETCH_CACHE_PREFIX + ASSET_VERSION);
+const networkFetch = globalThis.fetch.bind(globalThis);
+globalThis.fetch = async (input, init) => {
+  const request = input instanceof Request ? input : new Request(input, init);
+  if (request.method === 'GET') {
+    const cache = await prefetchCache;
+    const cached = await cache.match(request.url);
+    if (cached) return cached;
+  }
+  return networkFetch(input, init);
+};
 
 class DemoPhpCgiWorker extends PhpCgiWebBase {
   constructor(options) {
@@ -94,7 +110,13 @@ const php = new DemoPhpCgiWorker({
   entrypoint: 'index.php',
   staticFS: false,
   staticCacheTime: 0,
-  locateFile: (path) => (path === 'libxml2.so' ? 'data:,' : undefined),
+  locateFile: (path) => {
+    if (path === 'libxml2.so') return 'data:,';
+    if (/^[0-9a-f]{40}\.wasm$/i.test(path)) {
+      return assetUrl('./vendor/php-cgi-wasm/' + path);
+    }
+    return undefined;
+  },
   sharedLibs: [
     { name: 'php8.4-sqlite.so', url: assetUrl('./vendor/php-wasm-sqlite/php8.4-sqlite.so'), ini: true },
     { name: 'libsqlite3.so', url: assetUrl('./vendor/php-wasm-sqlite/libsqlite3.so'), ini: false },

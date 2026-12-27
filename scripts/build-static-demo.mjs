@@ -60,6 +60,7 @@ mkdirSync(join(outDir, "vendor"), { recursive: true });
 
 copy(join(root, "demo", "static", "index.html"), join(outDir, "index.html"));
 copy(join(root, "demo", "static", "404.html"), join(outDir, "404.html"));
+copy(join(root, "demo", "static", "bootstrap.js"), join(outDir, "bootstrap.js"));
 copy(join(root, "demo", "static", "sw.mjs"), join(outDir, "sw.mjs"));
 copy(join(root, "demo", "static", "files", "index.php"), join(outDir, "static", "files", "index.php.txt"));
 copy(join(root, "demo", "static", "files", "demo-shim.js"), join(outDir, "static", "files", "demo-shim.js"));
@@ -164,6 +165,28 @@ for (const file of walkFiles(outDir)) {
 }
 const assetVersion = versionHash.digest("hex").slice(0, 12);
 writeFileSync(swPath, swTemplate.replaceAll("__ASSET_VERSION__", assetVersion));
+
+const manifestAssets = [
+  `vendor/php-cgi-wasm/${workerWasm}?v=${assetVersion}`,
+  `vendor/php-wasm-sqlite/php8.4-sqlite.so?v=${assetVersion}`,
+  `vendor/php-wasm-sqlite/libsqlite3.so?v=${assetVersion}`,
+  `vendor/php-wasm-zlib/php8.4-zlib.so?v=${assetVersion}`,
+  `vendor/php-wasm-zlib/libz.so?v=${assetVersion}`,
+  `static/files/index.php.txt?v=${assetVersion}`,
+  `static/files/adminer.php.txt?v=${assetVersion}`,
+  `static/files/demo-shim.js?v=${assetVersion}`,
+  `static/files/adminer.js?v=${assetVersion}`,
+  `static/files/adminer.css?v=${assetVersion}`,
+  `static/files/demo.sqlite?v=${assetVersion}`,
+];
+const manifest = {
+  version: assetVersion,
+  files: manifestAssets.map((url) => ({
+    url,
+    bytes: statSync(join(outDir, url.split("?")[0])).size,
+  })),
+};
+writeFileSync(join(outDir, "static", "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 
 const files = walkFiles(outDir);
 const totalBytes = files.reduce((sum, file) => sum + file.size, 0);

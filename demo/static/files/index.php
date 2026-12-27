@@ -30,6 +30,11 @@ function adminer_object()
             return true;
         }
 
+        public function databases($flush = true)
+        {
+            return ['demo.sqlite'];
+        }
+
         // The php-wasm service worker is the web server here; stop Adminer from
         // registering its own offline worker or replacing the theme's worker.
         public function serviceWorker(): void
@@ -48,7 +53,7 @@ function adminer_object()
             echo \Adminer\script(
                 'window.AdminerThemeConfig = {'
                 . 'brand: { title: "Adminer", subtitle: "Static SQLite demo" },'
-                . 'showDonationNote: false, showLogout: false'
+                . 'showLogout: false'
                 . '};'
             );
             echo \Adminer\script_src('demo-shim.js?v=' . $shimVersion);
