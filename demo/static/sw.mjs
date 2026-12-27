@@ -3,6 +3,7 @@ import Php84CgiWorker from './vendor/php-cgi-wasm/php8.4-cgi-worker.mjs';
 
 const ASSET_HASHES = __ASSET_HASHES__;
 const CACHE_NAME = 'adminer-demo-assets';
+const APP_STATIC_CACHE = 'adminer-demo-app-static';
 const LEGACY_CACHE_PREFIX = 'adminer-demo-prefetch-';
 const HASH_LENGTH = 16;
 const baseUrl = new URL('./', import.meta.url);
@@ -80,6 +81,16 @@ class DemoPhpCgiWorker extends PhpCgiWebBase {
     super(Promise.resolve({ default: Php84CgiWorker }), { version: '8.4', ...options });
   }
 
+  async _request(request, php) {
+    const previousMethod = this._requestMethod;
+    this._requestMethod = (request.method || 'GET').toUpperCase();
+    try {
+      return await super._request(request, php);
+    } finally {
+      this._requestMethod = previousMethod;
+    }
+  }
+
   async _waitForPreloads(php) {
     const required = [
       '/preload/www/index.php',
@@ -96,7 +107,7 @@ class DemoPhpCgiWorker extends PhpCgiWebBase {
       if (Date.now() >= deadline) {
         throw new Error('Timed out waiting for preloaded files: ' + missing.join(', '));
       }
-      await new Promise((resolve) => setTimeout(resolve, 25));
+      await new Promise((resolve) => setTimeout(resolve, 10));
     }
   }
 
@@ -106,8 +117,8 @@ class DemoPhpCgiWorker extends PhpCgiWebBase {
       // php-cgi-wasm 0.2.0 starts FS.createPreloadedFile() asynchronously without
       // awaiting it; wait for our demo files before touching them.
       await this._waitForPreloads(php);
-      stage = 'super';
-      await super._beforeRequest(php);
+      // Runtime refresh already hydrated IndexedDB and loaded init settings.
+      this.initialized = true;
       const seed = '/preload/seed/demo.sqlite';
       const persist = '/persist/demo.sqlite';
       const live = '/preload/www/demo.sqlite';
@@ -132,6 +143,11 @@ class DemoPhpCgiWorker extends PhpCgiWebBase {
   }
 
   async _afterRequest(php) {
+    const method = this._requestMethod || 'GET';
+    // Read-only GET requests do not modify the persisted demo database.
+    // Skipping the IndexedDB sync keeps cached page loads fast; mutations
+    // (POST/PUT/PATCH/DELETE) are still persisted immediately.
+    if (method === 'GET' || method === 'HEAD') return;
     const persist = '/persist/demo.sqlite';
     const live = '/preload/www/demo.sqlite';
     if (php.FS.analyzePath(live).exists) {
@@ -236,6 +252,45 @@ async function serveCachedDemoFile(request, url) {
   return response;
 }
 
+const appAssetRoutes = new Map([
+  [prefix + 'adminer.css', { asset: './static/files/adminer.css', type: 'text/css; charset=utf-8' }],
+  [prefix + 'adminer.js', { asset: './static/files/adminer.js', type: 'text/javascript; charset=utf-8' }],
+  [prefix + 'demo-shim.js', { asset: './static/files/demo-shim.js', type: 'text/javascript; charset=utf-8' }],
+]);
+
+async function servePreloadedAppAsset(request, spec) {
+  const cache = await prefetchCache;
+  const cached = await cache.match(assetUrl(spec.asset));
+  if (cached) {
+    try {
+      const body = await cached.arrayBuffer();
+      return new Response(body, {
+        status: 200,
+        headers: { 'Content-Type': spec.type, 'Cache-Control': 'no-store' },
+      });
+    } catch {
+      // Fall back to the PHP runtime if the cached response is unavailable.
+    }
+  }
+  return php.request(request);
+}
+
+async function serveAdminerStaticFile(request, url) {
+  const cache = await caches.open(APP_STATIC_CACHE);
+  const key = url.href;
+  const cached = await cache.match(key);
+  if (cached) return cached;
+  const response = await php.request(request);
+  if (response instanceof Response && response.ok) {
+    try {
+      await cache.put(key, response.clone());
+    } catch {
+      // Do not fail the response if the static cache is unavailable.
+    }
+  }
+  return response;
+}
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method === 'GET' && resultPattern.test(url.pathname)) {
@@ -265,6 +320,21 @@ self.addEventListener('fetch', (event) => {
   ) {
     event.respondWith(serveCachedDemoFile(event.request, url));
     return;
+  }
+  if (
+    event.request.method === 'GET' &&
+    url.origin === self.location.origin &&
+    url.pathname.startsWith(prefix)
+  ) {
+    const preloaded = appAssetRoutes.get(url.pathname);
+    if (preloaded) {
+      event.respondWith(servePreloadedAppAsset(event.request, preloaded));
+      return;
+    }
+    if (url.pathname === prefix + 'index.php' && url.searchParams.has('file')) {
+      event.respondWith(serveAdminerStaticFile(event.request, url));
+      return;
+    }
   }
   php.handleFetchEvent(event);
 });

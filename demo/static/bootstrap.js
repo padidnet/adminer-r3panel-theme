@@ -185,13 +185,6 @@ async function migrateLegacyAsset(cache, url, expectedHash) {
   return false;
 }
 
-async function waitForActiveWorker(registration) {
-  const deadline = Date.now() + 15000;
-  while ((registration.installing || registration.waiting) && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-}
-
 export async function startStaticDemo({ basePath, deepLink = false }) {
   try {
     if (!('serviceWorker' in navigator)) {
@@ -391,6 +384,8 @@ export async function startStaticDemo({ basePath, deepLink = false }) {
 
     status.textContent = 'Starting PHP runtime…';
     detail.textContent = 'Initializing the in-browser PHP 8.4 server and Adminer.';
+    if (progress) progress.dataset.phase = 'starting';
+    if (progressLabel) progressLabel.textContent = 'Starting PHP runtime…';
     let registration = await navigator.serviceWorker.getRegistration(basePath);
     if (!registration || !registration.active) {
       registration = await navigator.serviceWorker.register(
@@ -398,17 +393,13 @@ export async function startStaticDemo({ basePath, deepLink = false }) {
         { scope: basePath, type: 'module' },
       );
       markUpdateChecked();
+      registration = (await navigator.serviceWorker.ready) || registration;
     } else if (navigator.onLine && shouldCheckForUpdates()) {
-      // Revalidate the worker occasionally so deployments are picked up;
-      // Adminer's own requests stay local through the active service worker.
-      try {
-        await registration.update();
-      } catch {
+      // Revalidate the worker in the background; do not delay opening Adminer.
+      void registration.update().catch(() => {
         // Offline or transient update failures keep the active worker usable.
-      }
+      });
     }
-    registration = (await navigator.serviceWorker.ready) || registration;
-    await waitForActiveWorker(registration);
 
     if (deepLink) {
       location.replace(location.href);
