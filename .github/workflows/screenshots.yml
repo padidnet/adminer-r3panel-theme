@@ -59,8 +59,10 @@ jobs:
             git push
           fi
       - name: install php-wasm runtime packages
-        run: npm install --no-save --no-package-lock --ignore-scripts php-cgi-wasm@latest php-wasm-sqlite@latest php-wasm-zlib@latest
+        run: npx php-wasm-static install
       - name: build static php-wasm demo
-        run: node scripts/build-static-demo.mjs
+        run: npx php-wasm-static build
+      - name: validate static php-wasm demo
+        run: npx php-wasm-static validate
       - name: publish static demo to gh-pages
-        run: bash scripts/publish-demo-branch.sh dist-static-demo gh-pages "Update static Adminer demo"
+        run: npx php-wasm-static publish dist-static-demo gh-pages "Update static Adminer demo"

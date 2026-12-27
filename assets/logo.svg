@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Adminer r3panel Theme">
+  <defs>
+    <linearGradient id="r3panel-bg" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0ea5e9"/>
+      <stop offset="1" stop-color="#6366f1"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="15" fill="#0f172a"/>
+  <rect x="10" y="10" width="44" height="44" rx="10" fill="url(#r3panel-bg)"/>
+  <path d="M10 21h44" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>
+  <circle cx="16" cy="15.5" r="1.4" fill="#fff" fill-opacity=".85"/>
+  <circle cx="21" cy="15.5" r="1.4" fill="#fff" fill-opacity=".65"/>
+  <circle cx="26" cy="15.5" r="1.4" fill="#fff" fill-opacity=".45"/>
+  <path d="M19 29h26M19 36h20M19 43h14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -16,7 +16,8 @@ It does not modify `adminer.php`.
 Demos:
 
 - **Themed showcase:** <https://padidnet.github.io/adminer-r3panel-theme/> (this repository's static demo)
-- **Official unthemed Adminer in the browser:** <https://padidnet.github.io/adminer-browser-demo/> ([source](https://github.com/padidnet/adminer-browser-demo)) — a reusable PHP-WASM + GitHub Pages template with upstream Adminer, inline logo, parallel asset downloads, and a setup guide.
+- **Official unthemed Adminer in the browser:** <https://padidnet.github.io/adminer-browser-demo/> ([source](https://github.com/padidnet/adminer-browser-demo)) — official unmodified Adminer as a lean example of [`php-wasm-static-template`](https://github.com/padidnet/php-wasm-static-template).
+- **Reusable PHP-WASM static template:** <https://github.com/padidnet/php-wasm-static-template> — generic runtime, loader, CLI, reusable CI workflow, and configuration docs shared by both demos.
 
 ## Gallery
 
@@ -47,32 +48,41 @@ browser-only Adminer demo to the `gh-pages` branch:
 The demo runs real PHP 8.4, SQLite and Adminer in the browser through
 [`php-cgi-wasm`](https://github.com/seanmorris/php-wasm) inside a Service Worker;
 no PHP server is required by GitHub Pages. The theme assets are the same root
-`adminer.js` and `adminer.css` built by this repository. Changes persist only in
-that visitor's browser (IndexedDB); clear site data or bump the seed to reset.
+`adminer.js` and `adminer.css` built by this repository, wired up through a
+small `php-wasm.config.mjs` and built with the generic
+[`php-wasm-static-template`](https://github.com/padidnet/php-wasm-static-template)
+CLI. Changes persist only in that visitor's browser (IndexedDB); clear site
+data or bump the seed to reset.
+
 Runtime assets are cached by per-file SHA-256 content hash, so later theme or
 demo updates only download changed files while unchanged PHP/WASM dependencies
 stay cached. The loading screen downloads up to five assets in parallel and
-shows per-asset progress plus checksum verification states.
-It uses Adminer's SQLite driver, not MySQL/MariaDB, and the `gh-pages` branch is
-assembled automatically (the first publish commits the ~17 MiB WebAssembly
-runtime there; later updates keep the branch history and only commit changes).
-The existing `assets/` screenshot gallery and the r3panel integration remain
-unchanged.
+shows per-asset progress plus checksum verification states. This demo points at
+the canonical shared runtime published by the template repo
+(`https://padidnet.github.io/php-wasm-static-template/runtime-manifest.json`),
+so its `gh-pages` branch no longer carries the ~15 MiB PHP-WASM binaries, and
+visitors who open both this demo and the official unthemed demo on
+`padidnet.github.io` reuse the same verified runtime from origin-wide Cache
+Storage. It uses Adminer's SQLite driver, not MySQL/MariaDB, and `gh-pages` is
+updated automatically with history preserved. The existing `assets/` screenshot
+gallery and the r3panel integration remain unchanged.
 
 For a local build of the static demo:
 
 ```sh
 npm ci
 npm run build
-npm install --no-save --no-package-lock --ignore-scripts \
-  php-cgi-wasm@latest php-wasm-sqlite@latest php-wasm-zlib@latest
 node scripts/fetch-adminer.mjs demo/adminer.php
-node scripts/build-static-demo.mjs
+npx php-wasm-static install
+npx php-wasm-static build
+npx php-wasm-static validate
+npx php-wasm-static serve
 ```
 
-Serve `dist-static-demo/` over localhost (so Service Workers are available) with
-correct `.wasm`, `.mjs` and `.so` types. `scripts/publish-demo-branch.sh
-dist-static-demo gh-pages` updates the static demo branch.
+Open <http://127.0.0.1:8080/>. `npx php-wasm-static publish
+dist-static-demo gh-pages "Update static Adminer demo"` publishes the built
+demo branch. The loader/template configuration lives in `php-wasm.config.mjs`;
+the Adminer wrapper, schema, and theme build remain in this repo.
 
 ## Build
 

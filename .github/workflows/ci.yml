@@ -42,10 +42,13 @@ jobs:
         run: node scripts/fetch-adminer.mjs demo/adminer.php
       - name: install php-wasm runtime packages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: npm install --no-save --no-package-lock --ignore-scripts php-cgi-wasm@latest php-wasm-sqlite@latest php-wasm-zlib@latest
+        run: npx php-wasm-static install
       - name: build static php-wasm demo
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: node scripts/build-static-demo.mjs
+        run: npx php-wasm-static build
+      - name: validate static php-wasm demo
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: npx php-wasm-static validate
       - name: publish static demo to gh-pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: bash scripts/publish-demo-branch.sh dist-static-demo gh-pages "Update static Adminer demo"
+        run: npx php-wasm-static publish dist-static-demo gh-pages "Update static Adminer demo"
