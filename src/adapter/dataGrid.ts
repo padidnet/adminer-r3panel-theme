@@ -222,7 +222,6 @@ export function setupDataCellNavigation(
   };
 
   // Batch edit bar (shown only while there are pending or open changes).
-  const toolbar = resultForm.querySelector<HTMLElement>(".at-data-toolbar");
   const batchBar = document.createElement("div");
   batchBar.className = "at-batch-bar";
   batchBar.hidden = true;
@@ -238,8 +237,7 @@ export function setupDataCellNavigation(
   batchDiscard.className = "at-batch-discard";
   batchDiscard.textContent = t("Discard");
   batchBar.append(batchCount, batchDiscard, batchSave);
-  if (toolbar) toolbar.appendChild(batchBar);
-  else {
+  {
     const wrap = table.closest<HTMLElement>(".scrollable");
     (wrap?.parentNode || table.parentNode)?.insertBefore(batchBar, wrap || table);
   }
@@ -948,108 +946,9 @@ export function rowToTsv(row: HTMLTableRowElement): string {
 export function installDataGridControls(
   table: HTMLTableElement,
   headerRow: HTMLTableRowElement | null,
-  rows: HTMLTableRowElement[],
   headerMeta: DataColumnMeta[],
-  resultForm: HTMLFormElement,
-  hiddenColumns: Set<number>,
 ): void {
-  const firstRow = rows[0];
-  if (!headerRow || !firstRow) return;
-  const firstRowCells = Array.from(firstRow.children);
-  const dataIndexes: number[] = [];
-  firstRowCells.forEach((cell, index) => {
-    if (cell instanceof HTMLTableCellElement && cell.id.startsWith("val[")) dataIndexes.push(index);
-  });
-  const headers = Array.from(headerRow.children);
-  const colElements: HTMLTableColElement[] = [];
-  const dataColumns = dataIndexes.map((childIndex, order) => ({
-    childIndex,
-    label: headerMeta[childIndex]?.label || headers[childIndex]?.textContent?.trim() || t("Column {number}", { number: order + 1 }),
-  }));
-
-  const wrap = table.closest<HTMLElement>(".scrollable");
-  const toolbar = document.createElement("div");
-  toolbar.className = "at-data-toolbar";
-  const hasRowSelection = Boolean(resultForm.querySelector('input[name="check[]"]'));
-  let copySelected: HTMLButtonElement | null = null;
-
-  if (hasRowSelection) {
-    copySelected = document.createElement("button");
-    copySelected.type = "button";
-    copySelected.className = "at-copy-selected";
-    copySelected.textContent = t("Copy selected as TSV");
-    copySelected.title = t("Copy selected rows as tab-separated values");
-    copySelected.disabled = true;
-    const syncSelected = () => {
-      if (copySelected) {
-        copySelected.disabled = !resultForm.querySelector('input[name="check[]"]:checked');
-      }
-    };
-    copySelected.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      const selectedRows = Array.from(
-        resultForm.querySelectorAll<HTMLInputElement>('input[name="check[]"]:checked'),
-      )
-        .map((input) => input.closest<HTMLTableRowElement>("tr"))
-        .filter((row): row is HTMLTableRowElement => Boolean(row));
-      if (!selectedRows.length) return;
-      const headerLabels = dataColumns.map((column) => tsvCell(column.label));
-      const lines = [headerLabels.join("\t"), ...selectedRows.map((row) => rowToTsv(row))];
-      void copyText(lines.join("\n")).then((ok) => {
-        announce(ok ? t("Copied selected rows as TSV") : t("Copy failed"));
-      });
-    });
-    resultForm.addEventListener("change", syncSelected);
-    toolbar.appendChild(copySelected);
-  }
-
-  if (dataColumns.length) {
-    const details = document.createElement("details");
-    details.className = "at-columns-menu";
-    const summary = document.createElement("summary");
-    summary.textContent = t("Columns");
-    summary.title = t("Show or hide columns");
-    const panel = document.createElement("div");
-    panel.className = "at-columns-panel";
-    for (const column of dataColumns) {
-      const label = document.createElement("label");
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.checked = true;
-      checkbox.value = String(column.childIndex);
-      checkbox.setAttribute("aria-label", t("Show column {name}", { name: column.label }));
-      checkbox.addEventListener("change", () => {
-        const hide = !checkbox.checked;
-        if (hide) hiddenColumns.add(column.childIndex);
-        else hiddenColumns.delete(column.childIndex);
-        headerRow.children[column.childIndex]?.classList.toggle("at-col-hidden", hide);
-        colElements[column.childIndex]?.classList.toggle("at-col-hidden", hide);
-        for (const row of rows) {
-          row.children[column.childIndex]?.classList.toggle("at-col-hidden", hide);
-        }
-      });
-      const text = document.createElement("span");
-      text.textContent = column.label;
-      label.append(checkbox, text);
-      panel.appendChild(label);
-    }
-    details.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && details.open) {
-        event.preventDefault();
-        details.open = false;
-        summary.focus();
-      }
-    });
-    details.append(summary, panel);
-    toolbar.appendChild(details);
-  }
-
-  const spacer = document.createElement("span");
-  spacer.className = "at-toolbar-spacer";
-  toolbar.appendChild(spacer);
-  if (wrap?.parentNode) wrap.parentNode.insertBefore(toolbar, wrap);
-  else table.parentNode?.insertBefore(toolbar, table);
+  if (!headerRow) return;
 
   // Column resize handles. Sizing starts from measured widths so nothing jumps.
   const headerCells = Array.from(headerRow.children).filter(
@@ -1060,7 +959,6 @@ export function installDataGridControls(
     const cols = headerCells.map(() => {
       const col = document.createElement("col");
       colgroup.appendChild(col);
-      colElements.push(col);
       return col;
     });
     table.insertBefore(colgroup, table.firstChild);
@@ -1500,7 +1398,6 @@ export function prepareDataPage(
   wrap?.classList.add("at-data-grid-wrap");
   const headerRow = table.querySelector<HTMLTableRowElement>("thead tr");
   const headerMeta = readDataColumnMeta(headerRow);
-  const hiddenColumns = new Set<number>();
   const rows = Array.from(table.querySelectorAll<HTMLTableRowElement>("tbody tr"));
   const decorateDataRow = (row: HTMLTableRowElement, rowNumber = rows.length + 1): void => {
     if (row.dataset.atDecorated === "1") return;
@@ -1528,7 +1425,6 @@ export function prepareDataPage(
       cell.classList.add("at-data-cell");
       const columnLabel = headerMeta[childIndex]?.label || "";
       if (columnLabel) cell.dataset.atColumn = columnLabel;
-      if (hiddenColumns.has(childIndex)) cell.classList.add("at-col-hidden");
       if (firstData) {
         cell.classList.add("at-sticky-first");
         firstData = false;
@@ -1594,7 +1490,7 @@ export function prepareDataPage(
     const firstHeader = firstDataIndex >= 0 ? headerRow.children[firstDataIndex] : null;
     if (firstHeader instanceof HTMLElement) firstHeader.classList.add("at-sticky-first");
   }
-  installDataGridControls(table, headerRow, rows, headerMeta, resultForm, hiddenColumns);
+  installDataGridControls(table, headerRow, headerMeta);
   setupDataCellNavigation(table, resultForm, navigate);
 
   const totalRows = Math.max(parsedTotalRows ?? rows.length, rows.length);

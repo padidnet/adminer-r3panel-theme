@@ -113,16 +113,6 @@
   display: none !important;
 }
 
-/* Data toolbar (copy + column visibility). */
-.at-data-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 10px 0 0;
-}
-.at-data-toolbar button,
-.at-data-toolbar summary,
 .at-value-action {
   display: inline-flex;
   align-items: center;
@@ -136,56 +126,10 @@
   font: 600 11.5px/1.2 var(--at-font);
   cursor: pointer;
 }
-.at-data-toolbar button:hover:not(:disabled),
-.at-data-toolbar summary:hover,
 .at-value-action:hover {
   border-color: var(--at-primary);
   background: var(--at-primary-soft);
   color: var(--at-primary);
-}
-.at-data-toolbar button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.at-data-toolbar .at-toolbar-spacer {
-  flex: 1 1 auto;
-}
-.at-columns-menu {
-  position: relative;
-}
-.at-columns-menu > summary {
-  list-style: none;
-}
-.at-columns-menu > summary::-webkit-details-marker {
-  display: none;
-}
-.at-columns-panel {
-  position: absolute;
-  top: calc(100% + 4px);
-  inset-inline-end: 0;
-  z-index: 30;
-  display: grid;
-  min-width: 190px;
-  max-height: min(320px, 60vh);
-  padding: 8px;
-  overflow: auto;
-  border: 1px solid var(--at-border);
-  border-radius: 9px;
-  background: var(--at-surface);
-  box-shadow: var(--shadow);
-}
-.at-columns-panel label {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 6px;
-  border-radius: 6px;
-  color: var(--at-text);
-  font-size: 12px;
-  cursor: pointer;
-}
-.at-columns-panel label:hover {
-  background: var(--at-surface-muted);
 }
 
 /* Row copy action column. */
@@ -475,19 +419,6 @@
 }
 
 @media (max-width: 640px) {
-  .at-data-toolbar {
-    gap: 5px;
-    margin-top: 8px;
-  }
-  .at-data-toolbar button,
-  .at-data-toolbar summary {
-    min-height: 32px;
-    padding: 5px 9px;
-  }
-  .at-columns-panel {
-    inset-inline-end: auto;
-    inset-inline-start: 0;
-  }
   .at-copy-cell {
     width: 28px;
     height: 28px;
@@ -685,14 +616,6 @@
   .at-adminer-main {
     padding-inline: 2px;
   }
-  .at-data-toolbar {
-    gap: 6px;
-  }
-  .at-data-toolbar button,
-  .at-data-toolbar summary {
-    min-height: 34px;
-    touch-action: manipulation;
-  }
   .at-page-button,
   .at-page-number,
   .at-page-jump button,
@@ -706,9 +629,6 @@
   }
   .at-sidebar-search input {
     min-width: 0;
-  }
-  .at-data-toolbar .at-batch-bar {
-    gap: 4px;
   }
   #breadcrumb {
     overflow-wrap: anywhere;

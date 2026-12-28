@@ -136,6 +136,8 @@ try {
     await page.waitForTimeout(300);
     const counts = await page.evaluate(() => ({
       rows: document.querySelectorAll("#table.at-data-grid tbody tr").length,
+      createButtons: document.querySelectorAll(".at-breadcrumb-actions .at-breadcrumb-create-button, .at-breadcrumb-actions .at-breadcrumb-action-label").length,
+      queryButtons: document.querySelectorAll(".at-breadcrumb-actions .at-breadcrumb-query").length,
       nulls: document.querySelectorAll(".at-value-null").length,
       empty: document.querySelectorAll(".at-value-empty").length,
       bools: document.querySelectorAll(".at-bool-pill").length,
@@ -150,12 +152,14 @@ try {
       resizers: document.querySelectorAll(".at-col-resizer").length,
     }));
     assert.equal(counts.rows, 10);
+    assert.equal(counts.createButtons, 0);
+    assert.equal(counts.queryButtons, 1);
     assert(counts.nulls >= 6 && counts.empty >= 2 && counts.bools >= 8 && counts.status >= 8);
     assert(counts.blobs >= 3 && counts.jsons >= 6 && counts.longs >= 2);
     assert.equal(counts.copyCells, counts.rows * 11);
     assert.equal(counts.rowCopy, counts.rows);
     assert.equal(counts.externalLinks, 0);
-    assert.equal(counts.toolbar, 1);
+    assert.equal(counts.toolbar, 0);
     assert(counts.resizers >= 10);
     const blobText = await page.locator(".at-value-blob").first().innerText();
     assert.match(blobText, /\d+(\.\d+)? (B|KiB)/);
@@ -191,37 +195,11 @@ try {
     const rowText = await clipboard(page);
     assert.match(rowText, /^1\tAmina Rahimi\tamina\.rahimi@example\.com\t/);
 
-    await firstRow.locator('input[name="check[]"]').check();
-    await page.locator("#table.at-data-grid tbody tr").nth(1).locator('input[name="check[]"]').check();
-    assert.equal(await page.locator(".at-copy-selected").isDisabled(), false);
-    await page.locator(".at-copy-selected").click();
-    await page.waitForTimeout(120);
-    const lines = (await clipboard(page)).split("\n");
-    assert.equal(lines.length, 3);
-    assert.match(lines[0], /^id\tname\temail\t/);
-    assert.match(lines[1], /^1\tAmina Rahimi\t/);
-    assert.match(lines[2], /^2\tLuca Bianchi\t/);
+    assert.equal(await page.locator(".at-copy-selected").count(), 0);
+    assert.equal(await page.locator(".at-columns-menu").count(), 0);
   });
 
-  await step("data grid: column visibility, resize and sticky cells", async () => {
-    await page.locator(".at-columns-menu summary").click();
-    const emailCheck = page.locator(".at-columns-panel label").filter({ hasText: "Email" }).locator("input");
-    await emailCheck.uncheck();
-    assert.equal(
-      await page.locator("#table.at-data-grid thead th").filter({ hasText: "Email" }).evaluate((el) => el.classList.contains("at-col-hidden")),
-      true,
-    );
-    assert.equal(
-      await page.locator('#table.at-data-grid tbody td[id*="[email]"]').first().evaluate((el) => el.classList.contains("at-col-hidden")),
-      true,
-    );
-    await emailCheck.check();
-    assert.equal(
-      await page.locator('#table.at-data-grid tbody td[id*="[email]"]').first().evaluate((el) => el.classList.contains("at-col-hidden")),
-      false,
-    );
-    await page.locator(".at-columns-menu summary").click();
-
+  await step("data grid: resize and sticky cells", async () => {
     const nameHeader = page.locator("#table.at-data-grid thead th").filter({ hasText: "Name" }).first();
     const before = await nameHeader.evaluate((el) => el.getBoundingClientRect().width);
     await nameHeader.locator(".at-col-resizer").focus();
@@ -358,10 +336,7 @@ try {
       bodyScroll: document.body.scrollWidth,
       innerWidth: window.innerWidth,
       toggle: Boolean(document.querySelector(".at-sidebar-toggle")),
-      toolbar: (() => {
-        const el = document.querySelector(".at-data-toolbar");
-        return el ? el.scrollWidth <= el.clientWidth + 1 : false;
-      })(),
+      toolbar: document.querySelectorAll(".at-data-toolbar").length,
       scrollWrap: (() => {
         const el = document.querySelector(".at-data-grid-wrap");
         return el ? el.scrollWidth > el.clientWidth : false;
@@ -369,7 +344,7 @@ try {
     }));
     assert(layout.bodyScroll <= layout.innerWidth + 1, `mobile body overflows: ${layout.bodyScroll} > ${layout.innerWidth}`);
     assert.equal(layout.toggle, true);
-    assert.equal(layout.toolbar, true);
+    assert.equal(layout.toolbar, 0);
     assert.equal(layout.scrollWrap, true);
     await mobile.evaluate(() => {
       const wrap = document.querySelector(".at-data-grid-wrap");
@@ -660,7 +635,7 @@ try {
     assert.deepEqual(errors, []);
   });
 
-  await step("RTL data grid: sticky columns, toolbar and no overflow", async () => {
+  await step("RTL data grid: sticky columns and no overflow", async () => {
     const rtlPage = await context.newPage();
     const rtlErrors = watch(rtlPage, "rtl-grid");
     await rtlPage.setViewportSize({ width: 1024, height: 800 });
@@ -681,20 +656,19 @@ try {
       const wrap = document.querySelector(".at-data-grid-wrap").getBoundingClientRect();
       const check = document.querySelector("#table.at-data-grid tbody td.at-check-cell").getBoundingClientRect();
       const first = document.querySelector("#table.at-data-grid tbody td.at-sticky-first").getBoundingClientRect();
-      const toolbar = document.querySelector(".at-data-toolbar").getBoundingClientRect();
       return {
         bodyFits: document.body.scrollWidth <= window.innerWidth + 1,
+        toolbarCount: document.querySelectorAll(".at-data-toolbar").length,
         checkRight: check.right,
         firstRight: first.right,
         wrapRight: wrap.right,
         checkWidth: check.width,
-        toolbarInside: toolbar.left >= 0 && toolbar.right <= window.innerWidth + 1,
       };
     });
     assert.equal(rtl.bodyFits, true);
+    assert.equal(rtl.toolbarCount, 0);
     assert(Math.abs(rtl.checkRight - rtl.wrapRight) <= 3, `rtl check cell not sticky right: ${rtl.checkRight} vs ${rtl.wrapRight}`);
     assert(Math.abs(rtl.firstRight - (rtl.wrapRight - rtl.checkWidth)) <= 3);
-    assert.equal(rtl.toolbarInside, true);
     assert.deepEqual(rtlErrors, []);
     await rtlPage.close();
   });

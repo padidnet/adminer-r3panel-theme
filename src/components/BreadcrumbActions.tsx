@@ -24,6 +24,7 @@ export function BreadcrumbActions(props: { model: AdminerModel }) {
   const createActions = () => props.model.createActions;
   const singleCreateAction = () =>
     createActions().length === 1 ? createActions()[0] : null;
+  const showCreate = () => !props.model.dataPage && !props.model.structurePage;
 
   onMount(() => {
     const onDocClick = (event: MouseEvent) => {
@@ -48,7 +49,7 @@ export function BreadcrumbActions(props: { model: AdminerModel }) {
           </a>
         )}
       </Show>
-      <Show when={singleCreateAction()}>
+      <Show when={showCreate() && singleCreateAction()}>
         {(action) => (
           <a
             class="at-breadcrumb-action at-breadcrumb-create-button"
@@ -61,7 +62,7 @@ export function BreadcrumbActions(props: { model: AdminerModel }) {
           </a>
         )}
       </Show>
-      <Show when={createActions().length > 1}>
+      <Show when={showCreate() && createActions().length > 1}>
         <div class="at-new-menu at-breadcrumb-create-menu" ref={createWrap}>
           <button
             ref={createButton}

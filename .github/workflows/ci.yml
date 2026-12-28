@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      update_visual:
+        description: Regenerate Playwright visual baselines
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -56,7 +62,16 @@ jobs:
       - name: run Playwright smoke tests
         run: npm test
       - name: run Playwright visual regression checks
+        env:
+          UPDATE_VISUAL: ${{ github.event_name == 'workflow_dispatch' && inputs.update_visual && '1' || '0' }}
         run: npm run test:visual
+      - name: Upload updated visual baselines
+        if: github.event_name == 'workflow_dispatch' && inputs.update_visual
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines
+          path: tests/visual/baselines/
+          if-no-files-found: error
       - name: Configure GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
