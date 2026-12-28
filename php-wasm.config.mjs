@@ -104,6 +104,7 @@ export default {
   labels: { index: "Loading page", fallback: "Deep-link fallback" },
   demoBanner: {
     title: "Adminer r3panel theme demo",
+    repoUrl: "https://github.com/padidnet/adminer-r3panel-theme",
   },
   publisher: {
     name: "padidadmin",

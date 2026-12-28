@@ -48,7 +48,13 @@ try {
     assert.equal(await sharedBanner.evaluate((el) => getComputedStyle(el).position), "fixed");
     assert.equal(await sharedBanner.locator("button, [role=button]").count(), 0);
     assert.match(await sharedBanner.innerText(), /Adminer r3panel theme demo/);
-    assert.match(await sharedBanner.innerText(), /Saved in this browser/);
+    assert.equal(await sharedBanner.innerText().then((text) => text.includes("Saved in this browser")), false);
+    const sourceLink = sharedBanner.locator("a.bdb-source");
+    assert.equal(await sourceLink.count(), 1);
+    assert.equal(await sourceLink.innerText(), "Source Code");
+    assert.equal(await sourceLink.getAttribute("href"), "https://github.com/padidnet/adminer-r3panel-theme");
+    assert.equal(await sourceLink.getAttribute("target"), "_blank");
+    assert.equal(await sourceLink.locator("svg").count(), 1);
     // Database table list shows visible action labels; Import/Export live in the fixed sidebar footer.
     const editAction = page.locator(".at-database-bulk-list .at-database-edit").first();
     assert.equal((await editAction.innerText()).trim(), "Edit");
