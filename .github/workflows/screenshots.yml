@@ -1,13 +1,22 @@
 name: screenshots
 
 on:
+  push:
+    tags: ["v*"]
+  release:
+    types: [released]
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: screenshots
+  cancel-in-progress: false
+
 jobs:
   screenshots:
+    if: ${{ github.event_name != 'push' || !contains(github.ref_name, '-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,15 +56,23 @@ jobs:
       - name: install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: capture 5:4 screenshots
+        env:
+          SCREENSHOTS_OUT: ${{ runner.temp }}/screenshots
         run: npm run screenshots
       - name: publish screenshots to assets/
+        env:
+          SCREENSHOTS_OUT: ${{ runner.temp }}/screenshots
         run: |
+          set -euo pipefail
           git config user.name "padidadmin"
           git config user.email "362358943+padidadmin@users.noreply.github.com"
+          git fetch origin main
+          git checkout -f -B main origin/main
           rm -f assets/adminer-edit-dark.png assets/adminer-edit-light.png
+          cp "$SCREENSHOTS_OUT"/*.png assets/
           git add -A assets
           if ! git diff --cached --quiet; then
             git commit -m "Update Adminer theme screenshots"
-            git push
+            git push origin HEAD:main
           fi
 

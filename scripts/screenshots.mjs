@@ -1,11 +1,11 @@
 import { mkdir, readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const base = process.env.DEMO_URL || "http://127.0.0.1:8081";
-const outDir = join(root, "assets");
+const outDir = process.env.SCREENSHOTS_OUT ? resolve(process.env.SCREENSHOTS_OUT) : join(root, "assets");
 const viewport = { width: 1200, height: 960 };
 const mobileViewport = { width: 390, height: 844 };
 

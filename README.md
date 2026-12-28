@@ -22,8 +22,10 @@ Demos:
 ## Gallery
 
 5:4 screenshots (1200×960) captured from the bundled demo Adminer instance by
-the manual `screenshots` workflow (`assets/`). The hero image above combines
-the dark (left) and light (right) data explorer captures with a diagonal cut.
+the `screenshots` workflow on stable release tags (and when a pre-release is
+promoted to a release), with manual dispatch available (`assets/`). The hero
+image above combines the dark (left) and light (right) data explorer captures
+with a diagonal cut.
 
 ### Dark
 
@@ -39,12 +41,12 @@ the dark (left) and light (right) data explorer captures with a diagonal cut.
 
 ## Serverless static demo
 
-`main` CI pushes deploy a fully static, browser-only Adminer demo to GitHub
-Pages using the Actions pages artifact workflow (no `gh-pages` branch); the
-manual `screenshots` workflow refreshes the screenshot gallery:
+Stable `v*` release tags (and GitHub pre-releases promoted to releases, or
+manual workflow dispatch) deploy a fully static, browser-only Adminer demo to
+GitHub Pages using the Actions pages artifact workflow (no `gh-pages` branch);
+the `screenshots` workflow also refreshes the screenshot gallery then:
 
-- `https://padidnet.github.io/adminer-r3panel-theme/` (when GitHub Pages is set
-  to serve the `gh-pages` branch root)
+- `https://padidnet.github.io/adminer-r3panel-theme/`
 
 The demo runs real PHP 8.4, SQLite and Adminer in the browser through
 [`php-cgi-wasm`](https://github.com/seanmorris/php-wasm) inside a Service Worker;
@@ -71,9 +73,10 @@ the canonical shared runtime published by the template repo
 so its `gh-pages` branch no longer carries the ~15 MiB PHP-WASM binaries, and
 visitors who open both this demo and the official unthemed demo on
 `padidnet.github.io` reuse the same verified runtime from origin-wide Cache
-Storage. It uses Adminer's SQLite driver, not MySQL/MariaDB, and the Pages deployment is
-updated automatically on every `main` push. The existing `assets/` screenshot
-gallery and the r3panel integration remain unchanged.
+Storage. It uses Adminer's SQLite driver, not MySQL/MariaDB, and the Pages
+deployment is updated on stable release tags (or when a pre-release is promoted
+to a release). The existing `assets/` screenshot gallery and the r3panel
+integration remain unchanged.
 
 For a local build of the static demo:
 
@@ -290,8 +293,8 @@ MIT
 ## Demo screenshots
 
 `demo/` contains the minimal Adminer wrapper (`demo/index.php`) and MariaDB
-seed (`demo/schema.sql`) used by the manual **Screenshots** GitHub Actions
-workflow. The workflow builds and validates the theme, starts a local demo
-Adminer instance, captures 5:4 dark/light screenshots plus the combined
-hero into `assets/` with Playwright, and commits them to `main` as
-`padidadmin`.
+seed (`demo/schema.sql`) used by the **Screenshots** GitHub Actions workflow.
+The workflow runs on stable release tags and when a pre-release is promoted to
+a release (and via manual dispatch), builds and validates the theme, starts a
+local demo Adminer instance, captures 5:4 dark/light screenshots plus the
+combined hero with Playwright, and commits them to `main` as `padidadmin`.
