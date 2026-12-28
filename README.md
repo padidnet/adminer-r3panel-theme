@@ -39,8 +39,9 @@ the dark (left) and light (right) data explorer captures with a diagonal cut.
 
 ## Serverless static demo
 
-The manual `screenshots` workflow and `main` CI pushes publish a fully static,
-browser-only Adminer demo to the `gh-pages` branch:
+`main` CI pushes deploy a fully static, browser-only Adminer demo to GitHub
+Pages using the Actions pages artifact workflow (no `gh-pages` branch); the
+manual `screenshots` workflow refreshes the screenshot gallery:
 
 - `https://padidnet.github.io/adminer-r3panel-theme/` (when GitHub Pages is set
   to serve the `gh-pages` branch root)
@@ -70,8 +71,8 @@ the canonical shared runtime published by the template repo
 so its `gh-pages` branch no longer carries the ~15 MiB PHP-WASM binaries, and
 visitors who open both this demo and the official unthemed demo on
 `padidnet.github.io` reuse the same verified runtime from origin-wide Cache
-Storage. It uses Adminer's SQLite driver, not MySQL/MariaDB, and `gh-pages` is
-updated automatically with history preserved. The existing `assets/` screenshot
+Storage. It uses Adminer's SQLite driver, not MySQL/MariaDB, and the Pages deployment is
+updated automatically on every `main` push. The existing `assets/` screenshot
 gallery and the r3panel integration remain unchanged.
 
 For a local build of the static demo:
@@ -86,10 +87,10 @@ npx php-wasm-static validate
 npx php-wasm-static serve
 ```
 
-Open <http://127.0.0.1:8080/>. `npx php-wasm-static publish
-dist-static-demo gh-pages "Update static Adminer demo"` publishes the built
-demo branch. The loader/template configuration lives in `php-wasm.config.mjs`;
-the Adminer wrapper, schema, and theme build remain in this repo.
+Open <http://127.0.0.1:8080/>. The loader/template configuration lives in
+`php-wasm.config.mjs`; the Adminer wrapper, schema, and theme build remain in
+this repo. GitHub Actions uploads `dist-static-demo/` as the Pages artifact and
+deploys it with `actions/deploy-pages`, matching the other padidnet demos.
 
 Playwright smoke tests cover desktop and mobile data grids, keyboard grid
 navigation, batch editing, type rendering, copy/TSV actions, column controls,
