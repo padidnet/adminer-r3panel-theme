@@ -31,6 +31,15 @@ async function capture(name, fn) {
   try {
     const page = await context.newPage();
     await fn(page, context);
+    // The shared demo banner is browser chrome, not part of the theme UI
+    // under visual regression; hide it and restore the un-offset layout.
+    await page.evaluate(() => {
+      if (!document.getElementById("browser-demo-banner")) return;
+      document.documentElement.classList.remove("has-browser-demo-banner");
+      const style = document.createElement("style");
+      style.textContent = "#browser-demo-banner{display:none!important}";
+      document.head.appendChild(style);
+    });
     const actualBuffer = await page.screenshot({ animations: "disabled", caret: "hide" });
     const baselinePath = join(baselineDir, `${name}.png`);
     if (updateBaselines || !existsSync(baselinePath)) {

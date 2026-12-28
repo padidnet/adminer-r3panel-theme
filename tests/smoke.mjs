@@ -42,6 +42,13 @@ try {
     await page.waitForTimeout(400);
     assert.equal(await page.locator("#at-live-region").count(), 1);
     assert.equal(await page.locator("#at-live-region").getAttribute("aria-live"), "polite");
+    const sharedBanner = page.locator("#browser-demo-banner");
+    assert.equal(await sharedBanner.count(), 1);
+    assert.equal(await sharedBanner.isVisible(), true);
+    assert.equal(await sharedBanner.evaluate((el) => getComputedStyle(el).position), "fixed");
+    assert.equal(await sharedBanner.locator("button, [role=button]").count(), 0);
+    assert.match(await sharedBanner.innerText(), /Adminer r3panel theme demo/);
+    assert.match(await sharedBanner.innerText(), /Saved in this browser/);
     // Database table list shows visible action labels; Import/Export live in the fixed sidebar footer.
     const editAction = page.locator(".at-database-bulk-list .at-database-edit").first();
     assert.equal((await editAction.innerText()).trim(), "Edit");
@@ -76,7 +83,10 @@ try {
           scrollHeight: scroller.scrollHeight,
           footerGap: Math.round(rect.bottom - footer.getBoundingClientRect().bottom),
           toolsTop: Math.round(tools.getBoundingClientRect().top),
-          available: window.innerHeight - 100,
+          available:
+            window.innerHeight -
+            100 -
+            (document.getElementById("browser-demo-banner")?.getBoundingClientRect().height || 0),
         };
       });
     };
@@ -597,6 +607,14 @@ try {
       await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--syntax-text").trim()),
       lightSyntax,
     );
+    // The SQLite edit made above must survive a reload via IndexedDB.
+    await page.goto(`${base}/app/index.php?sqlite=&username=demo&db=demo.sqlite&select=customers`, {
+      waitUntil: "domcontentloaded",
+      timeout: 30000,
+    });
+    await page.waitForSelector("#table.at-data-grid", { timeout: 60000 });
+    assert.match(await page.locator("body").innerText(), /Amina Rahimi Edited/);
+    assert.equal(await page.locator("#browser-demo-banner").isVisible(), true);
   });
 
   await step("demo config overrides: default page size, persistence and copy column", async () => {
