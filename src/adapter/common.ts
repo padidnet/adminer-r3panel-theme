@@ -5,6 +5,19 @@ export function directChildren<T extends Element>(parent: Element, selector: str
   return Array.from(parent.children).filter((child) => child.matches(selector)) as T[];
 }
 
+export function ensureBreadcrumbTrail(breadcrumb: HTMLElement): HTMLElement {
+  const existing = Array.from(breadcrumb.children).find(
+    (child): child is HTMLElement =>
+      child instanceof HTMLElement && child.classList.contains("at-breadcrumb-trail"),
+  );
+  if (existing) return existing;
+  const trail = document.createElement("span");
+  trail.className = "at-breadcrumb-trail";
+  while (breadcrumb.firstChild) trail.appendChild(breadcrumb.firstChild);
+  breadcrumb.appendChild(trail);
+  return trail;
+}
+
 
 export function parseByteNumber(value: unknown): number {
   if (typeof value === "number") return Number.isFinite(value) ? value : 0;

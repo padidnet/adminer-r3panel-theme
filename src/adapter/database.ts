@@ -2,6 +2,7 @@ import { t } from "../i18n";
 import type { ActionLink, DatabaseLink } from "../types";
 import {
   directChildren,
+  ensureBreadcrumbTrail,
   formatRowCount,
   parseByteNumber,
   setupListPagination,
@@ -264,9 +265,7 @@ export function prepareDatabasePage(content: HTMLElement): ActionLink[] | null {
       fallback.setAttribute("aria-label", t("Search table data"));
       searchForm.appendChild(fallback);
     }
-    const trail = document.createElement("span");
-    trail.className = "at-breadcrumb-trail";
-    while (breadcrumb.firstChild) trail.appendChild(breadcrumb.firstChild);
+    ensureBreadcrumbTrail(breadcrumb);
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "at-table-search-toggle at-database-search-toggle";
@@ -294,7 +293,6 @@ export function prepareDatabasePage(content: HTMLElement): ActionLink[] | null {
         toggle.setAttribute("aria-expanded", "false");
       }
     });
-    breadcrumb.appendChild(trail);
     breadcrumb.appendChild(searchForm);
     breadcrumb.appendChild(toggle);
   }

@@ -1,5 +1,5 @@
 import type { ActionLink, AdminerModel, DatabaseLink, NavigateFn } from "../types";
-import { directChildren } from "./common";
+import { directChildren, ensureBreadcrumbTrail } from "./common";
 import {
   extractActionLinks,
   prepareDatabaseListPage,
@@ -64,6 +64,7 @@ export function prepareModel(navigate: NavigateFn): AdminerModel | null {
   if (loginPage) prepareLoginForm(content);
 
   const breadcrumb = content.querySelector<HTMLElement>("#breadcrumb");
+  if (breadcrumb && !loginPage) ensureBreadcrumbTrail(breadcrumb);
   const tablePage = loginPage ? null : prepareTablePage(content, breadcrumb, navigate);
   const databaseActions =
     !loginPage && (!tablePage || tablePage.kind === "generic")

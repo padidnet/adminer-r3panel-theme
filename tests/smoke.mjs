@@ -218,7 +218,7 @@ try {
     );
   });
 
-  await step("keyboard grid, batch editing and accessible grid markup", async () => {
+  await step("keyboard grid, inline editing and accessible grid markup", async () => {
     await page.goto(`${base}/app/index.php?sqlite=&username=demo&db=demo.sqlite&select=products`, {
       waitUntil: "domcontentloaded",
       timeout: 30000,
@@ -268,50 +268,53 @@ try {
     await page.keyboard.press("Space");
     assert.equal(await secondRow.locator('input[name="check[]"]').isChecked(), false);
 
-    // F2 edits, Escape cancels without leaving pending changes.
+    // The sidebar search field and inline editors suppress the loud browser
+    // focus outline/ring.
+    const searchFocus = await page.locator(".at-sidebar-search input[type=search]").evaluate((el) => {
+      el.focus();
+      const style = getComputedStyle(el);
+      return { outline: style.outlineStyle, shadow: style.boxShadow };
+    });
+    assert.deepEqual(searchFocus, { outline: "none", shadow: "none" });
+
+    // F2 edits; the inline editor gains no focus ring; Escape cancels.
     const editCell = firstRow.locator("td.at-data-cell").nth(1);
     await editCell.focus();
     await page.keyboard.press("F2");
     await page.waitForSelector(".at-inline-editing input, .at-inline-editing textarea");
+    const editorFocus = await editCell.locator("input,textarea").evaluate((el) => {
+      el.focus();
+      const style = getComputedStyle(el);
+      return { outline: style.outlineStyle, shadow: style.boxShadow };
+    });
+    assert.deepEqual(editorFocus, { outline: "none", shadow: "none" });
     await page.keyboard.press("Escape");
     assert.equal(await editCell.evaluate((el) => el.classList.contains("at-inline-editing")), false);
-    assert.equal(await page.locator(".at-batch-bar").isVisible(), false);
+    assert.equal(await page.locator(".at-batch-bar").count(), 0);
 
-    // Edit two cells, discard, then edit again and save together.
+    // Inline Save commits that cell immediately; Cancel restores the value.
     const stockCell = firstRow.locator("td.at-data-cell").nth(5);
     await stockCell.click();
     await page.waitForSelector(".at-inline-editing input, .at-inline-editing textarea");
-    await stockCell.locator("input,textarea").fill("99");
-    await stockCell.locator(".at-inline-save").click();
-    const featuredCell = firstRow.locator("td.at-data-cell").nth(6);
-    await featuredCell.click();
-    await page.waitForSelector(".at-inline-editing input, .at-inline-editing textarea");
-    await featuredCell.locator("input,textarea").fill("0");
-    await featuredCell.locator(".at-inline-save").click();
-    assert.equal(await page.locator(".at-pending-edit").count(), 2);
-    assert.match(await page.locator(".at-batch-count").innerText(), /2 unsaved changes/);
-    await page.locator(".at-batch-discard").click();
-    assert.equal(await page.locator(".at-pending-edit").count(), 0);
-    assert.equal(await page.locator(".at-batch-bar").isVisible(), false);
-    assert.equal(await stockCell.innerText(), "42");
-
+    await stockCell.locator("input,textarea").fill("98");
+    await stockCell.locator(".at-inline-cancel").click();
+    assert.equal((await stockCell.innerText()).trim(), "42");
     await stockCell.click();
     await page.waitForSelector(".at-inline-editing input, .at-inline-editing textarea");
     await stockCell.locator("input,textarea").fill("99");
     await stockCell.locator(".at-inline-save").click();
-    await featuredCell.click();
-    await page.waitForSelector(".at-inline-editing input, .at-inline-editing textarea");
-    await featuredCell.locator("input,textarea").fill("0");
-    await featuredCell.locator(".at-inline-save").click();
-    assert.equal(await page.locator(".at-pending-edit").count(), 2);
-    await page.locator(".at-batch-save").click();
     await page.waitForFunction(
-      () => !document.querySelector(".at-pending-edit") && document.body.innerText.includes("99"),
+      () => !document.querySelector(".at-inline-editing") && document.body.innerText.includes("99"),
       null,
       { timeout: 15000 },
     );
     await page.waitForSelector("#table.at-data-grid", { timeout: 30000 });
     assert.match(await page.locator("body").innerText(), /99/);
+    assert.equal(await page.locator(".at-batch-bar").count(), 0);
+    assert.equal(await page.locator(".at-batch-count").count(), 0);
+    assert.equal(await page.locator(".at-batch-save").count(), 0);
+    assert.equal(await page.locator(".at-batch-discard").count(), 0);
+    assert.equal(await page.locator(".at-pending-edit").count(), 0);
   });
 
   await step("mobile: no overflow, sticky scroll, tap-to-edit vs selection, controls fit", async () => {
@@ -506,12 +509,9 @@ try {
     assert.equal(await editor.inputValue(), "Amina Rahimi");
     await editor.fill("Amina Rahimi Edited");
     await nameCell.locator(".at-inline-save").click();
-    assert.equal(await page.locator(".at-batch-bar").isVisible(), true);
-    assert.match(await page.locator(".at-batch-count").innerText(), /1 unsaved change/);
-    await page.locator(".at-batch-save").click();
     await page.waitForFunction(
       () =>
-        !document.querySelector(".at-pending-edit") &&
+        !document.querySelector(".at-inline-editing") &&
         document.body.innerText.includes("Amina Rahimi Edited"),
       null,
       { timeout: 15000 },
@@ -779,6 +779,14 @@ try {
     assert.equal(info.primary, "#123456");
     assert.equal(info.reducedMotion, true);
     assert.equal(info.hasReducedMotionRule, true);
+    const crumb = await configPage.evaluate(() => {
+      const bc = document.querySelector("#breadcrumb").getBoundingClientRect();
+      const trail = document.querySelector("#breadcrumb > .at-breadcrumb-trail");
+      const actions = document.querySelector("#breadcrumb .at-breadcrumb-actions").getBoundingClientRect();
+      return { trail: Boolean(trail), crumbRight: bc.right, actionsRight: actions.right };
+    });
+    assert.equal(crumb.trail, true);
+    assert(Math.abs(crumb.crumbRight - crumb.actionsRight) <= 2, `breadcrumb actions should stay right-aligned: ${JSON.stringify(crumb)}`);
     const api = await configPage.evaluate(async () => {
       const theme = window.AdminerTheme;
       const events = [];

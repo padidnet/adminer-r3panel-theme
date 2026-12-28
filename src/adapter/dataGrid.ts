@@ -3,7 +3,7 @@ import { fetchPage } from "../nav";
 import { showCopyColumn } from "../config";
 import { t } from "../i18n";
 import type { DataPageModel, NavigateFn, StructurePageModel, StructureSection } from "../types";
-import { directChildren, stripAdminerEvents } from "./common";
+import { directChildren, ensureBreadcrumbTrail, stripAdminerEvents } from "./common";
 
 export function createActionRowButton(href: string): HTMLAnchorElement {
   const button = document.createElement("a");
@@ -89,8 +89,6 @@ export function prepareStructurePage(
 }
 
 
-const INLINE_PENDING_STORAGE_KEY = "adminerThemePendingInlineEdits";
-const INLINE_VALUE_SELECTOR = 'input[name^="val["], textarea[name^="val["]';
 const EDIT_VALUE_HINT = "Click to edit value (Shift+click opens full edit form)";
 
 export function supportsHoverHints(): boolean {
@@ -108,54 +106,6 @@ export function syncEditHint(cell: HTMLTableCellElement): void {
   }
 }
 
-interface PendingInlineEdit {
-  cellId: string;
-  name: string;
-  value: string;
-}
-
-interface PendingInlineState {
-  url: string;
-  edits: PendingInlineEdit[];
-  scrollY?: number;
-}
-
-export function inlinePageKey(): string {
-  return `${location.pathname}${location.search}`;
-}
-
-export function readPendingInlineState(): PendingInlineState | null {
-  try {
-    const raw = sessionStorage.getItem(INLINE_PENDING_STORAGE_KEY);
-    if (!raw) return null;
-    sessionStorage.removeItem(INLINE_PENDING_STORAGE_KEY);
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return null;
-    const state = parsed as Partial<PendingInlineState>;
-    if (
-      state.url !== inlinePageKey() ||
-      !Array.isArray(state.edits) ||
-      !state.edits.length
-    ) {
-      return null;
-    }
-    return {
-      url: state.url,
-      edits: state.edits.filter(
-        (edit): edit is PendingInlineEdit =>
-          Boolean(edit) &&
-          typeof edit.cellId === "string" &&
-          typeof edit.name === "string" &&
-          typeof edit.value === "string",
-      ),
-      scrollY: typeof state.scrollY === "number" ? state.scrollY : undefined,
-    };
-  } catch {
-    return null;
-  }
-}
-
-
 export function setupDataCellNavigation(
   table: HTMLTableElement,
   resultForm: HTMLFormElement,
@@ -167,19 +117,8 @@ export function setupDataCellNavigation(
     dataValue: string | undefined;
     copyValue: string | undefined;
   }
-  interface PendingCommit {
-    cell: HTMLTableCellElement;
-    name: string;
-    value: string;
-    originalBase: string;
-    original: CellSnapshot;
-  }
-
   const startSnapshots = new WeakMap<HTMLTableCellElement, CellSnapshot>();
   const editorBaseValue = new WeakMap<HTMLInputElement | HTMLTextAreaElement, string>();
-  const pendingCommits = new Map<string, PendingCommit>();
-  const cellKey = (cell: HTMLTableCellElement): string =>
-    cell.id || cell.getAttribute("data-at-edit-href") || "";
 
   const snapshotCell = (cell: HTMLTableCellElement): CellSnapshot => ({
     nodes: Array.from(cell.childNodes),
@@ -197,11 +136,6 @@ export function setupDataCellNavigation(
     else cell.dataset.atCopyValue = snapshot.copyValue;
     syncEditHint(cell);
   };
-
-  const valueInputs = (): Array<HTMLInputElement | HTMLTextAreaElement> =>
-    Array.from(
-      resultForm.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(INLINE_VALUE_SELECTOR),
-    );
 
   const dataCells = (): HTMLTableCellElement[] =>
     Array.from(table.querySelectorAll<HTMLTableCellElement>("tbody td.at-data-cell"));
@@ -221,59 +155,7 @@ export function setupDataCellNavigation(
     if (focus && cell) cell.focus();
   };
 
-  // Batch edit bar (shown only while there are pending or open changes).
-  const batchBar = document.createElement("div");
-  batchBar.className = "at-batch-bar";
-  batchBar.hidden = true;
-  const batchCount = document.createElement("span");
-  batchCount.className = "at-batch-count";
-  batchCount.setAttribute("role", "status");
-  const batchSave = document.createElement("button");
-  batchSave.type = "button";
-  batchSave.className = "at-batch-save";
-  batchSave.textContent = t("Save changes");
-  const batchDiscard = document.createElement("button");
-  batchDiscard.type = "button";
-  batchDiscard.className = "at-batch-discard";
-  batchDiscard.textContent = t("Discard");
-  batchBar.append(batchCount, batchDiscard, batchSave);
-  {
-    const wrap = table.closest<HTMLElement>(".scrollable");
-    (wrap?.parentNode || table.parentNode)?.insertBefore(batchBar, wrap || table);
-  }
-
-  const collectEdits = (): Array<{ cell: HTMLTableCellElement; name: string; value: string }> => {
-    const edits = new Map<string, { cell: HTMLTableCellElement; name: string; value: string }>();
-    for (const [key, entry] of pendingCommits) {
-      edits.set(key, { cell: entry.cell, name: entry.name, value: entry.value });
-    }
-    for (const input of valueInputs()) {
-      const cell = input.closest<HTMLTableCellElement>("td.at-data-cell");
-      if (!cell || !input.name) continue;
-      const key = cellKey(cell);
-      const pending = pendingCommits.get(key);
-      const base = editorBaseValue.get(input) ?? "";
-      const compare = pending ? pending.value : base;
-      if (input.value === compare && !input.dataset.atDirty) continue;
-      if (pending && input.value === pending.value) continue;
-      edits.set(key, { cell, name: input.name, value: input.value });
-    }
-    return [...edits.values()];
-  };
-
-  const updateBatchBar = (): void => {
-    const count = collectEdits().length;
-    batchBar.hidden = count === 0;
-    batchCount.textContent =
-      count === 1 ? t("{count} unsaved change", { count }) : t("{count} unsaved changes", { count });
-    batchSave.disabled = count === 0;
-    batchDiscard.disabled = count === 0;
-  };
-
-  const submitEdits = (
-    edits: Array<{ cell: HTMLTableCellElement; name: string; value: string }>,
-  ): void => {
-    if (!edits.length) return;
+  const submitEdit = (name: string, value: string): void => {
     const form = document.createElement("form");
     form.method = "post";
     form.action = location.href;
@@ -288,30 +170,13 @@ export function setupDataCellNavigation(
       field.value = hidden.value;
       form.appendChild(field);
     }
-    for (const edit of edits) {
-      const field = document.createElement("input");
-      field.type = "hidden";
-      field.name = edit.name;
-      field.value = edit.value;
-      form.appendChild(field);
-    }
+    const field = document.createElement("input");
+    field.type = "hidden";
+    field.name = name;
+    field.value = value;
+    form.appendChild(field);
     document.body.appendChild(form);
     form.submit();
-  };
-
-  const renderPendingCell = (cell: HTMLTableCellElement, entry: PendingCommit): void => {
-    restoreSnapshot(cell, entry.original);
-    const copyButton = attachCopyCellButton(cell);
-    for (const child of Array.from(cell.childNodes)) {
-      if (child !== copyButton) child.remove();
-    }
-    cell.insertBefore(document.createTextNode(entry.value), copyButton);
-    cell.className = `${entry.original.className} at-pending-edit`;
-    cell.dataset.value = entry.value;
-    cell.dataset.atCopyValue = entry.value;
-    cell.classList.remove("at-inline-editing");
-    syncEditHint(cell);
-    setActiveCell(cell);
   };
 
   const clearEditorState = (
@@ -329,19 +194,13 @@ export function setupDataCellNavigation(
     return true;
   };
 
-  const syncNativeSave = (): void => {
-    const save = resultForm.querySelector<HTMLInputElement>("#save");
-    if (save) save.disabled = valueInputs().length === 0 && pendingCommits.size === 0;
-  };
-
   const decorateInlineCell = (cell: HTMLTableCellElement): void => {
     cell.classList.add("at-inline-editing");
     cell.removeAttribute("title");
     for (const old of Array.from(cell.querySelectorAll(".at-inline-actions"))) old.remove();
     const input = cell.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
     if (!input) return;
-    const existingPending = pendingCommits.get(cellKey(cell));
-    const baseValue = existingPending ? existingPending.value : input.value;
+    const baseValue = input.value;
     editorBaseValue.set(input, baseValue);
     input.dataset.atBase = baseValue;
     input.setAttribute("aria-label", t("Edit {column}", { column: cell.dataset.atColumn || t("cell value") }));
@@ -369,65 +228,18 @@ export function setupDataCellNavigation(
       restoreSnapshot(cell, snapshot);
       cell.classList.remove("at-inline-editing");
       clearEditorState(cell, input);
-      syncNativeSave();
-      updateBatchBar();
       if (cell.tabIndex >= 0) setActiveCell(cell, true);
     };
 
     const commitCell = (): void => {
-      const key = cellKey(cell);
-      const existing = pendingCommits.get(key);
-      const base = existing ? existing.value : (editorBaseValue.get(input) ?? "");
+      const base = editorBaseValue.get(input) ?? "";
       const value = input.value;
-      const dirty = input.dataset.atDirty === "1";
-      if (value === base) {
-        if (existing) {
-          const snapshot = startSnapshots.get(cell);
-          if (snapshot) restoreSnapshot(cell, snapshot);
-          cell.classList.remove("at-inline-editing");
-          cell.classList.add("at-pending-edit");
-          clearEditorState(cell, input);
-          updateBatchBar();
-          setActiveCell(cell, true);
-        } else {
-          cancelCell();
-        }
-        return;
-      }
-      if (!dirty && !existing) {
+      if (value === base || !input.name) {
         cancelCell();
         return;
       }
-      const startSnapshot = startSnapshots.get(cell);
-      const original = existing?.original ?? startSnapshot;
-      if (!original) return;
-      const originalBase = existing?.originalBase ?? base;
-      if (value === originalBase) {
-        pendingCommits.delete(key);
-        restoreSnapshot(cell, original);
-        cell.classList.remove("at-inline-editing", "at-pending-edit");
-        clearEditorState(cell, input);
-        updateBatchBar();
-        syncNativeSave();
-        setActiveCell(cell, true);
-        return;
-      }
-      const entry: PendingCommit = existing ?? {
-        cell,
-        name: input.name,
-        value,
-        originalBase,
-        original,
-      };
-      entry.name = input.name;
-      entry.value = value;
-      pendingCommits.set(key, entry);
-      renderPendingCell(cell, entry);
       clearEditorState(cell, input);
-      updateBatchBar();
-      syncNativeSave();
-      setActiveCell(cell, true);
-      announce(t("Cell change pending"));
+      submitEdit(input.name, value);
     };
 
     for (const button of [save, cancel]) {
@@ -442,10 +254,6 @@ export function setupDataCellNavigation(
       event.preventDefault();
       event.stopPropagation();
       cancelCell();
-    });
-    input.addEventListener("input", () => {
-      input.dataset.atDirty = "1";
-      updateBatchBar();
     });
     input.addEventListener("keydown", (event) => {
       const key = event as KeyboardEvent;
@@ -484,36 +292,8 @@ export function setupDataCellNavigation(
     if (!cell.querySelector("input, textarea")) return false;
     startSnapshots.set(cell, snapshot);
     decorateInlineCell(cell);
-    updateBatchBar();
     return true;
   };
-
-  batchSave.addEventListener("click", (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    submitEdits(collectEdits());
-  });
-  batchDiscard.addEventListener("click", (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    for (const cell of dataCells()) {
-      const snapshot = startSnapshots.get(cell);
-      if (snapshot && !pendingCommits.has(cellKey(cell))) {
-        restoreSnapshot(cell, snapshot);
-        cell.classList.remove("at-inline-editing");
-      }
-    }
-    for (const entry of pendingCommits.values()) {
-      restoreSnapshot(entry.cell, entry.original);
-      entry.cell.classList.remove("at-inline-editing", "at-pending-edit");
-      startSnapshots.delete(entry.cell);
-    }
-    pendingCommits.clear();
-    for (const input of valueInputs()) editorBaseValue.delete(input);
-    updateBatchBar();
-    syncNativeSave();
-    announce(t("Changes discarded"));
-  });
 
   let pointerDown: { x: number; y: number; pointerType: string } | null = null;
   table.addEventListener("pointerdown", (event) => {
@@ -607,39 +387,6 @@ export function setupDataCellNavigation(
   const initialCell =
     dataCells().find((cell) => cell.hasAttribute("data-at-edit-href")) || dataCells()[0] || null;
   setActiveCell(initialCell);
-  updateBatchBar();
-
-  const pendingState = readPendingInlineState();
-  if (pendingState) {
-    let attempts = 0;
-    const restore = (): void => {
-      if (!table.isConnected || !table.querySelector("td.at-data-cell")) {
-        attempts++;
-        if (attempts < 30) requestAnimationFrame(restore);
-        return;
-      }
-      let restored = 0;
-      for (const edit of pendingState.edits) {
-        const cell = document.getElementById(edit.cellId);
-        if (!(cell instanceof HTMLTableCellElement) || !cell.classList.contains("at-data-cell")) {
-          continue;
-        }
-        if (!startInlineEdit(cell)) continue;
-        const input = cell.querySelector<HTMLInputElement | HTMLTextAreaElement>(
-          INLINE_VALUE_SELECTOR,
-        );
-        if (!input || input.name !== edit.name) continue;
-        input.value = edit.value;
-        input.dataset.atDirty = "1";
-        restored++;
-      }
-      updateBatchBar();
-      if (restored && typeof pendingState.scrollY === "number") {
-        window.scrollTo(0, pendingState.scrollY);
-      }
-    };
-    requestAnimationFrame(restore);
-  }
 }
 
 
@@ -1184,11 +931,7 @@ export function prepareDataPage(
   let searchToggle: HTMLButtonElement | null = null;
 
   if (breadcrumb) {
-    const trail = document.createElement("span");
-    trail.className = "at-breadcrumb-trail";
-    while (breadcrumb.firstChild) trail.appendChild(breadcrumb.firstChild);
-    breadcrumb.appendChild(trail);
-
+    ensureBreadcrumbTrail(breadcrumb);
     breadcrumb.appendChild(filterForm);
     breadcrumb.classList.add("at-data-breadcrumb");
 

@@ -230,6 +230,7 @@ a.at-add-row-button:hover {
   height: 32px;
   flex: 0 0 auto;
   align-items: center;
+  margin-inline-start: auto;
   order: 6;
 }
 
@@ -629,6 +630,13 @@ a.at-add-row-button:hover {
 #table.at-data-grid tbody td.at-inline-editing textarea {
   min-width: 76px;
   padding-inline-end: 62px;
+}
+#table.at-data-grid tbody td.at-inline-editing input:focus,
+#table.at-data-grid tbody td.at-inline-editing input:focus-visible,
+#table.at-data-grid tbody td.at-inline-editing textarea:focus,
+#table.at-data-grid tbody td.at-inline-editing textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .at-inline-actions {
