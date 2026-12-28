@@ -93,7 +93,7 @@ this repo. GitHub Actions uploads `dist-static-demo/` as the Pages artifact and
 deploys it with `actions/deploy-pages`, matching the other padidnet demos.
 
 Playwright smoke tests cover desktop and mobile data grids, keyboard grid
-navigation, batch editing, type rendering, copy/TSV actions, column controls,
+navigation, batch editing, type rendering, copy/TSV actions, column resizing,
 inline editing, filtering, export, success/error-free navigation, theme
 switching, RTL layout, login helpers, config/API options, and console errors.
 Visual regression baselines cover the desktop database view, desktop data
@@ -245,7 +245,7 @@ The data grid supports keyboard-first navigation: Arrow keys move cells,
 Home/End moves within a row, Ctrl/Cmd+Home/End jumps to grid corners, F2/Enter
 edits, Escape cancels, and Space toggles row selection. Multiple edited cells
 stay pending in a batch bar with Save changes/Discard. Copy actions cover the
-current cell, row copy column, and selected rows as TSV.
+current cell and the per-row copy column.
 
 Import and Export are labeled actions pinned to the bottom of the sidebar
 footer, keeping the sidebar `...` menu for remaining secondary actions. The
